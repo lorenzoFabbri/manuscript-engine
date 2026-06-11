@@ -1,0 +1,7 @@
+# manuscript-engine .gitignore
+__pycache__/
+*.py[cod]
+.DS_Store
+# Build scratch
+*.docx.tmp
+tests/**/actual-stdout.md

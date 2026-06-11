@@ -1,0 +1,44 @@
+# nature-medicine.yml — submission rules for Nature Medicine
+#
+# Calibrated against Nature Medicine author instructions as of 2026.
+# Regenerate against current instructions before each first submission;
+# journals update limits and file formats without notice.
+
+journal_key: nature-medicine
+display_name: Nature Medicine
+citation_style: nature
+
+word_limits:
+  abstract: 200
+  main_text: 4500
+  discussion: 1500    # guideline, not hard limit
+
+figure_rules:
+  max_figures: 8
+  format: pdf
+  min_dpi: 300
+
+table_rules:
+  max_tables: 4
+  format: docx
+
+file_naming:
+  main_docx:        "manuscript.docx"
+  supplement_docx:  "supplementary-information.docx"
+  figure_{i}:       "Figure{i}.pdf"
+  table_{i}:        "Table{i}.docx"
+  cover_letter:     "cover-letter.docx"
+  checklist:        "reporting-summary.pdf"
+
+bundle_format: zip
+
+checklist_required:
+  - strobe   # observational papers
+  # For RCTs, swap strobe → consort; for prediction models, swap → tripod.
+  # The packager warns if the submitted checklist does not match CLAUDE.md's track.
+
+special_requirements: |
+  Nature Medicine requires a separate Reporting Summary PDF alongside the
+  track-specific checklist. Line-item declarations on code/data availability
+  are mandatory; confirm `manuscript/code-availability.md` and
+  `manuscript/data-availability.md` are present before submission.
