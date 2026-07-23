@@ -5,3 +5,5 @@ __pycache__/
 # Build scratch
 *.docx.tmp
 tests/**/actual-stdout.md
+# uv
+.venv/
