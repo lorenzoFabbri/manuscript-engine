@@ -12,7 +12,7 @@ cd my-paper
 make init
 ```
 
-`make init` asks for the title, authors and target journal, writes `paper.yml`, and removes the scaffolding that exists only to develop the template. From then on the repo is your paper.
+`make init` asks for the title, authors and target journal, writes `paper.yml`, and removes the scaffolding that exists only to develop the template. If you cloned rather than used the template button, it also offers to replace the template's commit history with a single commit for your paper. From then on the repo is your paper, and nothing in it refers to the template.
 
 ## Write
 
@@ -115,5 +115,13 @@ figures/ tables/ checklists/
 build/             outputs, untracked
 engine/            the machinery: filters, driver, styles, tests
 ```
+
+## Credits
+
+`engine/filters/` vendors three third-party filters, each recorded with its source and licence in `engine/filters/README.md`: `scholarly-metadata.lua` and `author-info-blocks.lua` from pandoc's Lua filter collection, and `zotero.lua` from [Better BibTeX](https://retorque.re/zotero-better-bibtex/exporting/pandoc/). The citation styles under `engine/styles/` come from the [Citation Style Language](https://github.com/citation-style-language/styles) project and are licensed CC BY-SA 3.0.
+
+This template was built with [Claude Code](https://claude.com/claude-code), which wrote much of the pipeline, the tests and this documentation under review.
+
+That applies to the tool, not to anything you write with it. Nothing in a built manuscript, a PDF or a submission bundle records how the tool was made: the engine strips its own metadata from the output, and `make init` removes this file along with the rest of the template's scaffolding. What you author is yours, and the build says nothing about it.
 
 `engine/` is documented where it lives: `engine/filters/README.md` for what each filter does and how to add one, `engine/styles/README.md` for citation styles, `engine/tests/README.md` for the test harness.

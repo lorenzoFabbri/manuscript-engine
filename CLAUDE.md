@@ -55,9 +55,9 @@ Every profile carries `verified`, `checked` and `source_url`. Never write someth
 
 ## Testing a change to init
 
-`make init` is destructive and removes itself. Test it on a copy:
+`make init` is destructive, removes itself, and can rewrite git history. Test it on a copy. Answers are read from stdin in the order prompted; the last one decides whether to replace the template's history, so `n` keeps it.
 
 ```sh
 tar --exclude=.git --exclude=build -cf - . | (mkdir -p /tmp/t && cd /tmp/t && tar -xf -)
-cd /tmp/t && ./engine/init-paper.sh /tmp/t <<< $'Title\nShort\nName\nemail\norcid\nAffiliation\naje\nvancouver\n'
+cd /tmp/t && ./engine/init-paper.sh /tmp/t <<< $'Title\nShort\nName\nemail\norcid\nAffiliation\naje\nvancouver\ncollection\nn\n'
 ```

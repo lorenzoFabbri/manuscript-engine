@@ -121,5 +121,29 @@ echo "  wrote    paper.yml"
 echo "  wrote    README.md"
 echo "  removed  CLAUDE.md .claude/ CHANGELOG.md"
 echo "  removed  the init target"
+
+# A clone carries the template's commit history, and with it the record of how
+# the template was written. That belongs to the template, not to the paper.
+# Starting from GitHub's "use this template" gives a fresh history already, in
+# which case there is nothing here to replace.
+if [[ -d "$ROOT/.git" ]] && git -C "$ROOT" rev-parse HEAD >/dev/null 2>&1; then
+    commits=$(git -C "$ROOT" rev-list --count HEAD 2>/dev/null || echo 0)
+    if [[ "$commits" -gt 1 ]]; then
+        echo
+        printf '  This repository carries %s commits of the template'"'"'s own history.\n' "$commits"
+        printf '  Replace it with a single commit for this paper? [y/N]: '
+        if [[ -t 0 ]]; then read -r answer || answer=""; else read -r answer || answer=""; fi
+        if [[ "${answer:-n}" =~ ^[Yy] ]]; then
+            rm -rf "$ROOT/.git"
+            git -C "$ROOT" init -q
+            git -C "$ROOT" add -A
+            git -C "$ROOT" commit -q -m "Start $title"
+            echo "  replaced the template's history with one commit"
+        else
+            echo "  kept the existing history"
+        fi
+    fi
+fi
+
 echo
 echo "Next: write main.md, then 'make docx'."
