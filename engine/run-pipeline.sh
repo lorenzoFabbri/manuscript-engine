@@ -1,0 +1,364 @@
+#!/usr/bin/env bash
+# run-pipeline.sh — manuscript-engine pipeline driver
+#
+# Reads pipeline.yml, invokes Pandoc with each filter in declared order, halts
+# on the first non-zero exit. Supports two output shapes:
+#   --format docx  : --out-main + --out-supplement (two pandoc invocations)
+#   --format typst : --out (single PDF)
+#
+# DOCX builds run pandoc twice on the full document:
+#   Build 1: all filters + split with --metadata=include-supplement:false → main.docx
+#   Build 2: all filters + split with --metadata=include-main:false → supplement.docx
+#
+# Every filter sees the full document before the split filter removes sections.
+# crossref-preprocess.lua handles supplementary numbering (Figure S1, Table S1)
+# and cross-references between main and supplement before pandoc-crossref runs.
+# Citeproc runs AFTER all cross-reference filters so @fig: refs are not
+# confused with bibliographic citations.
+#
+# Dependencies: pandoc ≥ 3.1, pandoc-crossref, yq, typst (for --format typst).
+
+set -euo pipefail
+
+# Defaults
+INPUT=""
+METADATA_FILE=""
+PIPELINE_YML=""
+FORMAT=""
+REFERENCE_DOC=""
+BIBLIOGRAPHY=""
+CSL=""
+CSL_NAME=""
+THEME=""
+OUT=""
+OUT_MAIN=""
+OUT_SUPPLEMENT=""
+BIB_MODE=""
+
+# An empty setting in paper.yml expands to a bare flag, which would otherwise
+# consume the next flag as its value and fail somewhere unrelated. A value that
+# looks like a flag is a missing value.
+value_of() {
+    if [[ -z "${2-}" ]] || [[ "${2-}" == --* ]]; then
+        echo "[driver] ERROR: $1 needs a value" >&2
+        exit 2
+    fi
+    printf '%s' "$2"
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --input) INPUT=$(value_of "$1" "${2-}"); shift 2 ;;
+        --metadata-file) METADATA_FILE=$(value_of "$1" "${2-}"); shift 2 ;;
+        --pipeline) PIPELINE_YML=$(value_of "$1" "${2-}"); shift 2 ;;
+        --format) FORMAT=$(value_of "$1" "${2-}"); shift 2 ;;
+        --reference-doc) REFERENCE_DOC=$(value_of "$1" "${2-}"); shift 2 ;;
+        --bibliography) BIBLIOGRAPHY=$(value_of "$1" "${2-}"); shift 2 ;;
+        --csl) CSL=$(value_of "$1" "${2-}"); shift 2 ;;
+        --csl-name) CSL_NAME=$(value_of "$1" "${2-}"); shift 2 ;;
+        --theme) THEME=$(value_of "$1" "${2-}"); shift 2 ;;
+        --bib-mode) BIB_MODE=$(value_of "$1" "${2-}"); shift 2 ;;
+        --out) OUT=$(value_of "$1" "${2-}"); shift 2 ;;
+        --out-main) OUT_MAIN=$(value_of "$1" "${2-}"); shift 2 ;;
+        --out-supplement) OUT_SUPPLEMENT=$(value_of "$1" "${2-}"); shift 2 ;;
+        *) echo "[driver] ERROR: unknown arg: $1" >&2; exit 2 ;;
+    esac
+done
+
+# Validate
+[[ -z "$INPUT" ]] && { echo "[driver] ERROR: --input required" >&2; exit 2; }
+[[ ! -f "$INPUT" ]] && { echo "[driver] ERROR: --input $INPUT not found" >&2; exit 2; }
+[[ -z "$PIPELINE_YML" ]] && { echo "[driver] ERROR: --pipeline required" >&2; exit 2; }
+[[ ! -f "$PIPELINE_YML" ]] && { echo "[driver] ERROR: --pipeline $PIPELINE_YML not found" >&2; exit 2; }
+[[ -z "$FORMAT" ]] && { echo "[driver] ERROR: --format required (docx | typst)" >&2; exit 2; }
+
+ENGINE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# The reference-doc beside paper.yml wins, then the engine's, then pandoc's own
+# built-in styles. Resolved here because make cannot test a path with a space
+# in it.
+if [[ -n "$REFERENCE_DOC" ]] && [[ ! -f "$REFERENCE_DOC" ]]; then
+    if [[ -f "$ENGINE_ROOT/templates/reference-doc.docx" ]]; then
+        REFERENCE_DOC="$ENGINE_ROOT/templates/reference-doc.docx"
+    else
+        REFERENCE_DOC=""
+    fi
+fi
+
+# Collect filters from pipeline.yml, honouring `target:`, `scope:`, and `type:` fields.
+# The pandoc-crossref entry (type: external) is a position marker — lua filters
+# before it are pre-crossref, lua filters after it are post-crossref.
+# Returns filter args in COLLECTED_FILTERS with --filter pandoc-crossref at the
+# declared position.
+# Usage: collect_filters <format> <scope>
+#   scope: "main" | "supplement" | "all"
+collect_filters() {
+    local fmt="$1"
+    local scope="$2"
+    local names=()
+    local args=()
+
+    # yq runs in a process substitution, where a non-zero exit is invisible to
+    # the shell. Reading it into a variable first means a malformed pipeline.yml
+    # stops the build instead of producing a document with no filters applied.
+    local yq_out
+    if ! yq_out=$(yq '.filters[].name' "$PIPELINE_YML" 2>&1); then
+        echo "[driver] ERROR: cannot read filters from $PIPELINE_YML" >&2
+        echo "[driver]        $yq_out" >&2
+        exit 3
+    fi
+    while IFS= read -r _name; do
+        [[ -n "$_name" ]] && names+=("$_name")
+    done <<< "$yq_out"
+
+    if [[ ${#names[@]} -eq 0 ]]; then
+        echo "[driver] ERROR: $PIPELINE_YML declares no filters" >&2
+        exit 3
+    fi
+
+    for name in "${names[@]}"; do
+        local filter_type target filter_scope path
+        filter_type=$(yq ".filters[] | select(.name == \"${name}\") | .type // \"\"" "$PIPELINE_YML")
+
+        # pandoc-crossref position marker — insert the external binary filter
+        if [[ "$filter_type" == "external" ]] && [[ "$name" == "pandoc-crossref" ]]; then
+            args+=(--filter pandoc-crossref)
+            echo "[driver] filter pandoc-crossref (external binary)"
+            continue
+        fi
+
+        path=$(yq ".filters[] | select(.name == \"${name}\") | .path" "$PIPELINE_YML")
+        target=$(yq ".filters[] | select(.name == \"${name}\") | .target // \"\"" "$PIPELINE_YML")
+        filter_scope=$(yq ".filters[] | select(.name == \"${name}\") | .scope // \"\"" "$PIPELINE_YML")
+
+        # Skip if format doesn't match
+        if [[ -n "$target" ]] && [[ "$target" != "$fmt" ]]; then
+            echo "[driver] skip filter $name (target=$target, format=$fmt)"
+            continue
+        fi
+
+        # Skip if scope doesn't match
+        if [[ -n "$filter_scope" ]] && [[ "$filter_scope" != "$scope" ]] && [[ "$scope" != "all" ]]; then
+            echo "[driver] skip filter $name (scope=$filter_scope, building=$scope)"
+            continue
+        fi
+
+        local filter_abs="$ENGINE_ROOT/$path"
+        if [[ ! -f "$filter_abs" ]]; then
+            echo "[driver] ERROR: filter not found: $filter_abs" >&2
+            exit 3
+        fi
+
+        args+=(--lua-filter "$filter_abs")
+        echo "[driver] filter $name → $path"
+    done
+
+    # Return via global variable (bash can't return arrays)
+    COLLECTED_FILTERS=("${args[@]+"${args[@]}"}")
+}
+
+# Build input args (before filters) and citation args (after filters).
+# Pandoc processes filters in command-line order. Cross-reference filters
+# (crossref-preprocess, pandoc-crossref) must run BEFORE citeproc —
+# otherwise citeproc treats @fig:label as a bibliographic citation.
+#
+# Final pandoc invocation order:
+#   INPUT_ARGS → COLLECTED_FILTERS (includes pandoc-crossref) → CITE_ARGS → output
+build_input_args() {
+    local args=()
+    local paper_root
+    paper_root="$(cd "$(dirname "$INPUT")" && pwd)"
+    args+=("$INPUT")
+    # paper.yml carries both manuscript metadata and the `build:` block; pandoc
+    # ignores the keys its writers do not know.
+    [[ -n "$METADATA_FILE" ]] && [[ -f "$METADATA_FILE" ]] && args+=(--metadata-file "$METADATA_FILE")
+    args+=(
+        --metadata-file "$ENGINE_ROOT/crossref.yml"
+        --resource-path "$paper_root"
+        --from markdown+smart+tex_math_dollars+yaml_metadata_block
+    )
+    INPUT_ARGS=("${args[@]}")
+}
+
+# Zotero's word-processor plugin reads document preferences from a Word custom
+# document property named ZOTERO_PREF_1, and refuses to refresh citations
+# without one. fieldType is `Field` because that is what the Word plugin
+# accepts; `ReferenceMark` is the OpenDocument equivalent.
+zotero_prefs() {
+    printf '<data data-version="3" zotero-version="5.0.89">%s%s%s</data>' \
+        '<session id="OGe1IYVe"/>' \
+        "<style id=\"http://www.zotero.org/styles/${1}\" locale=\"en-US\" hasBibliography=\"1\" bibliographyStyleHasBeenSet=\"0\"/>" \
+        '<prefs><pref name="fieldType" value="Field"/></prefs>'
+}
+
+build_cite_args() {
+    local args=()
+    if [[ "$BIB_MODE" == "live" ]]; then
+        [[ ! -f "$ENGINE_ROOT/filters/zotero.lua" ]] && {
+            echo "[driver] ERROR: live citations need $ENGINE_ROOT/filters/zotero.lua" >&2
+            exit 3
+        }
+        # Better BibTeX answers this probe with the literal body "ready". Any
+        # other response means the port is open but the plugin is not there,
+        # which would otherwise reach zotero.lua and resolve nothing.
+        if [[ "$(curl -s -m 5 "http://127.0.0.1:23119/better-bibtex/cayw?probe=probe" || true)" != "ready" ]]; then
+            echo "[driver] ERROR: live citations need Zotero running with Better BibTeX." >&2
+            echo "[driver]        127.0.0.1:23119 did not answer as Better BibTeX." >&2
+            echo "[driver]        Start Zotero, or use 'make docx'." >&2
+            exit 4
+        fi
+        local style="${CSL_NAME:-apa}"
+        args+=(
+            --lua-filter "$ENGINE_ROOT/filters/zotero.lua"
+            --metadata "zotero-csl-style=$style"
+            # Without this an in-text "@key showed that" is left as literal
+            # text while bracketed citations become fields.
+            --metadata "zotero-author-in-text=true"
+            --metadata "ZOTERO_PREF_1=$(zotero_prefs "$style")"
+        )
+        echo "[driver] citations: live Zotero fields (style: $style)"
+    else
+        args+=(--citeproc)
+        echo "[driver] citations: citeproc against $BIBLIOGRAPHY"
+        [[ -n "$BIBLIOGRAPHY" ]] && args+=(--bibliography "$BIBLIOGRAPHY")
+        [[ -n "$CSL" ]] && [[ -f "$CSL" ]] && args+=(--csl "$CSL")
+    fi
+    # Metadata is stripped after the citation filters, which are the last thing
+    # to read it. Declaring this in pipeline.yml would place it before them.
+    args+=(--lua-filter "$ENGINE_ROOT/filters/strip-metadata.lua")
+    CITE_ARGS=("${args[@]}")
+}
+
+# zotero.lua leaves a citation as plain text when its key is not in the
+# library, and says so only on stdout. Unnoticed, that ships a manuscript whose
+# citations look finished and are inert, which is the one outcome this lane
+# exists to prevent.
+verify_live_citations() {
+    local out="$1" log="$2"
+
+    if grep -qE 'not found|not in Zotero|duplicates found' "$log"; then
+        echo "[driver] ERROR: citation keys unresolved against your Zotero library:" >&2
+        grep -E 'not found|not in Zotero|duplicates found' "$log" | sed 's/^/[driver]        /' >&2
+        exit 6
+    fi
+
+    # Any citation still written as citation syntax is one Word will not be able
+    # to refresh. The filter's own placeholder, which Word replaces on the first
+    # Refresh, quotes the key it stands for, and cross-reference labels are not
+    # citations; neither counts.
+    local unconverted
+    unconverted=$(pandoc "$out" --to plain --wrap=none 2>/dev/null \
+        | sed 's/<Do Zotero Refresh:[^>]*>//g' \
+        | grep -oE '\[-?@[A-Za-z][^]]*\]|(^|[[:space:]])@[A-Za-z][A-Za-z0-9_:.#-]{3,}' \
+        | grep -vE '@(fig|tbl|sec|eq|lst):' | head -5 || true)
+    if [[ -n "$unconverted" ]]; then
+        echo "[driver] ERROR: $(basename "$out") has citations Word cannot refresh:" >&2
+        while IFS= read -r line; do
+            echo "[driver]        ${line# }" >&2
+        done <<< "$unconverted"
+        exit 6
+    fi
+
+    local fields
+    fields=$(unzip -p "$out" word/document.xml 2>/dev/null | grep -o 'ADDIN ZOTERO_ITEM' | wc -l | tr -d ' ')
+    echo "[driver] $fields Zotero fields in $(basename "$out")"
+}
+
+# Pandoc writes the document to --output, so its stdout carries only filter
+# diagnostics. In the live lane those are the difference between a usable
+# handoff document and a broken one, so they are captured rather than printed.
+run_pandoc() {
+    local out="$1"; shift
+    local log
+    log=$(mktemp)
+    if ! pandoc "$@" --output "$out" > "$log" 2>&1; then
+        cat "$log" >&2
+        rm -f "$log"
+        exit 5
+    fi
+    cat "$log"
+    if [[ "$BIB_MODE" == "live" ]] && [[ "$FORMAT" == "docx" ]]; then
+        verify_live_citations "$out" "$log"
+    fi
+    rm -f "$log"
+}
+
+case "$FORMAT" in
+    docx)
+        [[ -z "$OUT_MAIN" ]] && { echo "[driver] ERROR: --out-main required for --format docx" >&2; exit 2; }
+        [[ -z "$OUT_SUPPLEMENT" ]] && { echo "[driver] ERROR: --out-supplement required for --format docx" >&2; exit 2; }
+
+        # Build 1: every filter runs; the split drops the supplement.
+        echo "[driver] === Building main document ==="
+        collect_filters docx main
+        MAIN_FILTERS=("${COLLECTED_FILTERS[@]+"${COLLECTED_FILTERS[@]}"}")
+        build_input_args
+        build_cite_args
+
+        run_pandoc "$OUT_MAIN" "${INPUT_ARGS[@]}" \
+            "${MAIN_FILTERS[@]+"${MAIN_FILTERS[@]}"}" \
+            "${CITE_ARGS[@]}" \
+            --metadata=include-supplement:false \
+            ${REFERENCE_DOC:+"--reference-doc"} ${REFERENCE_DOC:+"$REFERENCE_DOC"} \
+            --to docx
+
+        # Build 2: every filter runs; the split drops the main text.
+        echo "[driver] === Building supplement document ==="
+        collect_filters docx supplement
+        SUPP_FILTERS=("${COLLECTED_FILTERS[@]+"${COLLECTED_FILTERS[@]}"}")
+        build_input_args
+        build_cite_args
+
+        run_pandoc "$OUT_SUPPLEMENT" "${INPUT_ARGS[@]}" \
+            "${SUPP_FILTERS[@]+"${SUPP_FILTERS[@]}"}" \
+            "${CITE_ARGS[@]}" \
+            --metadata=include-main:false \
+            ${REFERENCE_DOC:+"--reference-doc"} ${REFERENCE_DOC:+"$REFERENCE_DOC"} \
+            --to docx
+        ;;
+
+    typst)
+        [[ -z "$OUT" ]] && { echo "[driver] ERROR: --out required for --format typst" >&2; exit 2; }
+        THEME_PATH="$ENGINE_ROOT/templates/typst/${THEME:-default}.typ"
+        [[ ! -f "$THEME_PATH" ]] && { echo "[driver] ERROR: typst theme not found: $THEME_PATH" >&2; exit 3; }
+
+        echo "[driver] === Building typst PDF ==="
+        collect_filters typst all
+        TYPST_FILTERS=("${COLLECTED_FILTERS[@]+"${COLLECTED_FILTERS[@]}"}")
+        build_input_args
+        build_cite_args
+
+        # The theme is a pandoc Typst template, so page setup and typography are
+        # applied while writing the .typ rather than patched in afterwards.
+        echo "[driver] typst theme → templates/typst/${THEME:-default}.typ"
+        TYP_INTERMEDIATE="${OUT%.pdf}.typ"
+        pandoc "${INPUT_ARGS[@]}" \
+            "${TYPST_FILTERS[@]+"${TYPST_FILTERS[@]}"}" \
+            "${CITE_ARGS[@]}" \
+            --to typst \
+            --template "$THEME_PATH" \
+            --output "$TYP_INTERMEDIATE"
+
+        # Typst resolves relative image paths from the .typ file's directory,
+        # but the .typ lands in build/ while images are referenced as
+        # figures/… relative to the paper root. Link them in before compiling.
+        # The links are relative and rewritten every build, so moving or copying
+        # the paper cannot leave one pointing at the directory it came from.
+        TYPST_BUILD_DIR="$(dirname "$TYP_INTERMEDIATE")"
+        TYPST_ROOT="$(cd "$(dirname "$INPUT")" && pwd)"
+        for img_dir in figures tables; do
+            if [[ -d "$TYPST_ROOT/$img_dir" ]]; then
+                ln -sfn "../$img_dir" "$TYPST_BUILD_DIR/$img_dir"
+            fi
+        done
+
+        typst compile --root "$TYPST_ROOT" "$TYP_INTERMEDIATE" "$OUT"
+        ;;
+
+    *)
+        echo "[driver] ERROR: --format must be docx or typst (got $FORMAT)" >&2
+        exit 2
+        ;;
+esac
+
+echo "[driver] done"

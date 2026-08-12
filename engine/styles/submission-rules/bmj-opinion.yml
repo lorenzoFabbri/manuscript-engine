@@ -1,0 +1,33 @@
+journal_key: bmj-opinion
+display_name: The BMJ — Opinion
+citation_style: vancouver
+
+word_limits:
+  main_text: 850
+
+reference_limit: ~           # none stated
+abstract_structure: none
+
+figure_rules:
+  max_figures: ~
+  format: pdf
+  min_dpi: 300
+
+table_rules:
+  max_tables: ~
+  format: docx
+
+file_naming:
+  main_docx: "manuscript.docx"
+  cover_letter: "cover-letter.docx"
+
+bundle_format: zip
+checklist_required: []
+
+verified: true
+checked: "2026-08-12"
+source_url: "https://www.bmj.com/content/bmj-opinion"
+
+special_requirements: |
+  850 words. No abstract. References where appropriate, with no stated cap and no stated style.
+  Unlike Editorials, Opinion is open: submissions are emailed to blogs@bmj.com rather than going through the manuscript system.

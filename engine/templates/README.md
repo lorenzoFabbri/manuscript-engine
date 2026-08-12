@@ -1,0 +1,38 @@
+# templates/
+
+Output templates: the Word style map and the Typst theme.
+
+## reference-doc.docx
+
+Pandoc's `--reference-doc` decides which Word styles the DOCX writer applies — how Heading 1 looks, what "Abstract" means, where captions sit. The build resolves it in this order:
+
+1. `reference-doc.docx` beside `paper.yml`, for a journal-specific style map.
+2. `engine/templates/reference-doc.docx`, if you want one shared across papers.
+3. Pandoc's built-in styles.
+
+No reference-doc is committed, so a fresh clone builds on pandoc's defaults. They are perfectly readable; a reference-doc is for when a journal supplies a template or you want the output to match house style.
+
+To make one, start from pandoc's own and edit it in Word:
+
+```sh
+pandoc --print-default-data-file reference.docx > reference-doc.docx
+```
+
+The `::: {.style-abstract}` divs in `main.md` map onto the paragraph styles in whichever reference-doc is in force, so a style map can restyle a whole section without touching the source.
+
+## typst/
+
+`typst/default.typ` is the theme for `make pdf`. It is a pandoc template, so pandoc reads dollar-delimited names in it as variables before Typst sees the file, and Typst maths has to be escaped by doubling its delimiter.
+
+The default is shaped for review rather than for print: A4, 12pt serif, double-spaced, numbered lines, wide margins. These are the conditions most journals ask for at first submission, and they are what lets a reviewer say "line 214".
+
+Figure and table numbering comes from pandoc-crossref, which writes the label into the caption, so the theme suppresses Typst's own figure numbering to avoid stating it twice.
+
+Select a theme in `paper.yml`:
+
+```yaml
+build:
+  typst-theme: default
+```
+
+The name is the filename without the extension. Add `typst/<name>.typ` and name it there. A theme that is not on disk fails the build rather than silently falling back.

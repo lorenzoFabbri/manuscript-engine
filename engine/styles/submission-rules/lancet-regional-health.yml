@@ -1,0 +1,42 @@
+journal_key: lancet-regional-health
+display_name: The Lancet Regional Health
+citation_style: vancouver
+
+word_limits:
+  abstract: 250
+  main_text: 5000            # 3500-5000; 4500 for qualitative and mixed-methods
+
+reference_limit: 30
+abstract_structure: structured   # Background, Methods, Findings, Interpretation, Funding
+
+figure_rules:
+  max_figures: ~
+  format: pdf
+  min_dpi: 300
+
+table_rules:
+  max_tables: ~
+  format: docx
+
+file_naming:
+  main_docx: "manuscript.docx"
+  supplement_docx: "supplementary-material.docx"
+  figure_{i}: "Figure{i}.pdf"
+  table_{i}: "Table{i}.docx"
+  cover_letter: "cover-letter.docx"
+  checklist: "{std}-checklist.pdf"
+
+bundle_format: zip
+checklist_required:
+  - strobe
+
+verified: true
+checked: "2026-08-12"
+source_url: "https://www.thelancet.com/pb-assets/Lancet/authors/tlam-info-for-authors-1740074905290.pdf"
+
+special_requirements: |
+  The Americas, Europe, Western Pacific and Southeast Asia titles share one set of author instructions; this profile covers all four.
+  Articles run 3500-5000 words, or up to 4500 for qualitative and mixed-methods work.
+  The required checklist follows the design, not the journal: STROBE for observational studies, CONSORT 2025 for randomised trials, STARD for diagnostic accuracy, STREGA for genetic association, COREQ or SRQR for qualitative work. Change checklist_required to match.
+  There is no instrument called STROBE-descriptive; the journal asks for STROBE.
+  References are numbered sequentially and cited as superscripts.

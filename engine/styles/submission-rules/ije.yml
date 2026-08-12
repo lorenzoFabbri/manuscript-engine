@@ -1,0 +1,41 @@
+journal_key: ije
+display_name: International Journal of Epidemiology
+citation_style: vancouver
+
+word_limits:
+  abstract: 250
+  main_text: 3000            # main text only
+
+reference_limit: 50
+abstract_structure: structured   # Background, Methods, Results, Conclusions
+
+figure_rules:
+  max_figures: 8             # tables and figures share one limit of 8
+  format: pdf
+  min_dpi: 300
+
+table_rules:
+  max_tables: 8
+  format: docx
+
+file_naming:
+  main_docx: "manuscript.docx"
+  supplement_docx: "supplementary-material.docx"
+  figure_{i}: "Figure{i}.pdf"
+  table_{i}: "Table{i}.docx"
+  cover_letter: "cover-letter.docx"
+  checklist: "{std}-checklist.pdf"
+
+bundle_format: zip
+checklist_required:
+  - strobe
+
+verified: true
+checked: "2026-08-12"
+source_url: "https://academic.oup.com/ije/pages/General_Instructions"
+
+special_requirements: |
+  Tables and figures share a single limit of 8 items; the packager checks each against 8 separately, so confirm the combined count by hand.
+  A separate Key Messages section of 3 bullet points is required.
+  STROBE is required for observational studies, RECORD for routinely-collected health data, PRISMA for systematic reviews and meta-analyses. Swap the checklist_required entry to match the design.
+  References follow Oxford SCIMED style.

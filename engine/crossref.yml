@@ -1,0 +1,11 @@
+# Caption convention for pandoc-crossref: a bold "Figure 1." label followed by
+# the caption text. crossref-preprocess.lua emits supplementary captions in the
+# same shape, so main and supplementary items read alike.
+#
+# These are engine settings rather than paper settings, and pandoc-crossref
+# reads its caption templates only from a metadata file.
+figureTitle: "Figure"
+tableTitle: "Table"
+titleDelim: "."
+figureTemplate: "**$$figureTitle$$ $$i$$$$titleDelim$$** $$t$$"
+tableTemplate: "**$$tableTitle$$ $$i$$$$titleDelim$$** $$t$$"

@@ -1,131 +1,104 @@
-# manuscript-engine — Pandoc + Lua filter pipeline for epiworkflow
+# manuscript-engine
 
-This directory is the **manuscript build engine** shared across every paper repo by symlink. It takes Markdown source (authored in `manuscript/main.md` + `manuscript/supplement.md` inside a paper repo) and produces DOCX (primary), Typst PDF (secondary), and optional preview HTML.
+A template for writing a paper. Clone it, fill in one config file, write Markdown, and get a submission-ready DOCX, a Typst PDF, and a journal-shaped bundle.
 
-## Philosophy
+It exists because the alternatives all lose something. Word loses reproducibility and version control. LaTeX loses your co-authors. Google Docs loses the bibliography. Writing in Markdown and building the rest keeps the source in git, keeps the citations in Zotero, and still hands your co-authors a Word file they can track-change.
 
-One source, many outputs. Prose is written once in Markdown. Lua filters perform **AST-level** transforms that Markdown-level text processing cannot do cleanly:
+## Start a paper
 
-- Main / supplement split from a single `main.md` (via pandoc-div markers).
-- Checklist line-anchoring (STROBE, RECORD, PRISMA 2020).
-- DOCX-specific tweaks: caption positioning, co-author comment stubs, style-map handling.
+```sh
+gh repo create my-paper --template lorenzoFabbri/manuscript-engine --private --clone
+cd my-paper
+make init
+```
 
-**Out of scope for Lua filters** (authoritatively per plan §9):
+`make init` asks for the title, authors and target journal, writes `paper.yml`, and removes the scaffolding that exists only to develop the template. From then on the repo is your paper.
 
-- Lexical audits (INV-11 banned verbs, banned-phrase scans) — these run in the pre-commit hook and the `/write` runtime guard. Keeping them out of Lua filters prevents duplicate-authority drift.
-- Cross-references — use `pandoc-crossref` off the shelf.
-- Citation rendering — use Pandoc's built-in `citeproc`.
+## Write
 
-Re-introducing a lexical check into a Lua filter requires a logged override per `.claude/rules/process.md`.
+Prose lives in `main.md`. Everything after the `{#sec:supp}` heading is supplementary material and becomes its own document at build time.
 
-Current filter count: **7** (6 in `pipeline.yml` + `zotero.lua` conditional). Each filter has a single responsibility. Golden-file test pairs exist for 6 of 7 filters; `zotero.lua` is excluded because it requires a running Zotero instance with Better BibTeX (see `tests/cases/zotero/README.md`).
+Metadata lives in `paper.yml` and nowhere else: title, authors, affiliations, ORCIDs, target journal, citation style, Zotero collection. There is no second place to change the title.
 
-## Invocation
+The authoring conventions are all visible in the `main.md` you start with:
 
-The engine is invoked through skills, not by direct `make` calls:
+| To write | Use |
+|---|---|
+| a citation | `[@key]`, `[@one; @two]`, or `@key` in text |
+| a figure | `![Caption.](figures/flow.png){#fig:flow}`, referenced as `@fig:flow` |
+| a table | a `::: {#tbl:baseline}` div holding the caption, referenced as `@tbl:baseline` |
+| the supplement boundary | `# Supplementary Material {#sec:supp}` |
+| a checklist anchor | `{.strobe-4}` on a heading, or a `::: {.record-6}` div |
+| a Word paragraph style | `::: {.style-abstract}` |
+| a note to a co-author | `[text]{.coauthor-comment author="AL" date="2026-08-12"}` |
 
-- `/manuscript-build` — Phase 4/5. Runs `make all` (live Better BibTeX) or `make ci` (static committed bib) inside the paper repo.
-- `/manuscript-build --check` — runs `tests/run-tests.sh`, the golden-file harness.
-- `/typst-compile` — Phase 4/5. Runs `make typst`.
-- `/bib-refresh` — Phase 4/5. Runs `make zotero-refresh`, calling mcp-zotero (see `.claude/rules/*.md` and plan §10).
+Figures are files you drop in `figures/`. Tables are files you drop in `tables/`, produced by whatever makes your tables. Neither is authored inline.
 
-Hand-invoking `make` at a paper-repo root is supported for debugging. Submission-gate builds go through the skill so the build is logged to `quality_reports/session-log.md`.
+Numbering is automatic and consistent across both documents: main items are `Figure 1`, supplementary items are `Figure S1`, and a reference from the main text to a supplementary figure resolves correctly because both builds see the whole manuscript.
 
-## Dual Zotero path
+## Build
 
-Per plan §9 and §10, the engine supports two bibliography lanes:
+```sh
+make docx       # build/main.docx and build/supplement.docx
+make pdf        # build/main.pdf, double-spaced and line-numbered for review
+make bib        # refresh references.bib from your Zotero collection
+make submit     # a journal-ready bundle for the journal in paper.yml
+make check      # the filters still behave, and the DOCX still holds the paper
+make lint       # shellcheck, ruff, yamllint
+make clean      # remove build/
+```
 
-| Make target | Bibliography source | Use case |
-|---|---|---|
-| `make all` | Live Better BibTeX export via local Zotero | Desktop authoring |
-| `make ci` | Committed static `references.bib` | Reproducibility; co-author clones; continuous-integration builds |
-| `make zotero-refresh` | Regenerates `references.bib` from a named Zotero collection via mcp-zotero | Keeps the static file in sync without manual export |
+Everything in `build/` is reproducible from `main.md` and `paper.yml`, so none of it is tracked.
 
-Both `all` and `ci` consume the same `references.bib` path. A commit of the static file upgrades a desktop-only setup to a CI-capable one transparently. The two lanes never race: library management (`zotero-refresh`) never edits mid-build, and the build never talks to the Zotero API directly.
+## Citations
 
-## Pipeline declaration
+`make docx` renders citations with citeproc from the committed `references.bib`. It needs no Zotero and no network, so a co-author who clones the repo can build it.
 
-The filter order is **not** implicit in the Makefile; it is declared in `pipeline.yml` and executed by a small driver. This is deliberate — the Makefile is a tooling surface; the ordering rule is data.
+`make bib` refreshes `references.bib` from the Zotero collection named in `paper.yml`. Give the full path from the library root, as the collection is nested in Zotero:
 
 ```yaml
-# pipeline.yml (shape; see file for the canonical list)
-filters:
-  - name: main-supplement-split
-    path: filters/main-supplement-split.lua
-    produces: [main.md, supplement.md]
-  - name: checklist-anchor
-    path: filters/checklist-anchor.lua
-  - name: docx-tweaks
-    path: filters/docx-tweaks.lua
-    target: docx
+build:
+  zotero-collection: "Projects/Postdocs/Bladder"
 ```
 
-The driver (`scripts/run-pipeline.sh`) reads `pipeline.yml`, invokes Pandoc with each filter in declared order, and halts on the first non-zero exit. The filter list grows by appending to `pipeline.yml`; Makefile targets are untouched.
+## Revision, and the Word problem
 
-## Tables
+Once reviews come back, the document usually stops being Markdown and becomes a `.docx` passed between co-authors. That is fine, but citations added in Word during that phase have to be real Zotero citations, or the numbering and the bibliography come apart.
 
-The **design** is: tables are authored as Markdown or via `tinytable` in `code/R/tables/*.R` and rendered into `tables/*.docx` at build time. The engine ingests `tables/*.docx` via pandoc-div markers in `main.md`. Hand-curated DOCX placeholders are not shipped — they were a failure mode in earlier workflows (drift between the R-produced table and the committed placeholder).
+`make docx-live` builds for that handoff. Its citations are Zotero field codes rather than formatted text, so anyone with Zotero and the Word plugin can insert, refresh and restyle references inside the document. It needs Zotero running with Better BibTeX, and it is the one build that is not reproducible offline.
 
-## Typst secondary
+Open Zotero's document preferences once in the delivered file before the first Refresh. Until you do, each citation shows as `<Do Zotero Refresh: …>`, which is the placeholder Word replaces.
 
-`make typst` compiles the same Markdown to a Typst PDF for preprints and PDF-accepting submissions. Typst theming uses built-in `#set page` and `#set text` declarations in the paper's Typst template; no external theme directory. Paper repos override via `CLAUDE.md` front-matter (`typst_theme:`).
+Both citation forms convert: `[@key]` becomes a field, and the in-text `@key` becomes the author's name followed by a field. A key that is not in your library fails the build rather than passing quietly, because a citation that looks finished and cannot be refreshed is worse than no build at all.
 
-## Submission packager
+Use `make docx` for everything else: it is faster, needs nothing running, and produces the plain formatted citations a journal expects.
 
-`scripts/rename_for_submission.py` renames and packages outputs per journal convention. Per-journal rules live in `styles/<journal>.yml` (matches the `.claude/references/journal-profiles.md` entries). The packager produces a submission-ready ZIP: DOCX, figures, tables, cover letter, checklist, supplement.
+## Submission
 
-## Styles
+`make submit` reads the journal key from `paper.yml`, checks the manuscript against that journal's stated limits, renames every artefact to the journal's required filenames, and writes a ZIP.
 
-`styles/` ships a **small** CSL set (Nature, Vancouver, AMA, APA 7). Larger collections are per-paper opt-in. Per plan §9: "Drop CSL bloat."
-
-Per-journal CSL and rename rules are referenced by filename; the raw CSL files are pulled from the canonical citation-style-language repository at build time when absent, not vendored in bulk here.
-
-## Directory layout
+Limits are checked before anything is copied, and all violations are reported at once:
 
 ```
-.claude/resources/manuscript-engine/
-├── README.md                     (this file)
-├── Makefile                      (make all | ci | typst | zotero-refresh | check)
-├── pipeline.yml                  (filter order declaration)
-├── scripts/
-│   ├── run-pipeline.sh           (driver; reads pipeline.yml)
-│   └── rename_for_submission.py  (submission packager)
-├── filters/
-│   ├── main-supplement-split.lua
-│   ├── checklist-anchor.lua
-│   └── docx-tweaks.lua
-├── styles/
-│   ├── README.md                 (pointers to canonical CSL sources)
-│   ├── nature.csl                (or fetched at build time)
-│   ├── vancouver.csl
-│   ├── ama.csl
-│   ├── apa-7.csl
-│   └── submission-rules/
-│       └── <journal>.yml         (rename + style rules; one worked example shipped)
-├── templates/
-│   ├── README.md                 (reference-doc precedence + authoring)
-│   └── reference-doc.docx        (optional; paper-repo override takes precedence)
-└── tests/
-    ├── run-tests.sh              (golden-file harness)
-    └── cases/
-        └── <filter>/
-            ├── input.md
-            └── expected-<output>.md
+[packager] ERROR: abstract is 341 words, limit 200
+[packager] ERROR: 63 references cited, limit 50
 ```
 
-## Dependencies
+`engine/styles/submission-rules/` holds one file per journal. Each carries a `verified` flag and the URL it was read from; packaging against an unverified profile warns. Journals change their instructions without notice, so check the source before a first submission and update the file.
 
-- `pandoc` ≥ 3.1 (Lua 5.4 scripting; filter API v2).
-- `pandoc-crossref` (cross-references).
-- `typst` ≥ 0.12 (optional; only for `make typst`).
-- `yq` (reads `pipeline.yml`).
-- `diff` (golden-file comparison).
-- `python` ≥ 3.11 (for `rename_for_submission.py`).
+## Requirements
 
-The paper repo's `renv` does not manage these — they are host-level dependencies. The `{rix}` backend (opt-in per `.claude/rules/reproducibility.md`) does carry Pandoc and Typst pinned to reproducible versions; papers that trip the `{rix}` trigger use the Nix-supplied Pandoc.
+`pandoc` 3.1 or newer, `pandoc-crossref`, `yq`, `python3`, and `typst` for `make pdf`. `make lint` uses `uvx`. `make docx-live` and `make bib` need Zotero with Better BibTeX.
 
-## Testing
+## Layout
 
-`tests/run-tests.sh` is a golden-file harness: for each `tests/cases/<filter>/` directory, it runs Pandoc with the named filter over `input.md` and diffs against `expected-<output>.md`. A passing test produces an empty diff; a failing test prints the diff and exits non-zero.
+```
+paper.yml          the only file you edit for a new paper
+main.md            prose, main text and supplement
+references.bib
+figures/ tables/ checklists/
+build/             outputs, untracked
+engine/            the machinery: filters, driver, styles, tests
+```
 
-Golden-file tests are the engine's regression safety net. Changes to tested filters land alongside an updated test pair. `/manuscript-build --check` refuses a build if the harness fails. `zotero.lua` is excluded from the harness (requires a live Zotero instance); all other filters are tested.
+`engine/` is documented where it lives: `engine/filters/README.md` for what each filter does and how to add one, `engine/styles/README.md` for citation styles, `engine/tests/README.md` for the test harness.

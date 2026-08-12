@@ -1,152 +1,132 @@
-# manuscript-engine Makefile
-# Invoked through skills (/manuscript-build, /typst-compile, /bib-refresh) rather than directly.
-# Direct invocation is supported for debugging; submission-gate builds go through the skill.
+# Build targets for a paper. Run `make help` for the list.
 #
-# Targets:
-#   all             — build DOCX using live Better BibTeX (desktop authoring)
-#   ci              — build DOCX using committed static references.bib (reproducibility)
-#   typst           — build Typst PDF (secondary output)
-#   zotero-refresh  — regenerate references.bib from named Zotero collection via mcp-zotero
-#   check           — run golden-file filter tests
-#   clean           — remove build artefacts
-#
-# Paper-repo variables (set in the paper's CLAUDE.md or on the command line):
-#   MANUSCRIPT_ROOT  — path to the paper's manuscript/ directory (required)
-#   BUILD_DIR        — output directory (default: MANUSCRIPT_ROOT/build)
-#   BIB_MODE         — "live" (all) or "static" (ci); set by target, not by user
-#   CSL              — citation style (.csl file path; empty = pandoc default)
-#   TYPST_THEME      — typst theme name (default: minimal)
+# Every setting comes from paper.yml. There are no variables to pass on the
+# command line and none to edit here.
 
-ENGINE_ROOT := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
-MANUSCRIPT_ROOT ?= $(CURDIR)/manuscript
-BUILD_DIR ?= $(MANUSCRIPT_ROOT)/build
-CSL ?=
-TYPST_THEME ?= minimal
+# CURDIR rather than $(abspath $(MAKEFILE_LIST)): make's path functions split
+# their argument on whitespace, so a paper kept under "My Papers/" would
+# otherwise resolve to nothing.
+ROOT := $(CURDIR)
+ENGINE := $(ROOT)/engine
+BUILD := $(ROOT)/build
 
-PIPELINE_YML := $(ENGINE_ROOT)/pipeline.yml
-DRIVER := $(ENGINE_ROOT)/scripts/run-pipeline.sh
-PACKAGER := $(ENGINE_ROOT)/scripts/rename_for_submission.py
-TESTS := $(ENGINE_ROOT)/tests/run-tests.sh
+PAPER_YML := $(ROOT)/paper.yml
+MAIN_MD := $(ROOT)/main.md
+REFERENCES_BIB := $(ROOT)/references.bib
 
-MAIN_MD := $(MANUSCRIPT_ROOT)/main.md
-METADATA_YML := $(MANUSCRIPT_ROOT)/metadata.yml
-REFERENCES_BIB := $(MANUSCRIPT_ROOT)/references.bib
-# Reference-doc is optional. Paper repos that want to override pandoc's default
-# DOCX style map drop a reference-doc.docx in their manuscript/ directory; the
-# engine-level templates/reference-doc.docx is a soft fallback (see templates/README.md).
-PAPER_REFERENCE_DOCX := $(MANUSCRIPT_ROOT)/reference-doc.docx
-ENGINE_REFERENCE_DOCX := $(ENGINE_ROOT)/templates/reference-doc.docx
-REFERENCE_DOCX := $(firstword $(wildcard $(PAPER_REFERENCE_DOCX)) $(wildcard $(ENGINE_REFERENCE_DOCX)))
+DRIVER := $(ENGINE)/run-pipeline.sh
+PACKAGER := $(ENGINE)/rename_for_submission.py
+PIPELINE_YML := $(ENGINE)/pipeline.yml
 
-DOCX_MAIN := $(BUILD_DIR)/main.docx
-DOCX_SUPP := $(BUILD_DIR)/supplement.docx
-PDF_TYPST := $(BUILD_DIR)/main.pdf
+# Read once, with := rather than =, so yq runs a fixed number of times instead
+# of once per expansion.
+JOURNAL := $(shell yq -r '.build.journal // ""' "$(PAPER_YML)" 2>/dev/null)
+CSL_NAME := $(shell yq -r '.build.csl // ""' "$(PAPER_YML)" 2>/dev/null)
+TYPST_THEME := $(shell yq -r '.build.typst-theme // ""' "$(PAPER_YML)" 2>/dev/null)
+ZOTERO_COLLECTION := $(shell yq -r '.build.zotero-collection // ""' "$(PAPER_YML)" 2>/dev/null)
 
-.PHONY: all ci typst zotero-refresh check clean precheck
+CSL_FILE := $(ENGINE)/styles/$(CSL_NAME).csl
 
-# Default target: live Better BibTeX. Requires local Zotero running.
-all: BIB_MODE := live
-all: precheck $(DOCX_MAIN) $(DOCX_SUPP)
-	@echo "[engine] built (live bib) → $(DOCX_MAIN), $(DOCX_SUPP)"
+# A reference-doc.docx beside paper.yml overrides the engine's; without either,
+# pandoc's built-in DOCX styles are used. Which of the three applies is decided
+# by the driver, which can test a path containing spaces and make cannot.
+REFERENCE_DOCX := $(ROOT)/reference-doc.docx
 
-# CI target: committed static references.bib. Reproducible without local Zotero.
-ci: BIB_MODE := static
-ci: precheck $(DOCX_MAIN) $(DOCX_SUPP)
-	@echo "[engine] built (static bib) → $(DOCX_MAIN), $(DOCX_SUPP)"
+DOCX_MAIN := $(BUILD)/main.docx
+DOCX_SUPP := $(BUILD)/supplement.docx
+PDF := $(BUILD)/main.pdf
 
-# Typst PDF (secondary output).
-typst: precheck $(PDF_TYPST)
-	@echo "[engine] built (typst) → $(PDF_TYPST)"
+.PHONY: help init docx docx-live pdf bib submit check check-filters check-docx lint clean precheck
 
-# Refresh committed references.bib from a named Zotero collection.
-# Canonical invocation: the /bib-refresh skill (Phase 5) which drives the
-# mcp-zotero MCP server with the paper's zotero_collection and writes the
-# result to $(REFERENCES_BIB). This Makefile target is the hand-invocation
-# debug path; it shells out to a CLI named `mcp-zotero` which the user must
-# have installed (pip install mcp-zotero-cli or equivalent). Without the
-# CLI, invoke /bib-refresh through Claude instead.
-zotero-refresh:
-	@if [ ! -f "$(MANUSCRIPT_ROOT)/metadata.yml" ]; then \
-		echo "[engine] ERROR: $(MANUSCRIPT_ROOT)/metadata.yml missing; cannot resolve zotero_collection" >&2; \
-		exit 1; \
-	fi
-	@collection=$$(yq '.zotero_collection // ""' "$(MANUSCRIPT_ROOT)/metadata.yml"); \
-	if [ -z "$$collection" ] || [ "$$collection" = "null" ]; then \
-		echo "[engine] ERROR: metadata.yml missing zotero_collection key" >&2; \
-		exit 1; \
-	fi; \
-	echo "[engine] refreshing $(REFERENCES_BIB) from Zotero collection: $$collection"; \
-	mcp-zotero export-collection --name "$$collection" --format bibtex --out "$(REFERENCES_BIB)"
+help:
+	@echo "make docx       build main.docx + supplement.docx"
+	@echo "make docx-live  same, with live Zotero citations you can refresh in Word"
+	@echo "make pdf        build main.pdf via Typst (main text and supplement in one file)"
+	@echo "make bib        refresh references.bib from your Zotero collection"
+	@echo "make submit     package a journal-ready bundle for build.journal"
+	@echo "make check      run the filter tests, then check the built DOCX"
+	@echo "make lint       shellcheck, ruff and yamllint over the engine"
+	@echo "make clean      remove build/"
 
-# Run golden-file filter tests. Invoked by /manuscript-build --check.
-check:
-	@$(TESTS)
-
-# Clean build outputs. Does not touch source.
-clean:
-	@rm -rf $(BUILD_DIR)
-	@echo "[engine] cleaned $(BUILD_DIR)"
-
-# Preflight — verify required inputs are present before attempting a build.
 precheck:
-	@if [ ! -f "$(MAIN_MD)" ]; then \
-		echo "[engine] ERROR: $(MAIN_MD) missing" >&2; exit 1; \
-	fi
-	@if [ ! -f "$(REFERENCES_BIB)" ] && [ "$(BIB_MODE)" = "static" ]; then \
-		echo "[engine] ERROR: $(REFERENCES_BIB) missing (static bib mode requires committed file)" >&2; exit 1; \
-	fi
-	@if [ ! -f "$(PIPELINE_YML)" ]; then \
-		echo "[engine] ERROR: $(PIPELINE_YML) missing" >&2; exit 1; \
-	fi
-	@mkdir -p $(BUILD_DIR)
+	@test -f "$(PAPER_YML)" || { echo "[paper] ERROR: paper.yml missing" >&2; exit 1; }
+	@test -f "$(MAIN_MD)" || { echo "[paper] ERROR: main.md missing" >&2; exit 1; }
+	@command -v yq >/dev/null || { echo "[paper] ERROR: yq not on PATH" >&2; exit 1; }
+	@yq -e '.build' "$(PAPER_YML)" >/dev/null 2>&1 || { echo "[paper] ERROR: paper.yml has no build: block, or is not valid YAML" >&2; exit 1; }
+	@mkdir -p "$(BUILD)"
 
-# DOCX main + supplement. The driver runs pandoc TWICE on the full document:
-# Build 1 → main.docx (supplement sections stripped by the split filter)
-# Build 2 → supplement.docx (main sections stripped by the split filter)
-# Optional flags (--reference-doc, --csl) are only passed when non-empty to avoid the next
-# flag being consumed as the value by the driver's arg parser.
-_DOCX_OPTIONAL =
-ifneq ($(strip $(REFERENCE_DOCX)),)
-_DOCX_OPTIONAL += --reference-doc $(REFERENCE_DOCX)
-endif
-ifneq ($(strip $(CSL)),)
-_DOCX_OPTIONAL += --csl $(CSL)
-endif
-ifneq ($(strip $(METADATA_YML)),)
-ifneq ($(wildcard $(METADATA_YML)),)
-_DOCX_OPTIONAL += --metadata-file $(METADATA_YML)
-endif
-endif
+# An empty setting in paper.yml must not reach the driver as a bare flag.
+# Paths are passed whether or not they exist; the driver resolves them.
+_DOCX_OPTS = $(if $(CSL_NAME),--csl-name "$(CSL_NAME)" --csl "$(CSL_FILE)",)
+_DOCX_OPTS += --reference-doc "$(REFERENCE_DOCX)"
 
-$(DOCX_MAIN) $(DOCX_SUPP) &: $(MAIN_MD) $(REFERENCES_BIB) $(PIPELINE_YML)
-	@$(DRIVER) \
-		--input $(MAIN_MD) \
-		--pipeline $(PIPELINE_YML) \
-		--format docx \
-		--bib-mode $(BIB_MODE) \
-		$(_DOCX_OPTIONAL) \
-		--bibliography $(REFERENCES_BIB) \
-		--out-main $(DOCX_MAIN) \
-		--out-supplement $(DOCX_SUPP)
+docx: precheck
+	@test -f "$(REFERENCES_BIB)" || { echo "[paper] ERROR: references.bib missing; run 'make bib'" >&2; exit 1; }
+	@"$(DRIVER)" --input "$(MAIN_MD)" --metadata-file "$(PAPER_YML)" \
+		--pipeline "$(PIPELINE_YML)" --format docx --bib-mode static \
+		$(_DOCX_OPTS) --bibliography "$(REFERENCES_BIB)" \
+		--out-main "$(DOCX_MAIN)" --out-supplement "$(DOCX_SUPP)"
+	@echo "[paper] $(DOCX_MAIN)"
+	@echo "[paper] $(DOCX_SUPP)"
 
-# Typst PDF. Same driver, different --format.
-_TYPST_OPTIONAL =
-ifneq ($(strip $(CSL)),)
-_TYPST_OPTIONAL += --csl $(CSL)
-endif
-ifneq ($(strip $(METADATA_YML)),)
-ifneq ($(wildcard $(METADATA_YML)),)
-_TYPST_OPTIONAL += --metadata-file $(METADATA_YML)
-endif
-endif
+# Citations become Zotero fields rather than formatted text, so co-authors can
+# add and refresh references in Word during revision.
+docx-live: precheck
+	@"$(DRIVER)" --input "$(MAIN_MD)" --metadata-file "$(PAPER_YML)" \
+		--pipeline "$(PIPELINE_YML)" --format docx --bib-mode live \
+		$(_DOCX_OPTS) --bibliography "$(REFERENCES_BIB)" \
+		--out-main "$(DOCX_MAIN)" --out-supplement "$(DOCX_SUPP)"
+	@echo "[paper] $(DOCX_MAIN) — open Zotero's document preferences once, then Refresh"
 
-$(PDF_TYPST): $(MAIN_MD) $(REFERENCES_BIB) $(PIPELINE_YML)
-	@$(DRIVER) \
-		--input $(MAIN_MD) \
-		--pipeline $(PIPELINE_YML) \
-		--format typst \
-		--bib-mode static \
-		--theme $(TYPST_THEME) \
-		$(_TYPST_OPTIONAL) \
-		--bibliography $(REFERENCES_BIB) \
-		--out $(PDF_TYPST)
+pdf: precheck
+	@test -f "$(REFERENCES_BIB)" || { echo "[paper] ERROR: references.bib missing; run 'make bib'" >&2; exit 1; }
+	@"$(DRIVER)" --input "$(MAIN_MD)" --metadata-file "$(PAPER_YML)" \
+		--pipeline "$(PIPELINE_YML)" --format typst --bib-mode static \
+		$(if $(TYPST_THEME),--theme "$(TYPST_THEME)",) \
+		$(if $(CSL_NAME),--csl-name "$(CSL_NAME)" --csl "$(CSL_FILE)",) \
+		--bibliography "$(REFERENCES_BIB)" --out "$(PDF)"
+	@echo "[paper] $(PDF)"
+
+bib:
+	@test -n "$(ZOTERO_COLLECTION)" || { echo "[paper] ERROR: set build.zotero-collection in paper.yml" >&2; exit 1; }
+	@"$(ENGINE)/refresh-bib.sh" "$(ZOTERO_COLLECTION)" "$(REFERENCES_BIB)"
+
+# The journal is checked before the build, so a missing key fails in a second
+# rather than after two pandoc runs.
+submit:
+	@test -n "$(JOURNAL)" || { echo "[paper] ERROR: set build.journal in paper.yml" >&2; exit 1; }
+	@test -f "$(ENGINE)/styles/submission-rules/$(JOURNAL).yml" || { echo "[paper] ERROR: no profile for journal '$(JOURNAL)'" >&2; exit 1; }
+	@$(MAKE) --no-print-directory docx
+	@python3 "$(PACKAGER)" --paper-root "$(ROOT)" --journal "$(JOURNAL)" \
+		--out "$(BUILD)/submission-$(JOURNAL).zip"
+
+# check-filters is the fast inner loop: it needs no build and no bibliography.
+check: check-filters check-docx
+
+check-filters:
+	@"$(ENGINE)/tests/run-tests.sh"
+
+check-docx: docx
+	@"$(ENGINE)/tests/docx-extractable.sh"
+
+# Linters run through uvx so the repo needs no linting toolchain installed.
+lint:
+	@uvx --quiet --from shellcheck-py shellcheck --shell=bash \
+		$(wildcard $(ENGINE)/*.sh) $(wildcard $(ENGINE)/tests/*.sh)
+	@uvx --quiet ruff check "$(ENGINE)"
+	@uvx --quiet ruff format --check "$(ENGINE)"
+	@uvx --quiet yamllint -c "$(ROOT)/.yamllint" \
+		"$(PAPER_YML)" "$(ENGINE)/pipeline.yml" "$(ENGINE)/crossref.yml" \
+		"$(ENGINE)/styles/submission-rules/"
+	@echo "[paper] lint clean"
+
+clean:
+	@rm -rf "$(BUILD)"
+	@echo "[paper] removed $(BUILD)"
+
+# >>> template-init
+# Turns the template into your paper: writes paper.yml, replaces the README,
+# and removes the template's own development scaffolding along with this target.
+init:
+	@"$(ENGINE)/init-paper.sh" "$(ROOT)"
+# <<< template-init

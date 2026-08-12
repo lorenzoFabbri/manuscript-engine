@@ -1,9 +1,8 @@
-# manuscript-engine .gitignore
+# Build outputs. Everything here is reproducible from main.md and paper.yml.
+build/
+
 __pycache__/
 *.py[cod]
-.DS_Store
-# Build scratch
-*.docx.tmp
-tests/**/actual-stdout.md
-# uv
 .venv/
+
+.DS_Store

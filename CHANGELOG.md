@@ -1,20 +1,23 @@
-# Changelog — manuscript-engine
+# Changelog
 
-All notable changes to the build engine. The engine is versioned independently of `epiworkflow-v2`, which vendors a
-pinned tag into each paper at `<paper>/.engine/` (epiworkflow-v2 spec §13). Record every filter add/remove here
-(the v1 engine grew 3→7 filters undocumented — that gap is closed by this file).
+Changes to the template. A paper cloned from it does not carry this file; `make init` removes it.
 
-## [1.0.0] — initial
+## 2.0.0
 
-- Imported verbatim from epiworkflow v1 `.claude/resources/manuscript-engine/`: the 7 Lua filters
-  (`scholarly-metadata`, `author-info-blocks`, `crossref-preprocess`, `checklist-anchor`, `docx-tweaks`,
-  `main-supplement-split`, `zotero`), `run-pipeline.sh`, the `Makefile`, `pipeline.yml`, the golden-file test
-  harness, `rename_for_submission.py`, the CSL seed styles, and the per-journal submission rules.
+The repository is a paper template rather than a build engine vendored into other repositories. Cloning it gives you a paper: `main.md`, `paper.yml`, and `make docx`.
 
-## Planned (v2 spec §13)
+- One configuration file. Title, authors, affiliations, ORCIDs, target journal, citation style and Zotero collection live in `paper.yml`. The build variables that used to be passed to `make` are gone.
+- `make init` turns a clone into a paper and removes the template's own scaffolding.
+- Build targets say what they produce: `docx`, `docx-live`, `pdf`, `bib`, `submit`, `check`, `lint`, `clean`.
+- `make docx-live` builds the handoff document for revision in Word, with Zotero field codes instead of formatted citations, and supplies the document preferences the Word plugin needs.
+- `make bib` refreshes `references.bib` from a Zotero collection over Better BibTeX's HTTP endpoint.
+- `make submit` enforces the journal's word and reference limits before packaging, and warns when the journal profile has not been verified against the publisher's current instructions.
+- 21 journal profiles, 17 of them verified against the publisher's own pages, each recording its source and the date it was read.
+- Four CSL styles are committed, so no build fetches anything.
+- `author-info-blocks.lua` renders ORCID iDs.
+- `tests/docx-extractable.sh` checks that the built DOCX still contains the manuscript, catching a filter that drops a section or a split that keeps the wrong half.
+- `make lint` runs shellcheck, ruff and yamllint through `uvx`.
 
-- Replace the ~2,450-line vendored `lunajson` parser in `filters/zotero.lua` with Pandoc ≥ 3.1.1's `pandoc.json`
-  (keep a `cjson` shim fallback); add an offline-detection guard.
-- Add `tests/docx-extractable.sh` — the DOCX/source word-count parity gate, wired into `make check` (the native fix
-  for "DOCX outputs are not scanner-parseable"; scanners read the source markdown, this gate guards the binary).
-- Add the `themes/epiworkflow-deck.typ` slide theme for `/talk`.
+## 1.0.0
+
+Seven Lua filters, the pipeline driver, the golden-file harness and the submission packager.

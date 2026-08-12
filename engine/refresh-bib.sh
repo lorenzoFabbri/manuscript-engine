@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# refresh-bib.sh — regenerate references.bib from a Zotero collection.
+#
+# Usage: refresh-bib.sh <collection-path> <output.bib>
+#
+# The collection path is the full path from the library root, exactly as the
+# collection is nested in Zotero: "Projects/Postdocs/CNIO/Bladder", not
+# "Bladder". Better BibTeX resolves nothing shorter.
+
+set -euo pipefail
+
+COLLECTION="${1:?collection path required}"
+OUT="${2:?output path required}"
+BBT="http://127.0.0.1:23119/better-bibtex"
+
+if ! curl -s -m 5 -o /dev/null "$BBT/cayw?probe=probe"; then
+    echo "[bib] ERROR: Zotero with Better BibTeX is not answering on 127.0.0.1:23119." >&2
+    echo "[bib]        Start Zotero and try again." >&2
+    exit 4
+fi
+
+encoded=$(python3 -c 'import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))' "$COLLECTION")
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
+
+status=$(curl -s -m 120 -o "$tmp" -w '%{http_code}' "$BBT/collection?/1/${encoded}.bibtex")
+
+if [[ "$status" != "200" ]]; then
+    echo "[bib] ERROR: Better BibTeX returned HTTP $status for '$COLLECTION'." >&2
+    echo "[bib]        $(head -c 200 "$tmp")" >&2
+    echo "[bib]        Give the full path from the library root, e.g. 'Projects/Postdocs/Bladder'." >&2
+    exit 5
+fi
+
+entries=$(grep -c '^@' "$tmp" || true)
+if [[ "$entries" -eq 0 ]]; then
+    echo "[bib] ERROR: '$COLLECTION' exported no entries; refusing to overwrite $OUT." >&2
+    exit 6
+fi
+
+mv "$tmp" "$OUT"
+trap - EXIT
+echo "[bib] $OUT — $entries entries from '$COLLECTION'"

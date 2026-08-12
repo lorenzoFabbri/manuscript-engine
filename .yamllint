@@ -1,0 +1,15 @@
+extends: default
+
+rules:
+  # These files are configuration fragments, not multi-document streams.
+  document-start: disable
+  # Submission rules align values into a column so a journal's limits can be
+  # read down the page.
+  colons:
+    max-spaces-after: -1
+  # Prose blocks and source URLs are not wrapped: a paragraph is one line.
+  line-length: disable
+  comments:
+    min-spaces-from-content: 1
+  truthy:
+    check-keys: false

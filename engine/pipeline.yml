@@ -1,0 +1,87 @@
+# The filter order, as data rather than as an argument list buried in a script.
+# run-pipeline.sh reads this file and invokes Pandoc with each filter in the
+# order declared here. Adding a filter is an append; the Makefile is untouched.
+#
+# Order matters: each filter sees what the ones above it produced.
+#
+# Entry fields:
+#   name         identifier, also the directory name under tests/cases/
+#   path         relative to the engine root
+#   target       optional; run only for this --format (docx | typst)
+#   scope        optional; run only on the "main" or "supplement" pass
+#   type         optional; "external" marks a binary filter, passed with
+#                --filter rather than --lua-filter
+#   description  what it does
+#
+# A DOCX build runs Pandoc twice over the whole document, once with
+# include-supplement:false and once with include-main:false. Every filter sees
+# the complete document, so a cross-reference from the main text to a
+# supplementary figure resolves in both passes; main-supplement-split then
+# removes the half that pass does not want.
+#
+# Scope: these filters transform the document tree and nothing else.
+# Cross-references belong to pandoc-crossref, citation rendering to citeproc,
+# and judging prose is not a build-time concern.
+
+filters:
+
+  # Author metadata first, so later filters see normalised author blocks.
+
+  - name: scholarly-metadata
+    path: filters/scholarly-metadata.lua
+    description: >
+      Normalise author and institute metadata from paper.yml into pandoc's
+      internal representation, resolving affiliation ids to numbers.
+
+  - name: author-info-blocks
+    path: filters/author-info-blocks.lua
+    description: >
+      Render the byline, affiliation list, equal-contribution note,
+      correspondence line and ORCID block.
+
+  # Tables and supplementary items are numbered before pandoc-crossref runs, so
+  # that it only has main-body figures, sections and equations left to handle.
+
+  - name: crossref-preprocess
+    path: filters/crossref-preprocess.lua
+    description: >
+      Number table div placeholders and supplementary items, rewrite references
+      to them as "Table 1" or "Figure S1", and clear supplementary figure
+      identifiers so pandoc-crossref does not renumber them.
+
+  # Position marker: the driver inserts --filter pandoc-crossref here. Lua
+  # filters listed above run before it, those below run after.
+
+  - name: pandoc-crossref
+    type: external
+    description: >
+      Cross-references for main-body figures, sections and equations.
+
+  - name: checklist-anchor
+    path: filters/checklist-anchor.lua
+    description: >
+      Give headings and blocks tagged with a reporting-checklist class a stable
+      anchor, so a checklist can cite a location that survives editing.
+
+  - name: docx-tweaks
+    path: filters/docx-tweaks.lua
+    target: docx
+    description: >
+      Co-author comments and paragraph style mapping for the DOCX writer.
+
+  # Last, so that everything above sees the whole document.
+
+  - name: main-supplement-split
+    path: filters/main-supplement-split.lua
+    target: docx
+    description: >
+      Keep either the main text or the supplement, according to the
+      include-main and include-supplement metadata flags.
+
+# zotero.lua is deliberately absent: it belongs to the live-citation lane, which
+# the driver selects with --bib-mode, and it replaces citations rather than
+# transforming the document tree.
+#
+# The driver guarantees that filters run in the order above, that a missing
+# filter path is an error rather than a silent skip, and that a non-zero exit
+# from any filter fails the build.
