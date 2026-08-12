@@ -1,18 +1,8 @@
 journal_key: lancet-regional-health
 display_name: The Lancet Regional Health
-citation_style: vancouver
-
-word_limits:
-  abstract: 250
-  main_text: 5000            # 3500-5000; 4500 for qualitative and mixed-methods
-
-reference_limit: 30
-abstract_structure: structured   # Background, Methods, Findings, Interpretation, Funding
-
 figure_rules:
   max_figures: ~
   format: pdf
-  min_dpi: 300
 
 table_rules:
   max_tables: ~

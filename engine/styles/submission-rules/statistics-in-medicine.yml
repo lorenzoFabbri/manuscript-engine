@@ -1,17 +1,8 @@
 journal_key: statistics-in-medicine
 display_name: Statistics in Medicine
-citation_style: ama
-
-word_limits:
-  abstract: 250
-
-reference_limit: ~           # none stated
-abstract_structure: unstructured
-
 figure_rules:
   max_figures: ~
   format: pdf
-  min_dpi: 300
 
 table_rules:
   max_tables: ~

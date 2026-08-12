@@ -18,6 +18,7 @@
 
 local KEEP = {
   title = true,
+  ["short-title"] = true,
   subtitle = true,
   author = true,
   keywords = true,

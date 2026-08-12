@@ -7,5 +7,12 @@
 figureTitle: "Figure"
 tableTitle: "Table"
 titleDelim: "."
+# References read "Figure 1", matching the caption, rather than pandoc-crossref's
+# default "fig. 1". crossref-preprocess emits supplementary references in the
+# same shape.
+figPrefix: ["Figure", "Figures"]
+tblPrefix: ["Table", "Tables"]
+secPrefix: ["Section", "Sections"]
+eqnPrefix: ["Equation", "Equations"]
 figureTemplate: "**$$figureTitle$$ $$i$$$$titleDelim$$** $$t$$"
 tableTemplate: "**$$tableTitle$$ $$i$$$$titleDelim$$** $$t$$"

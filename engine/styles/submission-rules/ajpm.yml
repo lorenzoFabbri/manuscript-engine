@@ -1,18 +1,8 @@
 journal_key: ajpm
 display_name: American Journal of Preventive Medicine
-citation_style: ama
-
-word_limits:
-  abstract: 250
-  main_text: 3000            # 4000 for randomised trials
-
-reference_limit: ~           # none stated for Research Articles
-abstract_structure: structured   # Introduction, Methods, Results, Conclusions
-
 figure_rules:
   max_figures: ~
   format: pdf
-  min_dpi: 300
 
 table_rules:
   max_tables: ~

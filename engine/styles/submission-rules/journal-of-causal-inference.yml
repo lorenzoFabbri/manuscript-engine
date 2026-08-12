@@ -1,17 +1,8 @@
 journal_key: journal-of-causal-inference
 display_name: Journal of Causal Inference
-citation_style: vancouver
-
-word_limits:
-  abstract: 200
-
-reference_limit: ~
-abstract_structure: unstructured
-
 figure_rules:
   max_figures: ~
   format: pdf
-  min_dpi: 300
 
 table_rules:
   max_tables: ~

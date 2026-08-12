@@ -1,120 +1,143 @@
 #!/usr/bin/env bash
-# run-tests.sh — golden-file test harness for manuscript-engine Lua filters.
+# run-tests.sh — golden tests for the whole pipeline.
+#
+# Each case is a manuscript run through every filter in pipeline.yml, in order,
+# exactly as a build does, and rendered to markdown. The result is diffed
+# against a committed expected output.
+#
+# Whole-document cases rather than per-filter ones, because the failures that
+# matter happen between filters: a caption rebuilt by one filter before another
+# reads it, an item numbered in the wrong sequence, a reference that resolves
+# only when its target is at the top level.
 #
 # Layout:
-#   tests/cases/<filter-name>/<case-name>/
-#     input.md
-#     expected-<output>.md     (one or more expected outputs; see below)
-#     cmd                      (optional; one-line pandoc command template)
+#   cases/<case-name>/
+#     main.md              the manuscript
+#     paper.yml            optional; metadata for the case
+#     expected-main.md     the main pass
+#     expected-supplement.md   optional; the supplement pass
 #
-# For each case, the harness runs pandoc with the named filter over input.md,
-# captures the output (stdout for single-output filters, or side-effect files
-# named out-<name>.md for multi-output filters like main-supplement-split),
-# and diffs against expected-<output>.md.
-#
-# Exit codes:
-#   0 — all tests passed
-#   1 — at least one test failed
-#   2 — harness setup error (pandoc missing, cases dir missing)
-#
-# Invoked by `make check`.
+# Exit codes: 0 all passed, 1 a failure, 2 the harness could not run.
 
 set -uo pipefail
 
 ENGINE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CASES_DIR="$ENGINE_ROOT/tests/cases"
+PIPELINE_YML="$ENGINE_ROOT/pipeline.yml"
 
-if ! command -v pandoc >/dev/null 2>&1; then
-    echo "[tests] ERROR: pandoc not found on PATH" >&2
-    exit 2
-fi
-
-if [[ ! -d "$CASES_DIR" ]]; then
-    echo "[tests] ERROR: cases directory missing: $CASES_DIR" >&2
-    exit 2
-fi
+command -v pandoc >/dev/null 2>&1 || { echo "[tests] ERROR: pandoc not on PATH" >&2; exit 2; }
+command -v yq >/dev/null 2>&1 || { echo "[tests] ERROR: yq not on PATH" >&2; exit 2; }
+[[ -d "$CASES_DIR" ]] || { echo "[tests] ERROR: no cases at $CASES_DIR" >&2; exit 2; }
 
 pass=0
 fail=0
 failed_names=()
 
-run_case() {
-    local filter_name="$1"
-    local case_dir="$2"
-    local case_name
-    case_name="${filter_name}/$(basename "$case_dir")"
+# Indent captured output under the line that introduced it.
+indent() { while IFS= read -r line; do echo "       $line"; done; }
 
-    local filter_path="$ENGINE_ROOT/filters/${filter_name}.lua"
-    if [[ ! -f "$filter_path" ]]; then
-        echo "[tests] FAIL $case_name — filter not found: $filter_path"
-        fail=$((fail + 1))
-        failed_names+=("$case_name")
-        return
+# Expected output is a function of the pandoc and pandoc-crossref that produced
+# it, and those two move together. Printing them means a diff after an upgrade
+# reads as an upgrade rather than as a mystery.
+echo "[tests] $(pandoc --version | head -1), $(pandoc-crossref --version 2>/dev/null | head -1 | cut -d' ' -f1-2)"
+
+# The filter list, in declared order, as the driver assembles it.
+# Built with a plain loop rather than mapfile, which macOS's bash 3.2 lacks.
+FILTERS=()
+while IFS= read -r name; do
+    [[ -z "$name" ]] && continue
+    filter_type=$(yq ".filters[] | select(.name == \"${name}\") | .type // \"\"" "$PIPELINE_YML")
+    if [[ "$filter_type" == "external" ]]; then
+        FILTERS+=(--filter "$name")
+        continue
     fi
+    filter_path=$(yq ".filters[] | select(.name == \"${name}\") | .path" "$PIPELINE_YML")
+    FILTERS+=(--lua-filter "$ENGINE_ROOT/$filter_path")
+done < <(yq '.filters[].name' "$PIPELINE_YML")
 
-    local input="$case_dir/input.md"
-    if [[ ! -f "$input" ]]; then
-        echo "[tests] FAIL $case_name — input.md missing"
-        fail=$((fail + 1))
-        failed_names+=("$case_name")
-        return
+[[ ${#FILTERS[@]} -eq 0 ]] && { echo "[tests] ERROR: no filters in $PIPELINE_YML" >&2; exit 2; }
+
+render() {
+    local case_dir="$1" out="$2" side="$3"
+    local meta=()
+    [[ -f "$case_dir/paper.yml" ]] && meta=(--metadata-file "$case_dir/paper.yml")
+
+    local flag="--metadata=include-supplement:false"
+    [[ "$side" == "supplement" ]] && flag="--metadata=include-main:false"
+
+    # Empty arrays expand to an unbound variable under bash 3.2 with `set -u`.
+    pandoc "$case_dir/main.md" \
+        --metadata-file "$ENGINE_ROOT/crossref.yml" \
+        "${meta[@]+"${meta[@]}"}" \
+        --from markdown+smart+tex_math_dollars+yaml_metadata_block \
+        "${FILTERS[@]}" \
+        "$flag" \
+        --to markdown --wrap=none \
+        --output "$out" 2>&1
+}
+
+REGENERATE=0
+[[ "${1:-}" == "--regenerate" ]] && REGENERATE=1
+
+run_case() {
+    local case_dir="$1"
+    local name
+    name=$(basename "$case_dir")
+
+    if [[ ! -f "$case_dir/main.md" ]]; then
+        echo "[tests] FAIL $name — main.md missing"
+        fail=$((fail + 1)); failed_names+=("$name"); return
     fi
 
     local scratch
     scratch=$(mktemp -d)
+    local ok=1
 
-    local all_passed=1
-
-    local has_stdout_expected=0
-    [[ -f "$case_dir/expected-stdout.md" ]] && has_stdout_expected=1
-
-    local pandoc_args=(
-        "$input"
-        --from markdown
-        --to markdown
-        --lua-filter "$filter_path"
-    )
-
-    local stdout_capture="$scratch/stdout.md"
-    if ! pandoc "${pandoc_args[@]}" --output "$stdout_capture" 2> "$scratch/stderr"; then
-        echo "[tests] FAIL $case_name — pandoc non-zero exit"
-        echo "       stderr: $(cat "$scratch/stderr")"
-        fail=$((fail + 1))
-        failed_names+=("$case_name")
-        rm -rf "$scratch"
-        return
-    fi
-
-    if [[ $has_stdout_expected -eq 1 ]]; then
-        if ! diff -u "$case_dir/expected-stdout.md" "$stdout_capture" > "$scratch/diff-stdout" 2>&1; then
-            echo "[tests] FAIL $case_name — stdout differs"
-            sed 's/^/       /' < "$scratch/diff-stdout"
-            all_passed=0
+    for side in main supplement; do
+        local expected="$case_dir/expected-$side.md"
+        if [[ $REGENERATE -eq 1 ]]; then
+            local log
+            log=$(render "$case_dir" "$expected" "$side")
+            if [[ ! -s "$expected" ]]; then
+                echo "[tests] ERROR $name/$side produced nothing; refusing to record it"
+                echo "$log" | indent
+                rm -f "$expected"
+                ok=0
+            else
+                echo "[tests] wrote $(basename "$case_dir")/expected-$side.md"
+            fi
+            continue
         fi
-    else
-        echo "[tests] FAIL $case_name — expected-stdout.md missing"
-        all_passed=0
-    fi
+        [[ -f "$expected" ]] || continue
 
-    if [[ $all_passed -eq 1 ]]; then
-        echo "[tests] PASS $case_name"
+        local actual="$scratch/$side.md"
+        local log
+        log=$(render "$case_dir" "$actual" "$side")
+        # An empty render diffed against an empty expectation would pass, which
+        # is how a filter crash could look like a green suite.
+        if [[ ! -s "$actual" ]]; then
+            echo "[tests] FAIL $name/$side — pandoc produced nothing"
+            echo "$log" | indent
+            ok=0; continue
+        fi
+        if ! diff -u "$expected" "$actual" > "$scratch/diff-$side" 2>&1; then
+            echo "[tests] FAIL $name/$side — output differs"
+            indent < "$scratch/diff-$side"
+            ok=0
+        fi
+    done
+
+    if [[ $ok -eq 1 ]]; then
+        echo "[tests] PASS $name"
         pass=$((pass + 1))
     else
-        fail=$((fail + 1))
-        failed_names+=("$case_name")
+        fail=$((fail + 1)); failed_names+=("$name")
     fi
-
     rm -rf "$scratch"
 }
 
-# Walk cases directory: tests/cases/<filter-name>/<case-name>/
-for filter_dir in "$CASES_DIR"/*/; do
-    [[ ! -d "$filter_dir" ]] && continue
-    filter_name=$(basename "$filter_dir")
-    for case_dir in "$filter_dir"*/; do
-        [[ ! -d "$case_dir" ]] && continue
-        run_case "$filter_name" "$case_dir"
-    done
+for case_dir in "$CASES_DIR"/*/; do
+    [[ -d "$case_dir" ]] && run_case "$case_dir"
 done
 
 echo ""
@@ -122,12 +145,7 @@ echo "[tests] summary: $pass passed, $fail failed"
 
 if [[ $fail -gt 0 ]]; then
     echo "[tests] failed cases:"
-    if [[ ${#failed_names[@]} -gt 0 ]]; then
-        for name in "${failed_names[@]}"; do
-            echo "  - $name"
-        done
-    fi
+    for name in "${failed_names[@]}"; do echo "  - $name"; done
     exit 1
 fi
-
 exit 0

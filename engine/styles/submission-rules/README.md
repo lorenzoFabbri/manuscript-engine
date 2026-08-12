@@ -9,23 +9,34 @@ build:
   journal: aje
 ```
 
+## What lives here, and what does not
+
+A profile holds what the journal wants a file to be **called**, and what it requires **alongside** the manuscript. It does not hold word or reference limits.
+
+Limits live in the paper's own `paper.yml`, under `build.limits`:
+
+```yaml
+build:
+  journal: aje
+  limits:
+    abstract: 200
+    main_text: 4000
+    references: ~
+```
+
+They are there rather than here because a limit read from a publisher's page goes stale, the whole corpus would expire on the same day it was written, and the person who can tell whether a number is still right is the one about to submit. A profile that claimed a limit would be believed; `paper.yml` is read by the author every time they pick a journal.
+
+An unrecognised key in a profile is an error, not a silently ignored line.
+
 ## Schema
 
 ```yaml
 journal_key: aje                    # must match the filename
 display_name: American Journal of Epidemiology
-citation_style: ama                 # a .csl in ../
-
-word_limits:
-  abstract: 200
-  main_text: 4000
-reference_limit: 50                 # ~ if none is stated
-abstract_structure: unstructured    # structured | unstructured | none
 
 figure_rules:
   max_figures: ~
   format: pdf
-  min_dpi: 300
 table_rules:
   max_tables: ~
   format: docx
@@ -49,7 +60,7 @@ special_requirements: |
   Printed after packaging, as a reminder of what the build cannot check.
 ```
 
-Omit a limit, or set it to `~`, and it is not enforced. An absent limit means the journal does not state one — it does not mean the limit is unknown, which is what `verified: false` is for.
+`max_figures` counts main-text figures only; supplementary ones are packaged as `FigureS1`, `FigureS2` and are not capped.
 
 ## Verification
 
@@ -59,18 +70,21 @@ Four profiles here are unverified: `cebp`, `nature-medicine`, `nejm-perspective`
 
 `checked` is the date the values were last read. Journals change limits without notice; a profile checked long ago deserves a look before a first submission.
 
-## Word counting
+## How the manuscript is measured
 
-The packager counts prose. Fenced code, div fences, image and link targets, citation keys, attribute blocks and the reference list are markup and are excluded. The abstract is measured from the `.style-abstract` div, the main text from everything before the supplement marker, and references from the distinct citation keys in the main text.
+`engine/filters/manuscript-stats.lua` measures the parsed document, not the Markdown source, so a cross-reference label can never be counted as a citation and figure order comes from the manuscript rather than from how filenames happen to sort.
 
-This is an approximation of what an editorial office counts, and it is deliberately conservative. Treat a result near the limit as over it.
+What a journal counts as the main text excludes the abstract, the reference list and the supplement, so those are excluded. The abstract is the `.style-abstract` div, or the `abstract` key if you set one.
+
+It remains an approximation of what an editorial office counts. Treat a result near the limit as over it.
 
 ## Adding a journal
 
 1. Copy the closest existing file to `<journal-key>.yml`.
 2. Read the journal's current author instructions and fill in every field.
 3. Set `verified: true`, `checked` to today, and `source_url` to the page you read.
-4. Test before you rely on it:
+4. Put its limits in your paper's `paper.yml`, under `build.limits`.
+5. Test before you rely on it:
 
    ```sh
    python3 ../../rename_for_submission.py --paper-root ../../.. --journal <key> --out /tmp/test.zip

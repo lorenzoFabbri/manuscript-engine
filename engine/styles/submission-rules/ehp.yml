@@ -1,19 +1,8 @@
 journal_key: ehp
 display_name: Environmental Health Perspectives
-citation_style: ama           # ACS house style; AMA is the closest shipped CSL
-
-word_limits:
-  # Excludes abstract, references, tables, figure captions, acknowledgments
-  # and Supporting Information.
-  main_text: 7000
-
-reference_limit: ~           # none stated for Articles
-abstract_structure: unstructured
-
 figure_rules:
   max_figures: ~
   format: pdf
-  min_dpi: 300
 
 table_rules:
   max_tables: ~

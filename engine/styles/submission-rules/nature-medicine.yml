@@ -1,18 +1,8 @@
 journal_key: nature-medicine
 display_name: Nature Medicine
-citation_style: nature
-
-word_limits:
-  abstract: 200
-  main_text: 4500
-
-reference_limit: ~
-abstract_structure: unstructured
-
 figure_rules:
   max_figures: 8
   format: pdf
-  min_dpi: 300
 
 table_rules:
   max_tables: 4

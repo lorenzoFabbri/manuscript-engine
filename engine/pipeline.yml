@@ -63,11 +63,17 @@ filters:
       Give headings and blocks tagged with a reporting-checklist class a stable
       anchor, so a checklist can cite a location that survives editing.
 
-  - name: docx-tweaks
-    path: filters/docx-tweaks.lua
+  - name: coauthor-comments
+    path: filters/coauthor-comments.lua
+    description: >
+      Render a note to a co-author as an annotation, in whichever format is
+      being built, so it can never be mistaken for the manuscript's own prose.
+
+  - name: docx-styles
+    path: filters/docx-styles.lua
     target: docx
     description: >
-      Co-author comments and paragraph style mapping for the DOCX writer.
+      Map a style- div onto the matching Word paragraph style.
 
   # Last, so that everything above sees the whole document.
 

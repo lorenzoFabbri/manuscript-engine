@@ -277,6 +277,18 @@ run_pandoc() {
         exit 5
     fi
     cat "$log"
+
+    # pandoc-crossref reports an unresolved reference and carries on, leaving
+    # ¿fig:whatever? in the text. That is a typo the author has to see, not a
+    # line to lose among the filter log.
+    if grep -q 'Undefined cross-reference' "$log"; then
+        echo "[driver] ERROR: unresolved cross-references in $(basename "$out"):" >&2
+        grep 'Undefined cross-reference' "$log" | sort -u \
+            | while IFS= read -r line; do echo "[driver]        $line" >&2; done
+        rm -f "$log"
+        exit 7
+    fi
+
     if [[ "$BIB_MODE" == "live" ]] && [[ "$FORMAT" == "docx" ]]; then
         verify_live_citations "$out" "$log"
     fi

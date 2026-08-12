@@ -16,27 +16,28 @@
   and the block comes out carrying the id `checklist-strobe-2`, which the
   checklist in checklists/ can then point at.
 
-  Recognised prefixes:
-    strobe-    STROBE            (strobe-1a, strobe-1b, strobe-2 … strobe-22)
-    record-    RECORD extension  (record-1 … record-13)
-    prisma-    PRISMA 2020       (prisma-1 … prisma-27)
-    tripod-    TRIPOD+AI         (tripod-1 … tripod-27)
-
-  Any other class is left alone. Supporting a further instrument means adding
-  its prefix here.
+  Any standard works: `strobe-2`, `consort-6a`, `prisma-23`, `tripod-27`,
+  `arrive-10`, `remark-4`. A class counts as a checklist item when it reads as
+  a name followed by an item number, so nothing has to be registered here
+  first. Any other class is left alone.
 
   This filter only tags. Whether the checklist is complete, and whether the
   anchored text actually answers the item, are questions for a person.
 ]]
 
-local RECOGNISED_PREFIXES = { "strobe-", "record-", "prisma-", "tripod-" }
+-- A checklist class is a standard's name followed by an item number:
+-- strobe-2, record-6, prisma-23, tripod-27, consort-6a, strobe-mr-1. The
+-- shape is what identifies it, not a list of standards, so an instrument this
+-- filter has never heard of works the same as one it has.
+--
+-- Requiring the item to begin with a digit is what separates `strobe-2` from
+-- an ordinary styling class like `style-abstract`.
+local CHECKLIST_CLASS = "^([%a][%w+-]*)-(%d[%w]*)$"
 
 local function find_checklist_class(classes)
   for _, cls in ipairs(classes) do
-    for _, prefix in ipairs(RECOGNISED_PREFIXES) do
-      if cls:sub(1, #prefix) == prefix then
-        return cls
-      end
+    if cls:match(CHECKLIST_CLASS) then
+      return cls
     end
   end
   return nil

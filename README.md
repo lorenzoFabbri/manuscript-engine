@@ -30,7 +30,7 @@ The authoring conventions are all visible in the `main.md` you start with:
 | the supplement boundary | `# Supplementary Material {#sec:supp}` |
 | a checklist anchor | `{.strobe-4}` on a heading, or a `::: {.record-6}` div |
 | a Word paragraph style | `::: {.style-abstract}` |
-| a note to a co-author | `[text]{.coauthor-comment author="AL" date="2026-08-12"}` |
+| a note to a co-author | `[text]{.coauthor-comment author="AL" date="2026-08-12"}` — highlighted in every output, never mistakable for prose |
 
 Figures are files you drop in `figures/`. Tables are files you drop in `tables/`, produced by whatever makes your tables. Neither is authored inline.
 
@@ -43,7 +43,7 @@ make docx       # build/main.docx and build/supplement.docx
 make pdf        # build/main.pdf, double-spaced and line-numbered for review
 make bib        # refresh references.bib from your Zotero collection
 make submit     # a journal-ready bundle for the journal in paper.yml
-make check      # the filters still behave, and the DOCX still holds the paper
+make check      # the pipeline still produces the same document, and the DOCX still holds it
 make lint       # shellcheck, ruff, yamllint
 make clean      # remove build/
 ```
@@ -75,7 +75,7 @@ Use `make docx` for everything else: it is faster, needs nothing running, and pr
 
 ## Submission
 
-`make submit` reads the journal key from `paper.yml`, checks the manuscript against that journal's stated limits, renames every artefact to the journal's required filenames, and writes a ZIP.
+`make submit` reads the journal key from `paper.yml`, checks the manuscript against the limits you recorded there, renames every artefact to the journal's required filenames, and writes a ZIP.
 
 Limits are checked before anything is copied, and all violations are reported at once:
 
@@ -84,11 +84,26 @@ Limits are checked before anything is copied, and all violations are reported at
 [packager] ERROR: 63 references cited, limit 50
 ```
 
-`engine/styles/submission-rules/` holds one file per journal. Each carries a `verified` flag and the URL it was read from; packaging against an unverified profile warns. Journals change their instructions without notice, so check the source before a first submission and update the file.
+The manuscript is measured from the parsed document rather than from the Markdown, so a cross-reference is never counted as a citation, and figures are numbered by where the manuscript uses them rather than by how their filenames sort.
+
+The limits themselves live in `paper.yml`, under `build.limits`, because a number copied from a publisher's page goes stale and the person who can tell whether it is still right is the one about to submit:
+
+```yaml
+build:
+  journal: aje
+  limits:
+    abstract: 200
+    main_text: 4000
+    references: ~
+```
+
+`engine/styles/submission-rules/` holds one file per journal, describing what the journal wants each file **called** and what it requires alongside the manuscript. Each carries a `verified` flag and the URL it was read from; packaging against an unverified profile warns.
 
 ## Requirements
 
-`pandoc` 3.1 or newer, `pandoc-crossref`, `yq`, `python3`, and `typst` for `make pdf`. `make lint` uses `uvx`. `make docx-live` and `make bib` need Zotero with Better BibTeX.
+`pandoc`, `pandoc-crossref`, `yq`, `python3`, and `typst` for `make pdf`. `make lint` uses `uvx`. `make docx-live` and `make bib` need Zotero with Better BibTeX.
+
+Tested against pandoc 3.10.1 with pandoc-crossref 0.3.25 and typst 0.15.1. `make check` prints the pandoc and pandoc-crossref versions it ran with: those two are compiled against each other and upgrade together, and the expected test output depends on both.
 
 ## Layout
 

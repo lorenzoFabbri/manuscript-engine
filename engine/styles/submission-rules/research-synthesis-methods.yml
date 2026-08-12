@@ -1,16 +1,8 @@
 journal_key: research-synthesis-methods
 display_name: Research Synthesis Methods
-citation_style: apa
-
-word_limits: {}              # unknown
-
-reference_limit: ~
-abstract_structure: ~
-
 figure_rules:
   max_figures: ~
   format: pdf
-  min_dpi: 300
 
 table_rules:
   max_tables: ~

@@ -1,38 +1,51 @@
 # tests/
 
-Two things are checked: that each filter still transforms the document the way it did, and that the built DOCX still contains the manuscript.
+Two things are checked: that the pipeline still turns a manuscript into the same document, and that the built DOCX still holds the manuscript.
 
-## Golden-file tests
+## Golden tests
 
-`run-tests.sh` runs each filter over a fixed input and diffs the result against a committed expected output. A case is a directory:
+`run-tests.sh` runs each case through **every filter in `pipeline.yml`, in declared order**, exactly as a build does, and diffs the result against a committed expectation.
+
+Whole manuscripts rather than one filter at a time, because the failures that matter happen between filters: a caption rebuilt by one filter before another reads it, an item numbered in the wrong sequence, a reference that resolves only when its target sits at the top level. A per-filter suite cannot see any of those by construction.
+
+A case is a directory:
 
 ```
-cases/<filter-name>/<case-name>/
-  input.md
-  expected-stdout.md
+cases/<case-name>/
+  main.md                  the manuscript
+  paper.yml                optional; metadata for this case
+  expected-main.md         the main pass
+  expected-supplement.md   optional; the supplement pass
 ```
 
-The filter is chosen by the directory name, so `cases/docx-tweaks/basic/` runs `filters/docx-tweaks.lua`. Both files are required; a case without an expected output fails rather than silently passing.
+An empty render fails rather than passing. Diffing an empty output against an empty expectation is how a crashed filter looks like a green suite.
 
-Expected outputs are calibrated against the Pandoc version in the requirements. After a Pandoc upgrade, regenerate and read the diff before committing it — a change there is either a Pandoc behaviour change worth knowing about or a real regression:
+### The cases
+
+| Case | What it holds against |
+|---|---|
+| `full-manuscript` | the whole authoring surface: authors, abstract, citations, a figure, a table placeholder, a checklist class, a co-author note, a supplement |
+| `rich-captions` | a caption containing emphasis, bold and a citation. A filter that rebuilds captions from plain text destroys all three, and the citation silently disappears from the bibliography |
+| `nested-structure` | a table inside a styled div and another inside a blockquote. A filter that walks only top-level blocks numbers neither |
+| `no-supplement` | a paper with no supplementary material — an editorial, a comment. It must build, and it must not be measured as though something is missing |
+
+### Regenerating
+
+Expected output is a function of the pandoc and pandoc-crossref that produced it, and those two move together. The harness prints both versions on every run, so a diff after an upgrade reads as an upgrade.
 
 ```sh
-cd cases/<filter>/<case>
-pandoc input.md --from markdown --to markdown \
-  --lua-filter ../../../filters/<filter>.lua > expected-stdout.md
+./run-tests.sh --regenerate
 ```
 
-`zotero.lua` has no golden test. It resolves citation keys against a running Zotero instance over HTTP, so its output depends on a library that is not in the repository. Test it by building with `make docx-live` and opening the result.
+Then read the diff before committing it. If you cannot explain a change, it is a regression, not a new expectation.
 
 ## Extractability
 
-`docx-extractable.sh` compares the built DOCX against `main.md`. A build can succeed and still be wrong: a filter drops a section, the split keeps the wrong half, or field markup makes the text unreadable to the parsers journals run over a submission.
+`docx-extractable.sh` checks what the DOCX writer does after the filters: that the binary a journal receives contains readable text, and that the split put each half in the right file. The boundary heading is read from the manuscript by identifier, so renaming it or giving it attributes changes nothing.
 
-It checks that both documents contain extractable text, that neither has lost a substantial fraction of the source, that neither has duplicated it, and that the supplement is in `supplement.docx` and not in `main.docx`.
+Length is deliberately not compared. A build legitimately adds an author block and a reference list and legitimately drops the supplement, so any ratio wide enough to accept a short comment is too wide to catch anything. The golden suite is what notices missing content.
 
-The bounds are asymmetric on purpose. A build legitimately adds words the source does not have — the author block, the rendered reference list, caption prefixes — so growth is expected and loss is not.
-
-It needs a build, so `make check` builds first.
+It needs a build, so `make check` builds first. `make check-filters` runs the golden suite alone, which needs neither a build nor a bibliography.
 
 ## Exit codes
 

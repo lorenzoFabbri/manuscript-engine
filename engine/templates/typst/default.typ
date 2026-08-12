@@ -6,10 +6,20 @@
 // variables before Typst ever sees the file, so Typst math must be escaped by
 // doubling its delimiter.
 
+// The running head is the short title, which is what journals ask for and what
+// a reviewer reads at the top of every page.
 #set page(
   paper: "a4",
   margin: (x: 2.5cm, y: 2.5cm),
   numbering: "1",
+$if(short-title)$
+  header: context {
+    if counter(page).get().first() > 1 [
+      #set text(size: 9pt)
+      $short-title$
+    ]
+  },
+$endif$
 )
 
 #set text(

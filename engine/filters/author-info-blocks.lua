@@ -166,6 +166,11 @@ return {
             local meta = doc.meta
             local body = List:new{}
 
+            -- A document with no authors is a valid document: a fixture, a
+            -- fragment, a draft before the byline is settled. There is simply
+            -- no title block to build.
+            if not meta.author or #meta.author == 0 then return doc end
+
             local mark = function(mark_name)
                 return default_marks[mark_name]
             end

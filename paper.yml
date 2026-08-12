@@ -60,3 +60,15 @@ build:
   # Better BibTeX collection name, used by `make bib` and `make docx-live`.
   # Leave empty if you maintain references.bib by hand.
   zotero-collection: ""
+
+  # Limits for the journal above, copied from its author instructions when you
+  # choose it. `make submit` checks the manuscript against them and refuses to
+  # package a paper that exceeds one. Omit a limit to leave it unchecked.
+  #
+  # They live here rather than in the journal profile because a limit read from
+  # a publisher's page goes stale, and the person who can tell whether it is
+  # still right is the one about to submit.
+  limits:
+    abstract: 200
+    main_text: 4000
+    references: ~

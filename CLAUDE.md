@@ -20,7 +20,7 @@ Two properties are the point of the whole thing, and changes that weaken either 
 | `engine/run-pipeline.sh` | invokes pandoc, once per output, twice for DOCX |
 | `engine/filters/` | one job each. `README.md` there explains each and how to add one. |
 | `engine/styles/` | CSL files, and `submission-rules/` per journal |
-| `engine/tests/` | golden-file harness and the DOCX extractability gate |
+| `engine/tests/` | whole-manuscript golden tests, and the DOCX extractability gate |
 | `engine/templates/` | Word style map and Typst theme |
 
 ## Rules that are easy to break by accident
@@ -31,7 +31,9 @@ Filters transform the document tree and nothing else. Cross-references belong to
 
 `crossref-preprocess.lua` runs before pandoc-crossref, and citeproc runs after both. Reorder any of that and `@fig:` labels get treated as citation keys.
 
-Changing a filter means updating its golden file in the same commit. Regenerate it, then read the diff — if you cannot explain the change, it is a regression.
+Two rules about filters that have been broken here before, both silently. A filter never rebuilds a caption from stringified text — it prepends to the inlines the author wrote, or emphasis, maths and citations inside captions are destroyed and the citation vanishes from the bibliography. And a filter walks the whole document, not `doc.blocks`, or anything nested inside a div is skipped.
+
+Changing a filter means regenerating the goldens in the same commit with `engine/tests/run-tests.sh --regenerate`, then reading the diff. If you cannot explain a change, it is a regression. The tests run whole manuscripts through the whole pipeline, because the failures that matter happen between filters.
 
 Three filters are vendored from upstream projects and carry local modifications recorded in `engine/filters/README.md`. Do not reformat them; a future refresh from upstream has to stay diffable.
 
@@ -39,14 +41,17 @@ Three filters are vendored from upstream projects and carry local modifications 
 
 ```sh
 make lint    # shellcheck, ruff, yamllint
-make check   # golden files, then the extractability gate against a real build
+make check   # goldens, then the extractability gate against a real build
+make check-filters  # goldens alone: no build, no bibliography needed
 ```
 
 `make check` builds first, because the gate reads `build/`.
 
 ## Journal profiles
 
-Every file in `engine/styles/submission-rules/` carries `verified`, `checked` and `source_url`. Never write a limit you have not read on the publisher's own page. `verified: false` with empty values is correct and useful; a plausible guess is neither. Four profiles are currently unverified because the publishers block automated requests.
+A profile holds what the journal wants a file to be called and what it requires alongside the manuscript. **Word and reference limits do not belong here** — they live in the paper's own `paper.yml` under `build.limits`, because a limit read from a publisher's page goes stale and the corpus would expire all on one day. An unrecognised key in a profile is an error, not an ignored line.
+
+Every profile carries `verified`, `checked` and `source_url`. Never write something you have not read on the publisher's own page. `verified: false` with empty values is correct and useful; a plausible guess is neither. Four profiles are currently unverified because the publishers block automated requests.
 
 ## Testing a change to init
 

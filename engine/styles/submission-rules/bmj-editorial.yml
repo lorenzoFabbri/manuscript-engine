@@ -1,17 +1,8 @@
 journal_key: bmj-editorial
 display_name: The BMJ — Editorial
-citation_style: vancouver
-
-word_limits:
-  main_text: 800
-
-reference_limit: 20          # stated as 12-20
-abstract_structure: none
-
 figure_rules:
   max_figures: ~
   format: pdf
-  min_dpi: 300
 
 table_rules:
   max_tables: ~

@@ -1,0 +1,16 @@
+title: "A worked example"
+author:
+  - name: Ada Lovelace
+    institute: [inst1]
+    correspondence: true
+    email: ada@example.org
+    equal_contributor: true
+    orcid: 0000-0002-1825-0097
+  - name: Charles Babbage
+    institute: [inst1, inst2]
+    equal_contributor: true
+institute:
+  - id: inst1
+    name: Department of Analytical Engines
+  - id: inst2
+    name: Institute of Difference Engines

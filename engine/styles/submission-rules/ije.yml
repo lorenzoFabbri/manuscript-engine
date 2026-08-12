@@ -1,18 +1,8 @@
 journal_key: ije
 display_name: International Journal of Epidemiology
-citation_style: vancouver
-
-word_limits:
-  abstract: 250
-  main_text: 3000            # main text only
-
-reference_limit: 50
-abstract_structure: structured   # Background, Methods, Results, Conclusions
-
 figure_rules:
   max_figures: 8             # tables and figures share one limit of 8
   format: pdf
-  min_dpi: 300
 
 table_rules:
   max_tables: 8

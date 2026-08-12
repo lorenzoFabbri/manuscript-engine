@@ -1,154 +1,143 @@
 --[[
-crossref-preprocess.lua — pre-crossref handling for tables and supplementary items
+crossref-preprocess.lua — numbering that pandoc-crossref does not do
 
-Runs BEFORE pandoc-crossref. Two responsibilities:
+Runs BEFORE pandoc-crossref, and handles the two cases it leaves alone.
 
-1. Table div placeholders (::: {#tbl:label} Caption :::).
-   pandoc-crossref does not handle Div-based table refs, so this filter
-   intercepts @tbl: Cite elements and replaces them with "Table N" text.
-   Main tables get sequential numbers; supplementary tables get "Table SN".
+1. Table placeholders: a caption-only div, `::: {#tbl:label} Caption :::`,
+   standing in for a table produced elsewhere and dropped into tables/.
+   pandoc-crossref numbers real tables only and emits ¿tbl:label? for these,
+   so their numbering and references are resolved here.
 
-2. Supplementary figure/table numbering and cross-references.
-   Items after the heading with id="sec:supp" are supplementary. Their
-   @fig:X / @tbl:X references must say "Figure SN" / "Table SN", not
-   whatever pandoc-crossref would assign. This filter:
-   - Converts @fig: and @tbl: Cite elements for supplementary items to
-     plain text BEFORE pandoc-crossref sees them
-   - Strips supplementary figure identifiers so pandoc-crossref skips them
-   - Adds "Figure SN." / "Table SN." captions to supplementary items
+2. Supplementary items. Everything after the heading with id `sec:supp` is
+   supplementary and numbered S1, S2, … separately from the main sequence.
+   pandoc-crossref has no appendix numbering, so supplementary figures have
+   their identifier cleared to keep them out of the main sequence, and
+   references to them are resolved to text here.
+
+Captions keep their inline structure: the label is prepended to what the
+author wrote, so emphasis, maths and citations inside a caption survive to
+citeproc. Numbering runs over the whole tree, so an item nested inside
+another div is numbered like any other.
 ]]
 
 local main_tbl_count = 0
 local supp_fig_count = 0
 local supp_tbl_count = 0
-local supp_items = {}  -- id → { type = "fig"|"tbl", num = N }
+local items = {}  -- id → { kind = "fig"|"tbl"|"main_tbl", num = N }
 
--- Pass 1: catalog all items, numbering main tables and supplementary items.
+--- Walk the document in order, numbering tables and supplementary items.
 local function catalog(doc)
     local in_supp = false
 
-    for _, block in ipairs(doc.blocks) do
-        if block.t == "Header" and block.identifier == "sec:supp" then
-            in_supp = true
-        end
+    doc:walk({
+        Header = function(el)
+            if el.identifier == "sec:supp" then in_supp = true end
+        end,
 
-        if block.t == "Div" and block.identifier and block.identifier:match("^tbl:") then
-            if in_supp then
-                supp_tbl_count = supp_tbl_count + 1
-                supp_items[block.identifier] = { type = "tbl", num = supp_tbl_count }
-            else
-                main_tbl_count = main_tbl_count + 1
-                supp_items[block.identifier] = { type = "main_tbl", num = main_tbl_count }
+        Div = function(el)
+            if el.identifier and el.identifier:match("^tbl:") then
+                if in_supp then
+                    supp_tbl_count = supp_tbl_count + 1
+                    items[el.identifier] = { kind = "tbl", num = supp_tbl_count }
+                else
+                    main_tbl_count = main_tbl_count + 1
+                    items[el.identifier] = { kind = "main_tbl", num = main_tbl_count }
+                end
             end
-        end
+        end,
 
-        if block.t == "Figure" and block.identifier and block.identifier:match("^fig:") then
-            if in_supp then
+        Figure = function(el)
+            if in_supp and el.identifier and el.identifier:match("^fig:") then
                 supp_fig_count = supp_fig_count + 1
-                supp_items[block.identifier] = { type = "fig", num = supp_fig_count }
+                items[el.identifier] = { kind = "fig", num = supp_fig_count }
             end
-        end
-    end
+        end,
+    })
 end
 
--- Pass 2: transform the document.
+--- Prepend a bold label to a run of inlines, leaving the rest untouched.
+local function prefix_inlines(inlines, label)
+    local out = pandoc.Inlines({ pandoc.Strong({ pandoc.Str(label) }), pandoc.Space() })
+    for _, inline in ipairs(inlines) do out:insert(inline) end
+    return out
+end
+
+--- Prepend a bold label to the first paragraph of a caption.
+local function prefix_caption(blocks, label)
+    for i, block in ipairs(blocks) do
+        if block.t == "Para" or block.t == "Plain" then
+            block.content = prefix_inlines(block.content, label)
+            blocks[i] = block
+            return blocks
+        end
+    end
+    table.insert(blocks, 1, pandoc.Para(prefix_inlines({}, label)))
+    return blocks
+end
+
+local function label_for(info)
+    if info.kind == "main_tbl" then return "Table " .. info.num .. "." end
+    if info.kind == "tbl" then return "Table S" .. info.num .. "." end
+    return "Figure S" .. info.num .. "."
+end
+
+--- The text a reference to a numbered item resolves to.
+local function reference_for(info)
+    if info.kind == "main_tbl" then return "Table " .. info.num end
+    if info.kind == "tbl" then return "Table S" .. info.num end
+    return "Figure S" .. info.num
+end
+
 local function transform(doc)
-    local in_supp = false
-    local new_blocks = {}
+    return doc:walk({
+        Div = function(el)
+            local info = el.identifier and items[el.identifier]
+            if not info then return nil end
+            el.content = prefix_caption(el.content, label_for(info))
+            return el
+        end,
 
-    for _, block in ipairs(doc.blocks) do
-        if block.t == "Header" and block.identifier == "sec:supp" then
-            in_supp = true
-        end
+        Figure = function(el)
+            local info = el.identifier and items[el.identifier]
+            if not info then return nil end
 
-        -- Table div placeholders: add "Table N." or "Table SN." caption
-        if block.t == "Div" and block.identifier and supp_items[block.identifier] then
-            local info = supp_items[block.identifier]
-            local caption_text = pandoc.utils.stringify(block.content)
-            local label
+            el.caption.long = prefix_caption(el.caption.long, label_for(info))
 
-            if info.type == "main_tbl" then
-                label = "Table " .. info.num .. "."
-            else
-                label = "Table S" .. info.num .. "."
-            end
-
-            block.content = {
-                pandoc.Para({
-                    pandoc.Strong({ pandoc.Str(label) }),
-                    pandoc.Space(),
-                    pandoc.Str(caption_text)
-                })
-            }
-        end
-
-        -- Supplementary figures: rename caption and strip identifier so
-        -- pandoc-crossref does not number them as main-body figures.
-        if block.t == "Figure" and block.identifier and supp_items[block.identifier] then
-            local info = supp_items[block.identifier]
-            local old_text = pandoc.utils.stringify(block.caption.long)
-            local new_caption = {
-                pandoc.Strong(pandoc.Str("Figure S" .. info.num .. ".")),
-                pandoc.Space(),
-                pandoc.Str(old_text)
-            }
-            block.caption.long = { pandoc.Para(new_caption) }
-
-            -- Update Image alt text (DOCX renderers read this)
-            block.content = block.content:walk({
+            -- DOCX readers show the image's alt text, so it carries the
+            -- caption too. Only plain text survives that round trip, and a
+            -- citation key is noise once rendered, so citations are dropped
+            -- rather than stringified into it.
+            local alt = pandoc.utils.stringify(
+                pandoc.Pandoc(el.caption.long):walk({
+                    Cite = function() return {} end
+                }).blocks
+            ):gsub("%s+", " "):gsub("%s+([.,;:])", "%1")
+            el.content = el.content:walk({
                 Image = function(img)
-                    img.caption = new_caption
+                    img.caption = pandoc.Inlines({ pandoc.Str(alt) })
                     return img
                 end
             })
 
-            -- Clear the fig: identifier so pandoc-crossref skips this figure.
-            -- Store original id in a data attribute for downstream filters.
-            block.attributes["data-orig-id"] = block.identifier
-            block.identifier = ""
-        end
+            -- Cleared so pandoc-crossref leaves it out of the main sequence.
+            el.attributes["data-orig-id"] = el.identifier
+            el.identifier = ""
+            return el
+        end,
 
-        -- Replace @fig: and @tbl: Cite elements pointing to supplementary
-        -- or div-table items with plain text. This runs on all inlines in
-        -- the block (including those in main-body paragraphs that reference
-        -- supplementary items).
-        block = pandoc.walk_block(block, {
-            Cite = function(el)
-                local parts = {}
-                local any_matched = false
-                for _, citation in ipairs(el.citations) do
-                    local id = citation.id
-                    local info = supp_items[id]
-                    if info then
-                        any_matched = true
-                        if info.type == "fig" then
-                            table.insert(parts, "Figure S" .. info.num)
-                        elseif info.type == "tbl" then
-                            table.insert(parts, "Table S" .. info.num)
-                        elseif info.type == "main_tbl" then
-                            table.insert(parts, "Table " .. info.num)
-                        end
-                    end
-                end
-                if not any_matched then
-                    return el
-                end
-                if #parts == 1 then
-                    return pandoc.Str(parts[1])
-                elseif #parts == 2 then
-                    return pandoc.Str(parts[1] .. " and " .. parts[2])
-                else
-                    local last = table.remove(parts)
-                    return pandoc.Str(table.concat(parts, ", ") .. ", and " .. last)
-                end
+        Cite = function(el)
+            local parts = {}
+            for _, citation in ipairs(el.citations) do
+                local info = items[citation.id]
+                if info then table.insert(parts, reference_for(info)) end
             end
-        })
-
-        table.insert(new_blocks, block)
-    end
-
-    doc.blocks = new_blocks
-    return doc
+            if #parts == 0 then return nil end
+            if #parts == 1 then return pandoc.Str(parts[1]) end
+            if #parts == 2 then return pandoc.Str(parts[1] .. " and " .. parts[2]) end
+            local last = table.remove(parts)
+            return pandoc.Str(table.concat(parts, ", ") .. ", and " .. last)
+        end,
+    })
 end
 
 function Pandoc(doc)

@@ -1,18 +1,8 @@
 journal_key: aje
 display_name: American Journal of Epidemiology
-citation_style: ama
-
-word_limits:
-  abstract: 200
-  main_text: 4000            # excludes abstract, references, tables, figures, legends
-
-reference_limit: ~           # none stated
-abstract_structure: unstructured
-
 figure_rules:
   max_figures: ~
   format: pdf
-  min_dpi: 300
 
 table_rules:
   max_tables: ~

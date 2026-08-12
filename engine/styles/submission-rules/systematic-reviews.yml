@@ -1,18 +1,8 @@
 journal_key: systematic-reviews
 display_name: Systematic Reviews
-citation_style: vancouver
-
-word_limits:
-  abstract: 350
-
-reference_limit: ~           # none stated
-# Background, Methods, Results, Conclusions, Systematic review registration.
-abstract_structure: structured
-
 figure_rules:
   max_figures: ~
   format: pdf
-  min_dpi: 300
 
 table_rules:
   max_tables: ~

@@ -1,19 +1,8 @@
 journal_key: ajph
 display_name: American Journal of Public Health
-citation_style: ama
-
-word_limits:
-  abstract: 180
-  main_text: 3500            # excludes abstract, citations, tables, figures
-
-reference_limit: 35
-# Objectives, Methods, Results, Conclusions, Public Health Implications.
-abstract_structure: structured
-
 figure_rules:
   max_figures: ~
   format: pdf
-  min_dpi: 300
 
 table_rules:
   max_tables: ~

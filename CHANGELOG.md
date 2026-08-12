@@ -2,6 +2,22 @@
 
 Changes to the template. A paper cloned from it does not carry this file; `make init` removes it.
 
+## 2.1.0
+
+Fixes found by reviewing the template against what it claimed to do. Three of them corrupted output silently.
+
+- **Captions keep what you wrote in them.** `crossref-preprocess.lua` rebuilt every table and supplementary figure caption from plain text, so italics, bold and maths were lost and a citation inside a caption was turned into literal `[@key]` brackets — visible in the manuscript and missing from the bibliography. Captions are now prepended to, never rebuilt.
+- **Numbering reaches nested items.** The same filter walked only top-level blocks, so a table inside a styled div or a blockquote was never numbered and shipped as `¿tbl:label?`.
+- **An unresolved cross-reference fails the build** instead of being reported in passing and shipped.
+- **Figures are numbered by the manuscript, not by filename.** The packager sorted filenames, which made a supplementary figure `Figure1` whenever its name sorted first. Supplementary figures now package as `FigureS1`.
+- **References are counted from the parsed document.** The regex counted cross-reference labels: the demo manuscript reported 9 references where it cites 3, which would false-fail against any journal with a low cap.
+- **A manuscript with no authors builds** instead of crashing the author filter and producing an empty document.
+- Co-author notes are annotated in every format. They were DOCX-only, so a note passed into the PDF — the review copy — as ordinary prose.
+- Checklist anchors accept any standard. Four were hardcoded, so `{.consort-6a}` was silently ignored while a shipped profile required CONSORT.
+- `short-title` is the PDF running head. It was written by `make init` and read by nothing.
+- Journal profiles no longer carry word or reference limits; those live in `paper.yml` under `build.limits`, where the person submitting can see them. An unrecognised key in a profile is now an error.
+- One golden test over the whole pipeline replaces eight per-filter ones, with fixtures for nested structure, rich captions and a paper with no supplement. An empty render fails rather than passing. Every defect above was invisible to the per-filter suite by construction.
+
 ## 2.0.0
 
 The repository is a paper template rather than a build engine vendored into other repositories. Cloning it gives you a paper: `main.md`, `paper.yml`, and `make docx`.

@@ -1,26 +1,35 @@
 #!/usr/bin/env python3
 """Package a built manuscript for submission to a named journal.
 
-Reads engine/styles/submission-rules/<journal>.yml, checks the manuscript
-against the journal's stated limits, renames the build artefacts to the
-journal's required filenames, and emits a bundle.
+Renames the build artefacts to the filenames the journal asks for, gathers the
+figures, tables and checklists, and emits a bundle.
 
 Usage:
     rename_for_submission.py --paper-root <dir> --journal <key> --out <path>
 
-Limits are checked before anything is copied, and every violation is reported
-in one pass so a single run tells you everything that has to change.
+Two sources, each holding what it is placed to know. The journal profile in
+engine/styles/submission-rules/<journal>.yml holds what the journal wants a
+file to be called and what it requires alongside the manuscript. The limits
+live in the paper's own paper.yml under build.limits, because a word limit
+copied from a publisher's page goes stale and the author submitting the paper
+is the one who can tell whether it is still right.
+
+Everything the manuscript is measured against is checked before a single file
+is copied, and every violation is reported at once.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
+import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import zipfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 try:
@@ -34,7 +43,7 @@ except ImportError:
 ENGINE_ROOT = Path(__file__).resolve().parent
 STYLES_DIR = ENGINE_ROOT / "styles" / "submission-rules"
 
-SUPPLEMENT_MARKER = "{#sec:supp}"
+ENGINE_ROOT_FILTER = ENGINE_ROOT / "filters" / "manuscript-stats.lua"
 
 
 # ---------- journal rules ----------
@@ -42,11 +51,10 @@ SUPPLEMENT_MARKER = "{#sec:supp}"
 
 @dataclass
 class JournalRules:
+    """What a journal needs that does not change: names, bundling, checklists."""
+
     journal_key: str
     display_name: str
-    citation_style: str
-    word_limits: dict
-    reference_limit: int | None
     figure_rules: dict
     table_rules: dict
     file_naming: dict
@@ -69,12 +77,36 @@ class JournalRules:
             sys.exit(3)
         with path.open() as f:
             data = yaml.safe_load(f)
+
+        unknown = set(data) - {
+            "journal_key",
+            "display_name",
+            "figure_rules",
+            "table_rules",
+            "file_naming",
+            "bundle_format",
+            "checklist_required",
+            "special_requirements",
+            "verified",
+            "checked",
+            "source_url",
+        }
+        if unknown:
+            sys.stderr.write(
+                f"[packager] ERROR: {path.name} has unrecognised keys: "
+                f"{', '.join(sorted(unknown))}\n"
+                f"[packager]        Limits belong in paper.yml under build.limits.\n"
+            )
+            sys.exit(3)
+
+        for required in ("journal_key", "display_name"):
+            if required not in data:
+                sys.stderr.write(f"[packager] ERROR: {path.name} has no {required}.\n")
+                sys.exit(3)
+
         return cls(
             journal_key=data["journal_key"],
             display_name=data["display_name"],
-            citation_style=data.get("citation_style", ""),
-            word_limits=data.get("word_limits") or {},
-            reference_limit=data.get("reference_limit"),
             figure_rules=data.get("figure_rules") or {},
             table_rules=data.get("table_rules") or {},
             file_naming=data.get("file_naming") or {},
@@ -89,89 +121,68 @@ class JournalRules:
 # ---------- manuscript measurement ----------
 
 
-@dataclass
-class Manuscript:
-    """The parts of main.md a journal imposes limits on."""
+def measure(paper_root: Path) -> dict:
+    """Measure the parsed manuscript.
 
-    abstract: str = ""
-    main_text: str = ""
-    citation_keys: set = field(default_factory=set)
-
-    @classmethod
-    def read(cls, main_md: Path) -> Manuscript:
-        text = main_md.read_text()
-        # Only the main body is measured; journals count the supplement separately.
-        body = text.split(SUPPLEMENT_MARKER)[0]
-
-        abstract = ""
-        m = re.search(
-            r"^:::+\s*\{[^}]*\.style-abstract[^}]*\}\s*$(.*?)^:::+\s*$",
-            body,
-            re.S | re.M,
-        )
-        if m:
-            abstract = m.group(1)
-            body = body.replace(m.group(0), "")
-
-        # The rendered reference list is not part of a journal's word count.
-        body = re.split(r"^#+\s+References\b", body, maxsplit=1, flags=re.M)[0]
-
-        return cls(
-            abstract=abstract,
-            main_text=body,
-            citation_keys=set(re.findall(r"@([A-Za-z][\w:.#$%&+?<>~/-]*)", body)),
-        )
-
-
-def count_words(markdown: str) -> int:
-    """Approximate a journal's word count of a Markdown fragment.
-
-    Journals count prose. Fenced code, div fences, image and link targets,
-    citation keys and attribute blocks are markup rather than prose, so they
-    are removed before counting.
+    Delegated to pandoc so that a cross-reference label cannot be mistaken for
+    a citation, and so figure order comes from the document rather than from
+    the order filenames happen to sort in.
     """
-    text = markdown
-    text = re.sub(r"^```.*?^```", " ", text, flags=re.S | re.M)  # fenced code
-    text = re.sub(r"^:::+.*$", " ", text, flags=re.M)  # div fences
-    text = re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", text)  # images, caption and all
-    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)  # links keep their text
-    text = re.sub(r"\[-?@[^\]]*\]", " ", text)  # bracketed citations
-    text = re.sub(r"(?<!\w)@[A-Za-z][\w:.#-]*", " ", text)  # in-text citations
-    text = re.sub(r"\{[^}]*\}", " ", text)  # attribute blocks
-    text = re.sub(r"[#*_>`|]", " ", text)  # inline markup
-    return len(text.split())
-
-
-# ---------- limit checks ----------
-
-
-def check_limits(paper_root: Path, rules: JournalRules) -> list[str]:
-    """Return a list of limit violations; empty means the paper fits."""
-    problems: list[str] = []
-
     main_md = paper_root / "main.md"
+    paper_yml = paper_root / "paper.yml"
     if not main_md.exists():
-        return [f"{main_md} missing"]
+        sys.stderr.write(f"[packager] ERROR: {main_md} missing.\n")
+        sys.exit(8)
 
-    ms = Manuscript.read(main_md)
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "stats.json"
+        cmd = [
+            "pandoc",
+            str(main_md),
+            "--lua-filter",
+            str(ENGINE_ROOT_FILTER),
+            "--metadata",
+            f"stats_out={out}",
+            "--to",
+            "plain",
+            "--output",
+            os.devnull,
+        ]
+        if paper_yml.exists():
+            cmd[2:2] = ["--metadata-file", str(paper_yml)]
+        result = subprocess.run(cmd, capture_output=True, text=True)
+        if result.returncode != 0 or not out.exists():
+            sys.stderr.write(
+                f"[packager] ERROR: could not measure {main_md}.\n"
+                f"[packager]        {result.stderr.strip()}\n"
+            )
+            sys.exit(8)
+        return json.loads(out.read_text())
 
-    abstract_limit = rules.word_limits.get("abstract")
-    if abstract_limit and ms.abstract:
-        n = count_words(ms.abstract)
-        if n > abstract_limit:
-            problems.append(f"abstract is {n} words, limit {abstract_limit}")
 
-    main_limit = rules.word_limits.get("main_text")
-    if main_limit:
-        n = count_words(ms.main_text)
-        if n > main_limit:
-            problems.append(f"main text is {n} words, limit {main_limit}")
+def read_limits(paper_root: Path) -> dict:
+    """The journal's limits, as recorded by the author in paper.yml."""
+    paper_yml = paper_root / "paper.yml"
+    if not paper_yml.exists():
+        return {}
+    with paper_yml.open() as f:
+        data = yaml.safe_load(f) or {}
+    limits = (data.get("build") or {}).get("limits") or {}
+    return {k: v for k, v in limits.items() if v}
 
-    if rules.reference_limit:
-        n = len(ms.citation_keys)
-        if n > rules.reference_limit:
-            problems.append(f"{n} references cited, limit {rules.reference_limit}")
 
+def check_limits(stats: dict, limits: dict) -> list[str]:
+    """Return the limits the manuscript exceeds; empty means it fits."""
+    problems: list[str] = []
+    checks = [
+        ("abstract", stats["abstract_words"], "abstract is {n} words"),
+        ("main_text", stats["main_text_words"], "main text is {n} words"),
+        ("references", len(stats["references"]), "{n} references cited"),
+    ]
+    for key, value, phrasing in checks:
+        limit = limits.get(key)
+        if limit and value > limit:
+            problems.append(phrasing.format(n=value) + f", limit {limit}")
     return problems
 
 
@@ -208,43 +219,53 @@ def _expand(template: str, index: int) -> str:
     return template.replace("{i}", str(index))
 
 
-def collect_figures(paper_root: Path, rules: JournalRules, out_dir: Path) -> list[Path]:
-    figures_dir = paper_root / "figures"
-    if not figures_dir.is_dir():
-        return []
-    wanted = rules.figure_rules.get("format", "pdf")
-    figures = sorted(figures_dir.glob(f"*.{wanted}"))
-    fmt = wanted
-    if not figures:
-        for alt in ("pdf", "png", "tif", "tiff", "eps"):
-            figures = sorted(figures_dir.glob(f"*.{alt}"))
-            if figures:
-                fmt = alt
-                sys.stderr.write(
-                    f"[packager] WARN: no .{wanted} figures; packaging .{alt} instead. "
-                    f"{rules.display_name} asks for .{wanted}.\n"
-                )
-                break
-    if not figures:
+def collect_figures(
+    paper_root: Path, rules: JournalRules, out_dir: Path, stats: dict
+) -> list[Path]:
+    """Copy figures as Figure1, Figure2 … in the order the manuscript uses them.
+
+    Journals number figures by where they are cited, so the order comes from
+    the document. Sorting filenames would make a supplementary figure Figure1
+    whenever its name sorts first.
+    """
+    main_figures = [f["src"] for f in stats["figures"] if not f["supplement"]]
+    supp_figures = [f["src"] for f in stats["figures"] if f["supplement"]]
+    if not main_figures and not supp_figures:
         return []
 
     max_figs = rules.figure_rules.get("max_figures")
-    if max_figs and len(figures) > max_figs:
+    if max_figs and len(main_figures) > max_figs:
         sys.stderr.write(
-            f"[packager] ERROR: {len(figures)} figures exceeds the "
+            f"[packager] ERROR: {len(main_figures)} figures exceeds the "
             f"{rules.display_name} limit of {max_figs}.\n"
         )
         sys.exit(5)
 
-    template = rules.file_naming.get("figure_{i}", "Figure{i}." + fmt)
-    if not template.endswith(f".{fmt}"):
-        template = f"{Path(template).stem}.{fmt}"
+    wanted = rules.figure_rules.get("format", "pdf")
 
-    collected = []
-    for i, src in enumerate(figures, start=1):
-        dst = out_dir / _expand(template, i)
-        shutil.copy2(src, dst)
-        collected.append(dst)
+    def copy_series(sources: list[str], template: str) -> list[Path]:
+        collected = []
+        for i, rel in enumerate(sources, start=1):
+            src = (paper_root / rel).resolve()
+            if not src.exists():
+                sys.stderr.write(f"[packager] ERROR: {rel} referenced but missing.\n")
+                sys.exit(5)
+            fmt = src.suffix.lstrip(".")
+            if fmt != wanted:
+                sys.stderr.write(
+                    f"[packager] WARN: {src.name} is .{fmt}; "
+                    f"{rules.display_name} asks for .{wanted}.\n"
+                )
+            name = _expand(template, i)
+            name = f"{Path(name).stem}.{fmt}"
+            shutil.copy2(src, out_dir / name)
+            collected.append(out_dir / name)
+        return collected
+
+    collected = copy_series(
+        main_figures, rules.file_naming.get("figure_{i}", "Figure{i}")
+    )
+    collected += copy_series(supp_figures, "FigureS{i}")
     return collected
 
 
@@ -372,7 +393,15 @@ def main() -> None:
         if rules.source_url:
             sys.stderr.write(f"[packager]       {rules.source_url}\n")
 
-    problems = check_limits(paper_root, rules)
+    stats = measure(paper_root)
+    limits = read_limits(paper_root)
+    if not limits:
+        sys.stderr.write(
+            "[packager] WARN: no build.limits in paper.yml, so nothing is checked "
+            "against the journal's instructions.\n"
+        )
+
+    problems = check_limits(stats, limits)
     if problems:
         level = "WARN" if args.ignore_limits else "ERROR"
         for problem in problems:
@@ -387,7 +416,7 @@ def main() -> None:
         staging = Path(tmp)
         main_docx = collect_main_docx(paper_root, rules, staging)
         supp_docx = collect_supplement_docx(paper_root, rules, staging)
-        figures = collect_figures(paper_root, rules, staging)
+        figures = collect_figures(paper_root, rules, staging, stats)
         tables = collect_tables(paper_root, rules, staging)
         cover = collect_cover_letter(paper_root, rules, staging)
         checklists = collect_checklists(paper_root, rules, staging)
