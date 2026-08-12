@@ -1,0 +1,34 @@
+title: "Une étude sur les modèles à effets mixtes: 混合効果モデル"
+short-title: "Modèles à effets mixtes"
+lang: fr
+
+author:
+  - name: Émilie du Châtelet
+    institute: [inst1]
+    correspondence: true
+    email: emilie@example.org
+    equal_contributor: true
+    orcid: 0000-0002-1825-0097
+  - name: Sofia Kovalevskaya
+    institute: [inst1, inst2]
+    equal_contributor: true
+    orcid: https://orcid.org/0000-0001-5109-3700
+  - name: Ada Lovelace
+    institute: [inst2]
+    orcid: 0000-0003-1527-0030
+
+institute:
+  - id: inst1
+    name: Institut de Mathématiques, Université d'Exemple
+  - id: inst2
+    name: Институт математики
+
+keywords: [modèles mixtes, estimation]
+
+build:
+  journal: aje
+  csl: vancouver
+  typst-theme: default
+  zotero-collection: ""
+  limits:
+    abstract: 200

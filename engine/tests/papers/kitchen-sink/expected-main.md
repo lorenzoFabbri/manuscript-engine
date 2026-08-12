@@ -1,0 +1,55 @@
+^\*^ These authors contributed equally to this work.
+
+^1^ Institut de Mathématiques, Université d'Exemple\
+^2^ Институт математики
+
+^✉^ Correspondence: [Émilie du Châtelet \<emilie@example.org\>](mailto:emilie@example.org)
+
+ORCID: Émilie du Châtelet [0000-0002-1825-0097](https://orcid.org/0000-0002-1825-0097); Sofia Kovalevskaya [0000-0001-5109-3700](https://orcid.org/0000-0001-5109-3700); Ada Lovelace [0000-0003-1527-0030](https://orcid.org/0000-0003-1527-0030)
+
+Un résumé court, avec des caractères accentués --- é, à, ç, ü --- et un peu de 日本語 pour vérifier l'encodage.
+
+# Introduction
+
+An in-text citation reads (1) and carries no brackets. A locator reads (2), and a prefixed one reads (see 3). A mixed group pairs a cross-reference with a citation, and that citation appears nowhere else, so losing it is detectable: Table 1; (4).
+
+Inline maths such as $\beta_{1} = 0.42$ sits in ordinary prose, and display maths stands alone:
+
+$$Y_{ij} = \beta_{0} + \beta_{1}X_{ij} + u_{j} + \varepsilon_{ij}$$
+
+A footnote hangs here.[^1] A link points at [the specification](https://example.org/spec), and inline code reads `lme4::lmer`.
+
+A block of code:
+
+    fit <- lmer(y ~ x + (1 | group), data = d)
+    summary(fit)
+
+A div whose style name has two words, which becomes the Word style "Body Text".
+
+A note to a co-author with both attributes: [\[ÉdC: check this figure (2026-08-12)\]]{.mark}. And one with neither: [\[?: check this too ()\]]{.mark}.
+
+# Methods
+
+See Table 1 and Figure 1.
+
+**Table 1.** Une légende de tableau avec de l'*emphase*, du **gras**, des maths $\sigma^{2}$, et une citation (2).
+
+![**Figure 1.** Une légende de figure avec *emphase* et maths $\alpha$.](media/rId17.png){width="0.16666666666666666in" height="0.1527777777777778in"}
+
+An unlabelled figure, which the manuscript does not number:
+
+![Une figure sans étiquette.](media/rId21.png){width="0.18055555555555555in" height="0.16666666666666666in"}
+
+An image with no caption at all: ![](media/rId24.png){width="0.1527777777777778in" height="0.1388888888888889in"}
+
+Prose in a wrapper that also holds the supplement boundary.
+
+1\. Lovelace AA. Notes by the translator on the analytical engine. Scientific Memoirs. 1843.
+
+2\. Noether E. Invariante Variationsprobleme. Nachrichten der Gesellschaft der Wissenschaften. 1918.
+
+3\. Curie M. Recherches sur les substances radioactives. Annales de Chimie et de Physique. 1903.
+
+4\. Germain S. Sur le problème de la rotation d'un corps solide. Acta Mathematica. 1889.
+
+[^1]: The footnote itself cites something (3) and contains *emphasis*.

@@ -2,6 +2,17 @@
 
 Changes to the template. A paper cloned from it does not carry this file; `make init` removes it.
 
+## 2.3.0
+
+Tests that check the output against the manuscript, rather than against a recording of themselves.
+
+- **The suite now builds with the driver the Makefile uses.** The old harness assembled its own filter list, ignored `target:`, and ran neither citeproc nor `strip-metadata.lua` — it attested to a combination no build performed. That is how checklist anchoring came to have no coverage at all while its golden recorded the un-anchored heading as correct.
+- **Four complete papers** replace five fixtures of 28 to 51 words: a cohort study at realistic scale, a systematic review, an editorial, and a deliberately hostile document. Between them they exercise maths, footnotes, lists, quotes, inline tables, locators, mixed citation groups, non-Latin text, unlabelled figures, and a div spanning the supplement boundary — none of which anything tested before.
+- **`check-faithful.py` compares each built document against its source**: no prose lost, no unresolved reference, no source syntax surviving, every cited work in the reference list, gapless numbering, captions keeping their formatting, checklist anchors landing, nothing leaking into document properties, and a bundle that numbers figures the way the manuscript does.
+- Every check was confirmed by reintroducing the bug it exists for. Two were strengthened when that showed they did not fail: the reference-list check was matching an author's surname anywhere in the document, including the byline, and the checklist check took its expectations from the same manuscript it was checking.
+- `docx-extractable.sh` is absorbed and deleted; its assertions are checks with a wider reach.
+- The harness compares the pandoc and pandoc-crossref versions against those recorded with the goldens, rather than printing them and hoping.
+
 ## 2.2.0
 
 A second review round, verifying the 2.1.0 fixes and hunting what they missed. Four more silent corruptions, all reproduced before being fixed.

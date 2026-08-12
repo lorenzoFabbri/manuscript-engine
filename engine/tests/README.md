@@ -1,52 +1,61 @@
 # tests/
 
-Two things are checked: that the pipeline still turns a manuscript into the same document, and that the built DOCX still holds the manuscript.
+Four complete papers, built by the same driver a real build uses, then checked two ways.
 
-## Golden tests
+## Why two ways
 
-`run-tests.sh` runs each case through **every filter in `pipeline.yml`, in declared order**, exactly as a build does, and diffs the result against a committed expectation.
+A golden test answers "did this change?". It cannot answer "is this right?", because the answer it compares against is a recording of the code's own output. Regenerate a golden while a bug is live and the bug becomes the expectation. That has happened here.
 
-Whole manuscripts rather than one filter at a time, because the failures that matter happen between filters: a caption rebuilt by one filter before another reads it, an item numbered in the wrong sequence, a reference that resolves only when its target sits at the top level. A per-filter suite cannot see any of those by construction.
+So the goldens are joined by `check-faithful.py`, which compares the built documents against the **manuscript they came from**. Those checks derive their expectations from the source, so no recording can poison them.
 
-A case is a directory:
+## The papers
 
-```
-cases/<case-name>/
-  main.md                  the manuscript
-  paper.yml                optional; metadata for this case
-  expected-main.md         the main pass
-  expected-supplement.md   optional; the supplement pass
-```
+Each of `papers/<name>/` is a complete paper: `paper.yml`, `main.md`, `references.bib`, `figures/`, `tables/`, `checklists/`. They are built into `papers/<name>/build/`, which is not tracked.
 
-An empty render fails rather than passing. Diffing an empty output against an empty expectation is how a crashed filter looks like a green suite.
-
-### The cases
-
-| Case | What it holds against |
+| Paper | Holds against |
 |---|---|
-| `full-manuscript` | the whole authoring surface: authors, abstract, citations, a figure, a table placeholder, a checklist class, a co-author note, a supplement |
-| `rich-captions` | a caption containing emphasis, bold and a citation. A filter that rebuilds captions from plain text destroys all three, and the citation silently disappears from the bibliography |
-| `nested-structure` | a table inside a styled div and another inside a blockquote. A filter that walks only top-level blocks numbers neither |
-| `no-supplement` | a paper with no supplementary material — an editorial, a comment. It must build, and it must not be measured as though something is missing |
+| `causal-cohort` | the ordinary case at realistic scale: five main figures, four main tables, a supplement with its own, cross-references between the two, checklist anchors on headings and divs, and a bibliography long enough for an off-by-one to show |
+| `systematic-review` | nested and ordered lists, block quotes, an inline table alongside placeholder divs, `@sec:` references, a required PRISMA checklist |
+| `editorial` | the short path: one author, no supplement, no figures, no tables, absent directories |
+| `kitchen-sink` | everything hostile at once — maths inline and display, footnotes, links, code, accented and non-Latin text, a citation with a locator, a mixed cross-reference and citation group, an unlabelled figure, an image with no caption, a div spanning the supplement boundary, co-author comments with and without attributes, a two-word style name, three authors with ORCIDs in both accepted forms |
 
-### Regenerating
+Figures are small generated PNGs, each with different bytes, so a check can ask whether `Figure1` is the figure the manuscript calls Figure 1 rather than merely whether a file of that name exists.
 
-Expected output is a function of the pandoc and pandoc-crossref that produced it, and those two move together. The harness prints both versions on every run, so a diff after an upgrade reads as an upgrade.
+## What is checked
+
+Per paper, against the source rather than a recording:
+
+- **no prose is lost** — every content word of the manuscript reaches the document that should hold it
+- **no unresolved cross-reference** survives, in the DOCX, the supplement or the PDF
+- **no source syntax** survives: no `[@key]`, no bare `@key`
+- **every cited work appears in the reference list**, matched by its author from `references.bib`, searched in the reference section alone
+- **numbering is gapless and in document order**, separately for the main text and the supplement
+- **captions keep their inline formatting**
+- **checklist anchors reach the document**, and every anchor a file in `checklists/` cites exists
+- **nothing leaks** — no build settings in the document properties, no local path anywhere in the archive
+- **the bundle numbers figures as the manuscript does**, compared by content
+
+## Running
 
 ```sh
-./run-tests.sh --regenerate
+make check              # build every paper, diff, and check
+make check-regenerate   # record the renderings again, then read the diff
 ```
 
-Then read the diff before committing it. If you cannot explain a change, it is a regression, not a new expectation.
+The harness prints the pandoc and pandoc-crossref versions and compares them against the pair recorded in `papers/TOOLING` when the goldens were made. A mismatch is announced, because otherwise a version difference reads exactly like a regression.
 
-## Extractability
+## Adding a check
 
-`docx-extractable.sh` checks what the DOCX writer does after the filters: that the binary a journal receives contains readable text, and that the split put each half in the right file. The boundary heading is read from the manuscript by identifier, so renaming it or giving it attributes changes nothing.
+The checks are worth having only if they fail when they should. Each one was confirmed by reintroducing the bug it exists for and watching it catch it:
 
-Length is deliberately not compared. A build legitimately adds an author block and a reference list and legitimately drops the supplement, so any ratio wide enough to accept a short comment is too wide to catch anything. The golden suite is what notices missing content.
+| Reintroduce | Caught by |
+|---|---|
+| rebuilding captions with `stringify` | source syntax, and the golden |
+| cataloguing only top-level blocks | numbering |
+| returning a bare label from the `Cite` handler | the reference list |
+| walking the split bottom-up | prose kept |
+| dropping `strip-metadata.lua` | leakage |
+| writing `{.consort-6a}` instead of `{.checklist-consort-6a}` | the checklist contract |
+| sorting packaged figures by filename | the bundle |
 
-It needs a build, so `make check` builds first. `make check-filters` runs the golden suite alone, which needs neither a build nor a bibliography.
-
-## Exit codes
-
-`0` all passed, `1` a failure, `2` the harness could not run at all.
+Do the same for anything you add. A check that has never failed has not been tested.

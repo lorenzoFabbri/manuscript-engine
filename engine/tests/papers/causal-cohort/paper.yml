@@ -1,0 +1,39 @@
+title: "Long-term exposure to ambient particulate matter and incident bladder cancer in a population-based cohort"
+short-title: "Particulate matter and bladder cancer"
+
+author:
+  - name: Ada Lovelace
+    institute: [inst1]
+    correspondence: true
+    email: ada@example.org
+    equal_contributor: true
+    orcid: 0000-0002-1825-0097
+  - name: Charles Babbage
+    institute: [inst1, inst2]
+    equal_contributor: true
+    orcid: https://orcid.org/0000-0001-5109-3700
+  - name: Grace Hopper
+    institute: [inst2]
+    orcid: 0000-0003-1527-0030
+  - name: Dorothy Vaughan
+    institute: [inst3]
+
+institute:
+  - id: inst1
+    name: Department of Analytical Engines, Example University
+  - id: inst2
+    name: Institute of Difference Engines
+  - id: inst3
+    name: Centre for Population Health, Example Institute
+
+keywords: [air pollution, bladder cancer, cohort study, causal inference]
+
+build:
+  journal: aje
+  csl: vancouver
+  typst-theme: default
+  zotero-collection: ""
+  limits:
+    abstract: 200
+    main_text: 4000
+    references: ~

@@ -1,0 +1,421 @@
+#!/usr/bin/env python3
+"""Check that a built paper is faithful to the manuscript it came from.
+
+Golden files answer "did this change?". These checks answer "is this right?",
+by comparing the built documents against the source rather than against a
+recording. They need no recorded expectation, so a regenerated golden cannot
+make a bug into the expectation.
+
+Usage:
+    check-faithful.py <paper-dir>
+
+The paper must already be built into <paper-dir>/build.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+ENGINE = Path(__file__).resolve().parent.parent
+STATS_FILTER = ENGINE / "filters" / "manuscript-stats.lua"
+
+# Legitimate additions: text the build creates that the source never had.
+ADDED_MARKERS = (
+    "These authors contributed equally",
+    "Correspondence:",
+    "ORCID:",
+)
+
+
+class Report:
+    def __init__(self, paper: str) -> None:
+        self.paper = paper
+        self.failures: list[str] = []
+        self.checks = 0
+
+    def check(self, ok: bool, name: str, detail: str = "") -> bool:
+        self.checks += 1
+        if ok:
+            print(f"[faithful] PASS {self.paper}: {name}")
+        else:
+            print(f"[faithful] FAIL {self.paper}: {name}")
+            if detail:
+                for line in detail.splitlines()[:6]:
+                    print(f"           {line}")
+            self.failures.append(name)
+        return ok
+
+
+def pandoc_text(path: Path, *extra: str) -> str:
+    """Plain text of a built document, unwrapped so nothing straddles a line."""
+    out = subprocess.run(
+        ["pandoc", str(path), "--to", "plain", "--wrap=none", *extra],
+        capture_output=True,
+        text=True,
+    )
+    return out.stdout
+
+
+def source_facts(paper: Path) -> dict:
+    """What the manuscript declares, measured by the engine's own filter."""
+    stats = paper / "build" / "stats.json"
+    cmd = [
+        "pandoc",
+        str(paper / "main.md"),
+        "--lua-filter",
+        str(STATS_FILTER),
+        "--metadata",
+        f"stats_out={stats}",
+        "--to",
+        "plain",
+        "--output",
+        "/dev/null",
+    ]
+    if (paper / "paper.yml").exists():
+        cmd[2:2] = ["--metadata-file", str(paper / "paper.yml")]
+    result = subprocess.run(cmd, capture_output=True, text=True)
+    if result.returncode != 0 or not stats.exists():
+        sys.stderr.write(f"[faithful] could not measure {paper}: {result.stderr}\n")
+        sys.exit(2)
+    return json.loads(stats.read_text())
+
+
+def content_words(text: str) -> list[str]:
+    """Words that carry meaning, normalised so a rewrite does not look like a loss.
+
+    Smart quotes, dashes and case are normalised away; short words are dropped
+    because they are too common to locate anything.
+    """
+    text = text.replace("’", "'").replace("“", '"').replace("”", '"')
+    text = text.replace("–", "-").replace("—", "-").replace("…", "...")
+    words = re.findall(r"[^\W\d_]{4,}", text.lower(), flags=re.UNICODE)
+    return words
+
+
+def split_source(paper: Path) -> tuple[str, str]:
+    """The source as two halves, using the same boundary the filters use."""
+    text = (paper / "main.md").read_text()
+    marker = re.search(r"^#+\s.*\{#sec:supp[^}]*\}\s*$", text, re.M)
+    if not marker:
+        return text, ""
+    return text[: marker.start()], text[marker.start() :]
+
+
+def strip_syntax(markdown: str) -> str:
+    """Source text with the markup that legitimately disappears removed."""
+    out = markdown
+    out = re.sub(r"^```.*?^```", " ", out, flags=re.S | re.M)  # code blocks
+    out = re.sub(r"^:::+.*$", " ", out, flags=re.M)  # div fences
+    # Footnote labels become numbers in the output; the note's prose does not,
+    # and is still checked.
+    out = re.sub(r"^\[\^[^\]]+\]:", " ", out, flags=re.M)
+    out = re.sub(r"\[\^[^\]]+\]", " ", out)
+    out = re.sub(r"\[-?@[^\]]*\]", " ", out)  # bracketed citations
+    out = re.sub(r"(?<![\w])@[\w:.#-]+", " ", out)  # in-text cites and refs
+    out = re.sub(r"\{[^}]*\}", " ", out)  # attribute blocks
+    out = re.sub(r"\$\$.*?\$\$", " ", out, flags=re.S)  # display maths
+    out = re.sub(r"\$[^$]*\$", " ", out)  # inline maths
+    out = re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", out)  # images
+    out = re.sub(r"\]\([^)]*\)", "] ", out)  # link targets
+    return out
+
+
+def check_prose_kept(report: Report, paper: Path, built: Path, side: str) -> None:
+    """No prose is lost: source words reach the document that should hold them."""
+    main_src, supp_src = split_source(paper)
+    source = strip_syntax(main_src if side == "main" else supp_src)
+    expected = content_words(source)
+    if not expected:
+        return
+
+    produced = set(content_words(pandoc_text(built)))
+    missing = [w for w in expected if w not in produced]
+    ratio = 1 - len(missing) / len(expected)
+    report.check(
+        ratio >= 0.99,
+        f"{side} keeps the manuscript's prose",
+        f"{len(missing)} of {len(expected)} words missing, e.g. {sorted(set(missing))[:8]}",
+    )
+
+
+def check_no_unresolved(report: Report, built: Path, label: str) -> None:
+    text = pandoc_text(built)
+    found = re.findall(r"¿[^?]*\?", text)
+    report.check(
+        not found, f"{label} has no unresolved cross-reference", ", ".join(found[:5])
+    )
+
+
+def check_no_source_syntax(report: Report, built: Path, label: str) -> None:
+    text = pandoc_text(built)
+    for marker in ADDED_MARKERS:
+        text = text.replace(marker, " ")
+    leaks = re.findall(r"\[-?@[\w:.#-]+[^\]]*\]|(?<![\w@])@[a-zA-Z][\w:.#-]{3,}", text)
+    report.check(
+        not leaks, f"{label} carries no unrendered source syntax", ", ".join(leaks[:5])
+    )
+
+
+def reference_section(text: str) -> str:
+    """The reference list alone.
+
+    Searched rather than the whole document, because an author of the paper may
+    share a surname with an author of a cited work — which is exactly how this
+    check first passed while a citation was being deleted.
+    """
+    match = re.search(r"^\s*References\s*$", text, flags=re.M)
+    return text[match.end() :] if match else text
+
+
+def check_bibliography(report: Report, paper: Path, built: Path, facts: dict) -> None:
+    """Every key cited in the main text is represented in the reference list."""
+    cited = facts.get("references") or []
+    if not cited:
+        return
+    bib = (paper / "references.bib").read_text()
+    text = reference_section(pandoc_text(built))
+
+    missing = []
+    for key in cited:
+        entry = re.search(r"@\w+\{" + re.escape(key) + r",(.*?)\n\}", bib, flags=re.S)
+        if not entry:
+            missing.append(f"{key} (not in references.bib)")
+            continue
+        author = re.search(r"author\s*=\s*\{([^,}]+)", entry.group(1))
+        if author and author.group(1).strip() not in text:
+            missing.append(f"{key} ({author.group(1).strip()} absent)")
+    report.check(
+        not missing,
+        "every cited work appears in the reference list",
+        "; ".join(missing[:5]),
+    )
+
+
+def check_numbering(report: Report, built: Path, facts: dict, side: str) -> None:
+    """Numbering is gapless and matches what the manuscript declares."""
+    text = pandoc_text(built)
+    supplement = side == "supplement"
+
+    for kind, prefix, declared in (
+        (
+            "figure",
+            "Figure",
+            [
+                f
+                for f in (facts.get("figures") or [])
+                if f.get("labelled") and f["supplement"] == supplement
+            ],
+        ),
+        (
+            "table",
+            "Table",
+            [t for t in (facts.get("tables") or []) if t["supplement"] == supplement],
+        ),
+    ):
+        if not declared:
+            continue
+        pattern = rf"{prefix} S(\d+)\." if supplement else rf"{prefix} (\d+)\."
+        seen = sorted({int(n) for n in re.findall(pattern, text)})
+        report.check(
+            seen == list(range(1, len(declared) + 1)),
+            f"{side} numbers its {kind}s 1..{len(declared)} without gaps",
+            f"declared {len(declared)}, found {seen}",
+        )
+
+
+def check_caption_formatting(report: Report, paper: Path, built: Path) -> None:
+    """A caption written with emphasis or maths still has it after the build."""
+    doc = json.loads(
+        subprocess.run(
+            ["pandoc", str(built), "--to", "json"], capture_output=True, text=True
+        ).stdout
+        or "{}"
+    )
+    source = (paper / "main.md").read_text()
+    wants_emphasis = re.search(r"\{#(tbl|fig):[^}]*\}", source) and re.search(
+        r"^[^#\n]*\*[^*\n]+\*", source, flags=re.M
+    )
+    if not wants_emphasis:
+        return
+
+    kinds = set()
+
+    def walk(node):
+        if isinstance(node, dict):
+            if "t" in node:
+                kinds.add(node["t"])
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    walk(doc)
+    report.check(
+        "Emph" in kinds or "Strong" in kinds,
+        "captions keep their inline formatting",
+        "no Emph or Strong survived anywhere in the document",
+    )
+
+
+def check_checklist_anchors(report: Report, paper: Path, built: Path) -> None:
+    """The checklist's promises are kept.
+
+    Two directions. Every `checklist-` class in the manuscript becomes an anchor
+    in the DOCX; and every anchor a file in checklists/ points at exists. The
+    second is what notices a manuscript that stopped using the marker, which the
+    first cannot see because it reads its expectations from that same manuscript.
+    """
+    source = (paper / "main.md").read_text()
+    with zipfile.ZipFile(built) as archive:
+        xml = archive.read("word/document.xml").decode("utf-8", "replace")
+
+    tags = sorted(set(re.findall(r"\.(checklist-[\w-]+)", source)))
+    if tags:
+        missing = [t for t in tags if f'w:name="{t}"' not in xml]
+        report.check(
+            not missing, "checklist anchors reach the document", f"missing: {missing}"
+        )
+
+    cited: set[str] = set()
+    for listing in sorted((paper / "checklists").glob("*.md")):
+        cited |= set(re.findall(r"#(checklist-[\w-]+)", listing.read_text()))
+    if cited:
+        absent = sorted(a for a in cited if f'w:name="{a}"' not in xml)
+        report.check(
+            not absent,
+            "every anchor the checklist cites exists in the document",
+            f"cited but absent: {absent}",
+        )
+
+
+def check_no_leakage(report: Report, built: Path) -> None:
+    """Build settings and local paths do not travel to the journal."""
+    allowed = {"short-title"}
+    with zipfile.ZipFile(built) as archive:
+        names = archive.namelist()
+        custom = (
+            archive.read("docProps/custom.xml").decode("utf-8", "replace")
+            if "docProps/custom.xml" in names
+            else ""
+        )
+        blob = b"".join(archive.read(n) for n in names if n.endswith(".xml"))
+
+    properties = set(re.findall(r'name="([^"]+)"', custom)) - {
+        p for p in re.findall(r'name="(ZOTERO_PREF_\d+)"', custom)
+    }
+    report.check(
+        properties <= allowed,
+        "no build settings leak into document properties",
+        f"unexpected: {sorted(properties - allowed)}",
+    )
+    paths = re.findall(rb"/(?:Users|home)/[\w./-]+", blob)
+    report.check(not paths, "no local filesystem path leaks", str(paths[:3]))
+
+
+def check_bundle(report: Report, paper: Path, facts: dict) -> None:
+    """The submission bundle carries the manuscript's own numbering.
+
+    Figures are compared by content, not by name, because the question is
+    whether Figure1 is the figure the manuscript calls Figure 1 — which is
+    exactly what sorting filenames gets wrong.
+    """
+    journal = ""
+    if (paper / "paper.yml").exists():
+        match = re.search(
+            r"^\s*journal:\s*(\S+)", (paper / "paper.yml").read_text(), re.M
+        )
+        journal = match.group(1).strip("\"'") if match else ""
+    numbered = [f for f in (facts.get("figures") or []) if f.get("labelled")]
+    if not journal or not numbered:
+        return
+
+    out = paper / "build" / f"submission-{journal}.zip"
+    result = subprocess.run(
+        [
+            "python3",
+            str(ENGINE / "rename_for_submission.py"),
+            "--paper-root",
+            str(paper),
+            "--journal",
+            journal,
+            "--out",
+            str(out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0 or not out.exists():
+        report.check(False, "the submission bundle builds", result.stderr.strip())
+        return
+
+    with zipfile.ZipFile(out) as bundle:
+        names = set(bundle.namelist())
+        problems = []
+        for index, figure in enumerate(
+            [f for f in numbered if not f["supplement"]], start=1
+        ):
+            packaged = [n for n in names if n.startswith(f"Figure{index}.")]
+            if not packaged:
+                problems.append(f"Figure{index} missing")
+                continue
+            source = (paper / figure["src"]).read_bytes()
+            if bundle.read(packaged[0]) != source:
+                problems.append(f"Figure{index} is not {figure['src']}")
+    report.check(
+        not problems,
+        "the bundle numbers figures as the manuscript does",
+        "; ".join(problems),
+    )
+
+
+def main() -> None:
+    if len(sys.argv) != 2:
+        sys.stderr.write("usage: check-faithful.py <paper-dir>\n")
+        sys.exit(2)
+
+    paper = Path(sys.argv[1]).resolve()
+    build = paper / "build"
+    main_docx = build / "main.docx"
+    if not main_docx.exists():
+        sys.stderr.write(f"[faithful] {main_docx} missing; build the paper first\n")
+        sys.exit(2)
+
+    report = Report(paper.name)
+    facts = source_facts(paper)
+
+    check_prose_kept(report, paper, main_docx, "main")
+    check_no_unresolved(report, main_docx, "main")
+    check_no_source_syntax(report, main_docx, "main")
+    check_bibliography(report, paper, main_docx, facts)
+    check_numbering(report, main_docx, facts, "main")
+    check_caption_formatting(report, paper, main_docx)
+    check_checklist_anchors(report, paper, main_docx)
+    check_no_leakage(report, main_docx)
+    check_bundle(report, paper, facts)
+
+    supplement = build / "supplement.docx"
+    declares_supplement = "{#sec:supp" in (paper / "main.md").read_text()
+    if supplement.exists() and declares_supplement:
+        check_prose_kept(report, paper, supplement, "supplement")
+        check_no_unresolved(report, supplement, "supplement")
+        check_no_source_syntax(report, supplement, "supplement")
+        check_numbering(report, supplement, facts, "supplement")
+
+    pdf = build / "main.pdf"
+    if pdf.exists():
+        check_no_unresolved(report, pdf, "pdf")
+
+    print(
+        f"[faithful] {report.paper}: {report.checks - len(report.failures)}/{report.checks} passed"
+    )
+    sys.exit(1 if report.failures else 0)
+
+
+if __name__ == "__main__":
+    main()

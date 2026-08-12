@@ -1,0 +1,25 @@
+title: "Interventions to reduce occupational solvent exposure: a systematic review and meta-analysis"
+short-title: "Reducing solvent exposure"
+
+author:
+  - name: Grace Hopper
+    institute: [inst1]
+    correspondence: true
+    email: grace@example.org
+    orcid: 0000-0003-1527-0030
+  - name: Katherine Johnson
+    institute: [inst1]
+
+institute:
+  - id: inst1
+    name: Centre for Evidence Synthesis, Example University
+
+keywords: [systematic review, meta-analysis, occupational exposure]
+
+build:
+  journal: systematic-reviews
+  csl: vancouver
+  typst-theme: default
+  zotero-collection: ""
+  limits:
+    abstract: 350

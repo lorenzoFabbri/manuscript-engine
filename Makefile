@@ -36,7 +36,7 @@ DOCX_MAIN := $(BUILD)/main.docx
 DOCX_SUPP := $(BUILD)/supplement.docx
 PDF := $(BUILD)/main.pdf
 
-.PHONY: help init docx docx-live pdf bib submit check check-filters check-docx lint clean precheck
+.PHONY: help init docx docx-live pdf bib submit check check-regenerate lint clean precheck
 
 help:
 	@echo "make docx       build main.docx + supplement.docx"
@@ -44,7 +44,7 @@ help:
 	@echo "make pdf        build main.pdf via Typst (main text and supplement in one file)"
 	@echo "make bib        refresh references.bib from your Zotero collection"
 	@echo "make submit     package a journal-ready bundle for build.journal"
-	@echo "make check      run the filter tests, then check the built DOCX"
+	@echo "make check      build the test papers and check them against their manuscripts"
 	@echo "make lint       shellcheck, ruff and yamllint over the engine"
 	@echo "make clean      remove build/"
 
@@ -100,14 +100,14 @@ submit:
 	@python3 "$(PACKAGER)" --paper-root "$(ROOT)" --journal "$(JOURNAL)" \
 		--out "$(BUILD)/submission-$(JOURNAL).zip"
 
-# check-filters is the fast inner loop: it needs no build and no bibliography.
-check: check-filters check-docx
-
-check-filters:
+# Builds every test paper with this same driver, diffs each against its recorded
+# rendering, and checks each built document against the manuscript it came from.
+check:
 	@"$(ENGINE)/tests/run-tests.sh"
 
-check-docx: docx
-	@"$(ENGINE)/tests/docx-extractable.sh"
+# Record the renderings again after a deliberate change, then read the diff.
+check-regenerate:
+	@"$(ENGINE)/tests/run-tests.sh" --regenerate
 
 # Linters run through uvx so the repo needs no linting toolchain installed.
 lint:

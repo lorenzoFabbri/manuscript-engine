@@ -20,7 +20,7 @@ Two properties are the point of the whole thing, and changes that weaken either 
 | `engine/run-pipeline.sh` | invokes pandoc, once per output, twice for DOCX |
 | `engine/filters/` | one job each. `README.md` there explains each and how to add one. |
 | `engine/styles/` | CSL files, and `submission-rules/` per journal |
-| `engine/tests/` | whole-manuscript golden tests, and the DOCX extractability gate |
+| `engine/tests/` | four complete papers, a golden diff, and checks against the source |
 | `engine/templates/` | the Typst theme, and where a Word reference-doc goes if you add one |
 
 ## Rules that are easy to break by accident
@@ -33,7 +33,11 @@ Filters transform the document tree and nothing else. Cross-references belong to
 
 Two rules about filters that have been broken here before, both silently. A filter never rebuilds a caption from stringified text — it prepends to the inlines the author wrote, or emphasis, maths and citations inside captions are destroyed and the citation vanishes from the bibliography. And a filter walks the whole document, not `doc.blocks`, or anything nested inside a div is skipped.
 
-Changing a filter means regenerating the goldens in the same commit with `engine/tests/run-tests.sh --regenerate`, then reading the diff. If you cannot explain a change, it is a regression. The tests run whole manuscripts through the whole pipeline, because the failures that matter happen between filters.
+Changing a filter means regenerating the goldens in the same commit with `make check-regenerate`, then reading the diff. If you cannot explain a change, it is a regression.
+
+The tests build four complete papers **with the driver the Makefile uses**, so what is tested is what ships. An earlier harness assembled the filter list itself, ignored `target:`, and never ran citeproc or `strip-metadata.lua` — it attested to a combination no build performed, which is how checklist anchoring came to have no coverage while its golden recorded the un-anchored heading as correct.
+
+Alongside the goldens, `engine/tests/check-faithful.py` compares each built document against the manuscript it came from. Those checks take their expectations from the source, so regenerating a golden cannot make a bug into the expectation. Add a check the same way the existing ones were built: reintroduce the bug it is for, and confirm it fails.
 
 Three filters are vendored from upstream projects and carry local modifications, all recorded in `engine/filters/README.md`. They have been reformatted to the layout used here, so refreshing one means re-applying its changes rather than taking a diff — and `zotero.lua`'s added `author_in_text_name` is the one that will be lost if you do not read that list first.
 
@@ -41,11 +45,10 @@ Three filters are vendored from upstream projects and carry local modifications,
 
 ```sh
 make lint    # shellcheck, ruff, yamllint
-make check   # goldens, then the extractability gate against a real build
-make check-filters  # goldens alone: no build, no bibliography needed
+make check   # build all four test papers, diff them, and check them against their sources
 ```
 
-`make check` builds first, because the gate reads `build/`.
+`make check` takes about ten seconds and builds twelve documents.
 
 ## Journal profiles
 

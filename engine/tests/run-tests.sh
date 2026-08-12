@@ -1,157 +1,159 @@
 #!/usr/bin/env bash
-# run-tests.sh — golden tests for the whole pipeline.
+# run-tests.sh — build every test paper, then check it two ways.
 #
-# Each case is a manuscript run through every filter in pipeline.yml, in order,
-# exactly as a build does, and rendered to markdown. The result is diffed
-# against a committed expected output.
+# Each paper under papers/ is built by the driver the Makefile uses, so what is
+# tested is what ships: the same filter order, the same `target:` handling, the
+# same citeproc pass, the same metadata stripping. An earlier version of this
+# script assembled the filter list itself and tested a combination no build
+# performed, which is how a documented feature came to have no coverage at all.
 #
-# Whole-document cases rather than per-filter ones, because the failures that
-# matter happen between filters: a caption rebuilt by one filter before another
-# reads it, an item numbered in the wrong sequence, a reference that resolves
-# only when its target is at the top level.
+# Then, per paper:
+#   - a golden diff, against a committed rendering of the built DOCX. Cheap, and
+#     it shows exactly what changed.
+#   - check-faithful.py, which compares the built documents against the source.
+#     It needs no recorded expectation, so regenerating a golden while a bug is
+#     live cannot turn the bug into the expectation.
 #
-# Layout:
-#   cases/<case-name>/
-#     main.md              the manuscript
-#     paper.yml            optional; metadata for the case
-#     expected-main.md     the main pass
-#     expected-supplement.md   optional; the supplement pass
-#
+# Usage: run-tests.sh [--regenerate]
 # Exit codes: 0 all passed, 1 a failure, 2 the harness could not run.
 
 set -uo pipefail
 
 ENGINE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CASES_DIR="$ENGINE_ROOT/tests/cases"
+PAPERS_DIR="$ENGINE_ROOT/tests/papers"
+DRIVER="$ENGINE_ROOT/run-pipeline.sh"
+CHECKER="$ENGINE_ROOT/tests/check-faithful.py"
 PIPELINE_YML="$ENGINE_ROOT/pipeline.yml"
+TOOLING="$PAPERS_DIR/TOOLING"
 
-command -v pandoc >/dev/null 2>&1 || { echo "[tests] ERROR: pandoc not on PATH" >&2; exit 2; }
-command -v yq >/dev/null 2>&1 || { echo "[tests] ERROR: yq not on PATH" >&2; exit 2; }
-[[ -d "$CASES_DIR" ]] || { echo "[tests] ERROR: no cases at $CASES_DIR" >&2; exit 2; }
+for tool in pandoc pandoc-crossref yq python3; do
+    command -v "$tool" >/dev/null 2>&1 || { echo "[tests] ERROR: $tool not on PATH" >&2; exit 2; }
+done
+[[ -d "$PAPERS_DIR" ]] || { echo "[tests] ERROR: no papers at $PAPERS_DIR" >&2; exit 2; }
+
+REGENERATE=0
+[[ "${1:-}" == "--regenerate" ]] && REGENERATE=1
+
+# Expected output is a function of the pandoc and pandoc-crossref that produced
+# it, and those two are compiled against each other. Recorded and compared, not
+# merely printed, because a version mismatch otherwise produces a diff that
+# reads exactly like a regression.
+versions="$(pandoc --version | head -1) / $(pandoc-crossref --version 2>/dev/null | head -1 | cut -d' ' -f1-2)"
+echo "[tests] $versions"
+if [[ $REGENERATE -eq 1 ]]; then
+    echo "$versions" > "$TOOLING"
+elif [[ -f "$TOOLING" ]] && [[ "$(cat "$TOOLING")" != "$versions" ]]; then
+    echo "[tests] NOTE: goldens were recorded with $(cat "$TOOLING")."
+    echo "[tests]       A diff below may be that difference rather than a regression."
+fi
 
 pass=0
 fail=0
 failed_names=()
 
-# Indent captured output under the line that introduced it.
 indent() { while IFS= read -r line; do echo "       $line"; done; }
 
-# Expected output is a function of the pandoc and pandoc-crossref that produced
-# it, and those two move together. Printing them means a diff after an upgrade
-# reads as an upgrade rather than as a mystery.
-echo "[tests] $(pandoc --version | head -1), $(pandoc-crossref --version 2>/dev/null | head -1 | cut -d' ' -f1-2)"
+build_paper() {
+    local paper="$1" log="$2"
+    local csl=""
+    csl=$(yq -r '.build.csl // ""' "$paper/paper.yml" 2>/dev/null)
 
-# The filter list, in declared order, as the driver assembles it.
-# Built with a plain loop rather than mapfile, which macOS's bash 3.2 lacks.
-FILTERS=()
-while IFS= read -r name; do
-    [[ -z "$name" ]] && continue
-    filter_type=$(yq ".filters[] | select(.name == \"${name}\") | .type // \"\"" "$PIPELINE_YML")
-    if [[ "$filter_type" == "external" ]]; then
-        FILTERS+=(--filter "$name")
-        continue
-    fi
-    filter_path=$(yq ".filters[] | select(.name == \"${name}\") | .path" "$PIPELINE_YML")
-    FILTERS+=(--lua-filter "$ENGINE_ROOT/$filter_path")
-done < <(yq '.filters[].name' "$PIPELINE_YML")
+    rm -rf "$paper/build"
+    mkdir -p "$paper/build"
 
-[[ ${#FILTERS[@]} -eq 0 ]] && { echo "[tests] ERROR: no filters in $PIPELINE_YML" >&2; exit 2; }
+    local opts=()
+    [[ -n "$csl" ]] && opts+=(--csl-name "$csl" --csl "$ENGINE_ROOT/styles/$csl.csl")
 
-render() {
-    local case_dir="$1" out="$2" side="$3"
-    local meta=()
-    [[ -f "$case_dir/paper.yml" ]] && meta=(--metadata-file "$case_dir/paper.yml")
+    "$DRIVER" --input "$paper/main.md" --metadata-file "$paper/paper.yml" \
+        --pipeline "$PIPELINE_YML" --format docx --bib-mode static \
+        "${opts[@]+"${opts[@]}"}" --bibliography "$paper/references.bib" \
+        --out-main "$paper/build/main.docx" \
+        --out-supplement "$paper/build/supplement.docx" > "$log" 2>&1 || return 1
 
-    local flag="--metadata=include-supplement:false"
-    [[ "$side" == "supplement" ]] && flag="--metadata=include-main:false"
-
-    # Empty arrays expand to an unbound variable under bash 3.2 with `set -u`.
-    pandoc "$case_dir/main.md" \
-        --metadata-file "$ENGINE_ROOT/crossref.yml" \
-        "${meta[@]+"${meta[@]}"}" \
-        --from markdown+smart+tex_math_dollars+yaml_metadata_block \
-        "${FILTERS[@]}" \
-        "$flag" \
-        --to markdown --wrap=none \
-        --output "$out" 2>&1
+    "$DRIVER" --input "$paper/main.md" --metadata-file "$paper/paper.yml" \
+        --pipeline "$PIPELINE_YML" --format typst --bib-mode static \
+        --theme default "${opts[@]+"${opts[@]}"}" \
+        --bibliography "$paper/references.bib" \
+        --out "$paper/build/main.pdf" >> "$log" 2>&1 || return 1
 }
 
-REGENERATE=0
-[[ "${1:-}" == "--regenerate" ]] && REGENERATE=1
-
-run_case() {
-    local case_dir="$1"
+run_paper() {
+    local paper="$1"
     local name
-    name=$(basename "$case_dir")
-
-    if [[ ! -f "$case_dir/main.md" ]]; then
-        echo "[tests] FAIL $name — main.md missing"
-        fail=$((fail + 1)); failed_names+=("$name"); return
-    fi
-
-    # A case with no recorded expectation asserts nothing. Reporting it as a
-    # pass is how a fixture added without --regenerate reads as coverage.
-    if [[ $REGENERATE -eq 0 ]] && [[ ! -f "$case_dir/expected-main.md" ]]; then
-        echo "[tests] FAIL $name — no expected-main.md; run --regenerate and read the diff"
-        fail=$((fail + 1)); failed_names+=("$name"); return
-    fi
-
-    local scratch
-    scratch=$(mktemp -d)
+    name=$(basename "$paper")
     local ok=1
+    local log
+    log=$(mktemp)
+
+    if ! build_paper "$paper" "$log"; then
+        echo "[tests] FAIL $name — build failed"
+        indent < "$log"
+        rm -f "$log"
+        fail=$((fail + 1)); failed_names+=("$name"); return
+    fi
+    rm -f "$log"
 
     for side in main supplement; do
-        local expected="$case_dir/expected-$side.md"
-        if [[ $REGENERATE -eq 1 ]]; then
-            local log
-            log=$(render "$case_dir" "$expected" "$side")
-            if [[ ! -s "$expected" ]]; then
-                echo "[tests] ERROR $name/$side produced nothing; refusing to record it"
-                echo "$log" | indent
-                rm -f "$expected"
-                ok=0
-            else
-                echo "[tests] wrote $(basename "$case_dir")/expected-$side.md"
-            fi
+        local built="$paper/build/$side.docx"
+        local expected="$paper/expected-$side.md"
+        [[ -f "$built" ]] || continue
+
+        # A supplement-less paper builds an empty supplement; nothing to record.
+        if [[ "$side" == "supplement" ]] && ! grep -q '{#sec:supp' "$paper/main.md"; then
             continue
         fi
-        [[ -f "$expected" ]] || continue
 
-        local actual="$scratch/$side.md"
-        local log
-        log=$(render "$case_dir" "$actual" "$side")
-        # An empty render diffed against an empty expectation would pass, which
-        # is how a filter crash could look like a green suite.
-        if [[ ! -s "$actual" ]]; then
-            echo "[tests] FAIL $name/$side — pandoc produced nothing"
-            echo "$log" | indent
-            ok=0; continue
+        local actual
+        actual=$(mktemp)
+        pandoc "$built" --to markdown --wrap=none --output "$actual" 2>/dev/null
+
+        if [[ $REGENERATE -eq 1 ]]; then
+            if [[ -s "$actual" ]]; then
+                cp "$actual" "$expected"
+                echo "[tests] wrote $name/expected-$side.md"
+            else
+                echo "[tests] ERROR $name/$side rendered nothing; refusing to record it"
+                ok=0
+            fi
+            rm -f "$actual"
+            continue
         fi
-        if ! diff -u "$expected" "$actual" > "$scratch/diff-$side" 2>&1; then
-            echo "[tests] FAIL $name/$side — output differs"
-            indent < "$scratch/diff-$side"
+
+        if [[ ! -f "$expected" ]]; then
+            echo "[tests] FAIL $name/$side — no expected-$side.md; run --regenerate and read the diff"
+            ok=0; rm -f "$actual"; continue
+        fi
+        if ! diff -u "$expected" "$actual" > "$actual.diff" 2>&1; then
+            echo "[tests] FAIL $name/$side — output differs from the recorded rendering"
+            indent < "$actual.diff"
             ok=0
         fi
+        rm -f "$actual" "$actual.diff"
     done
 
+    if [[ $REGENERATE -eq 0 ]]; then
+        if ! python3 "$CHECKER" "$paper"; then
+            ok=0
+        fi
+    fi
+
     if [[ $ok -eq 1 ]]; then
-        echo "[tests] PASS $name"
+        [[ $REGENERATE -eq 0 ]] && echo "[tests] PASS $name"
         pass=$((pass + 1))
     else
         fail=$((fail + 1)); failed_names+=("$name")
     fi
-    rm -rf "$scratch"
 }
 
-for case_dir in "$CASES_DIR"/*/; do
-    [[ -d "$case_dir" ]] && run_case "$case_dir"
+for paper in "$PAPERS_DIR"/*/; do
+    [[ -d "$paper" ]] && [[ -f "$paper/main.md" ]] && run_paper "${paper%/}"
 done
 
 echo ""
 echo "[tests] summary: $pass passed, $fail failed"
 
 if [[ $fail -gt 0 ]]; then
-    echo "[tests] failed cases:"
+    echo "[tests] failed papers:"
     for name in "${failed_names[@]}"; do echo "  - $name"; done
     exit 1
 fi
