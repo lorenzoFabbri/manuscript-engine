@@ -89,6 +89,13 @@ run_case() {
         fail=$((fail + 1)); failed_names+=("$name"); return
     fi
 
+    # A case with no recorded expectation asserts nothing. Reporting it as a
+    # pass is how a fixture added without --regenerate reads as coverage.
+    if [[ $REGENERATE -eq 0 ]] && [[ ! -f "$case_dir/expected-main.md" ]]; then
+        echo "[tests] FAIL $name — no expected-main.md; run --regenerate and read the diff"
+        fail=$((fail + 1)); failed_names+=("$name"); return
+    fi
+
     local scratch
     scratch=$(mktemp -d)
     local ok=1

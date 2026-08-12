@@ -221,7 +221,18 @@ build_cite_args() {
         args+=(--citeproc)
         echo "[driver] citations: citeproc against $BIBLIOGRAPHY"
         [[ -n "$BIBLIOGRAPHY" ]] && args+=(--bibliography "$BIBLIOGRAPHY")
-        [[ -n "$CSL" ]] && [[ -f "$CSL" ]] && args+=(--csl "$CSL")
+        # A named style that is not on disk is an error. Falling back to
+        # pandoc's default would reformat every reference in the manuscript
+        # and say nothing about it.
+        if [[ -n "$CSL" ]]; then
+            if [[ ! -f "$CSL" ]]; then
+                echo "[driver] ERROR: citation style not found: $CSL" >&2
+                echo "[driver]        Check build.csl in paper.yml against engine/styles/." >&2
+                exit 3
+            fi
+            args+=(--csl "$CSL")
+            echo "[driver] style: $(basename "$CSL")"
+        fi
     fi
     # Metadata is stripped after the citation filters, which are the last thing
     # to read it. Declaring this in pipeline.yml would place it before them.
@@ -236,9 +247,22 @@ build_cite_args() {
 verify_live_citations() {
     local out="$1" log="$2"
 
+    # When the request to Better BibTeX itself fails, the filter reports every
+    # key as missing. Blaming the citekeys for a request that never returned
+    # sends the author looking in the wrong place, so this is tested first.
+    if grep -q 'could not fetch Zotero items' "$log"; then
+        echo "[driver] ERROR: Better BibTeX did not answer the request for citations." >&2
+        grep 'could not fetch Zotero items' "$log" \
+            | while IFS= read -r line; do echo "[driver]        $line" >&2; done
+        echo "[driver]        The citekeys are not the problem. Bring Zotero's main window" >&2
+        echo "[driver]        to the front and try again; if it persists, update Better BibTeX." >&2
+        exit 6
+    fi
+
     if grep -qE 'not found|not in Zotero|duplicates found' "$log"; then
         echo "[driver] ERROR: citation keys unresolved against your Zotero library:" >&2
-        grep -E 'not found|not in Zotero|duplicates found' "$log" | sed 's/^/[driver]        /' >&2
+        grep -E 'not found|not in Zotero|duplicates found' "$log" \
+            | while IFS= read -r line; do echo "[driver]        $line" >&2; done
         exit 6
     fi
 
@@ -344,12 +368,11 @@ case "$FORMAT" in
         # applied while writing the .typ rather than patched in afterwards.
         echo "[driver] typst theme → templates/typst/${THEME:-default}.typ"
         TYP_INTERMEDIATE="${OUT%.pdf}.typ"
-        pandoc "${INPUT_ARGS[@]}" \
+        run_pandoc "$TYP_INTERMEDIATE" "${INPUT_ARGS[@]}" \
             "${TYPST_FILTERS[@]+"${TYPST_FILTERS[@]}"}" \
             "${CITE_ARGS[@]}" \
             --to typst \
-            --template "$THEME_PATH" \
-            --output "$TYP_INTERMEDIATE"
+            --template "$THEME_PATH"
 
         # Typst resolves relative image paths from the .typ file's directory,
         # but the .typ lands in build/ while images are referenced as

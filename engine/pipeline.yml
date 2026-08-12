@@ -5,7 +5,7 @@
 # Order matters: each filter sees what the ones above it produced.
 #
 # Entry fields:
-#   name         identifier, also the directory name under tests/cases/
+#   name         identifier, used in the build log
 #   path         relative to the engine root
 #   target       optional; run only for this --format (docx | typst)
 #   scope        optional; run only on the "main" or "supplement" pass

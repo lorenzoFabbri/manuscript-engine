@@ -1,51 +1,59 @@
 --[[
   main-supplement-split.lua
-  ------------------------
-  Controls which sections appear in the output based on the supplement
-  boundary marker: a heading with id="sec:supp".
+  -------------------------
+  Keep one half of the manuscript. Everything from the heading with id
+  `sec:supp` onwards is supplementary material; everything before it is the
+  main text.
 
-  Authoring convention:
-      # Supplementary Material {#sec:supp}
-      Supplementary content here...
+      --metadata=include-supplement:false → the main text
+      --metadata=include-main:false       → the supplement
 
-  Everything before that heading is main manuscript; everything from
-  the heading onwards is supplementary material.
+  Runs last, so that numbering, cross-references and citations have already
+  seen the whole document and a reference from one half into the other
+  resolves in both passes.
 
-  Control via metadata (passed on the pandoc command line):
-    --metadata=include-supplement:false → output main manuscript only
-    --metadata=include-main:false       → output supplementary material only
-
-  This filter must run LAST in the pipeline so that all other filters
-  (numbering, cross-references, citations) see the full document.
+  Blocks are visited from the top down, in document order, and a div is kept
+  when anything inside it is kept. Walking bottom-up would let a heading
+  inside a div decide the fate of the div itself, and a wrapper holding both
+  the last of the main text and the supplement boundary would then disappear
+  from both documents at once.
 ]]
 
-local in_supp = false
 local include_supplement = true
 local include_main = true
 
-function Meta(meta)
-  if meta["include-supplement"] ~= nil then
-    include_supplement = meta["include-supplement"]
-  end
-  if meta["include-main"] ~= nil then
-    include_main = meta["include-main"]
-  end
-  return meta
+local function keep(blocks, state)
+    local kept = pandoc.Blocks({})
+
+    for _, block in ipairs(blocks) do
+        if block.t == "Header" and block.identifier == "sec:supp" then
+            state.in_supplement = true
+        end
+
+        if block.t == "Div" then
+            local inner = keep(block.content, state)
+            if #inner > 0 then
+                block.content = inner
+                kept:insert(block)
+            end
+        else
+            local wanted = state.in_supplement and include_supplement
+                or (not state.in_supplement and include_main)
+            if wanted then kept:insert(block) end
+        end
+    end
+
+    return kept
 end
 
-function Header(el)
-  if el.identifier == "sec:supp" then
-    in_supp = true
-  end
-  if in_supp and not include_supplement then return {} end
-  if (not in_supp) and not include_main then return {} end
-  return el
-end
+function Pandoc(doc)
+    if doc.meta["include-supplement"] ~= nil then
+        include_supplement = doc.meta["include-supplement"]
+    end
+    if doc.meta["include-main"] ~= nil then
+        include_main = doc.meta["include-main"]
+    end
 
-function Block(el)
-  if in_supp and not include_supplement then return {} end
-  if (not in_supp) and not include_main then return {} end
-  return el
+    doc.blocks = keep(doc.blocks, { in_supplement = false })
+    return doc
 end
-
-return {{Meta = Meta}, {Header = Header, Block = Block}}

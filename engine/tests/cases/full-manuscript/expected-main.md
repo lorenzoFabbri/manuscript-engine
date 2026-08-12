@@ -11,7 +11,7 @@ ORCID: Ada Lovelace [0000-0002-1825-0097](https://orcid.org/0000-0002-1825-0097)
 The abstract.
 :::
 
-# Introduction {#checklist-strobe-2 .strobe-2}
+# Introduction {#introduction .strobe-2}
 
 A citation [@lovelace1843] and two [@lovelace1843; @babbage1864].
 

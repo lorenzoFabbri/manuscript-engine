@@ -6,7 +6,8 @@ Writes a JSON summary to the path given in the `stats_out` metadata key:
   { "abstract_words": N,
     "main_text_words": N,
     "references": ["key", …],
-    "figures": [{"src": "figures/flow.png", "supplement": false}, …] }
+    "figures": [{"src": "figures/flow.png", "supplement": false, "labelled": true}, …],
+    "tables":  [{"id": "baseline", "supplement": false}, …] }
 
 Measured from the parsed document rather than from the Markdown source, so a
 cross-reference label cannot be counted as a citation and a figure's position
@@ -21,6 +22,7 @@ local stats = {
     main_text_words = 0,
     references = {},
     figures = {},
+    tables = {},
 }
 
 local seen_reference = {}
@@ -31,15 +33,51 @@ local function is_crossref(id)
         or id:match("^eq:") or id:match("^lst:")
 end
 
-local function count_words(inlines)
-    local n = 0
-    pandoc.Inlines(inlines):walk({
+--- Measure one block and everything inside it.
+--
+-- Walked rather than inspected, so a paragraph, a list, a blockquote, a table
+-- and a definition list are all counted the same way and nothing has to know
+-- which shapes hold inlines and which hold blocks.
+local function measure_block(block, ctx)
+    local words = 0
+    pandoc.Blocks({ block }):walk({
         Str = function(s)
             -- Punctuation on its own is not a word.
-            if s.text:match("%w") then n = n + 1 end
-        end
+            if s.text:match("%w") then words = words + 1 end
+        end,
+
+        Cite = function(cite)
+            if ctx.supplement then return end
+            for _, c in ipairs(cite.citations) do
+                if not is_crossref(c.id) and not seen_reference[c.id] then
+                    seen_reference[c.id] = true
+                    table.insert(stats.references, c.id)
+                end
+            end
+        end,
+
+        -- Only a labelled figure is one the manuscript numbers, so only those
+        -- are packaged as Figure 1, Figure 2 …. An unlabelled one is reported
+        -- so the author can see it was left out rather than renumbered around.
+        Figure = function(fig)
+            local src
+            fig:walk({ Image = function(img) src = src or img.src end })
+            if not src then return end
+            local labelled = fig.identifier ~= nil and fig.identifier:match("^fig:") ~= nil
+            table.insert(stats.figures, {
+                src = src,
+                supplement = ctx.supplement,
+                labelled = labelled,
+            })
+        end,
     })
-    return n
+
+    if ctx.references then return end
+    if ctx.abstract then
+        stats.abstract_words = stats.abstract_words + words
+    elseif not ctx.supplement then
+        stats.main_text_words = stats.main_text_words + words
+    end
 end
 
 --- Walk blocks in document order, carrying which region we are in.
@@ -50,6 +88,15 @@ local function scan(blocks, ctx)
         end
 
         if block.t == "Div" then
+            -- A table placeholder names the file that holds the table:
+            -- {#tbl:baseline} is tables/baseline.<format>.
+            if block.identifier and block.identifier:match("^tbl:") then
+                table.insert(stats.tables, {
+                    id = block.identifier:gsub("^tbl:", ""),
+                    supplement = ctx.supplement,
+                })
+            end
+
             local child = {
                 supplement = ctx.supplement,
                 abstract = ctx.abstract or block.classes:includes("style-abstract"),
@@ -59,36 +106,8 @@ local function scan(blocks, ctx)
             -- The supplement boundary is a property of the document, not of
             -- the div it happened to be declared inside.
             ctx.supplement = child.supplement
-
-        elseif block.t == "Figure" then
-            local src
-            block:walk({ Image = function(img) src = src or img.src end })
-            if src then
-                table.insert(stats.figures, { src = src, supplement = ctx.supplement })
-            end
-
-        elseif block.content then
-            if not ctx.references then
-                local words = count_words(block.content)
-                if ctx.abstract then
-                    stats.abstract_words = stats.abstract_words + words
-                elseif not ctx.supplement then
-                    stats.main_text_words = stats.main_text_words + words
-                end
-
-                if not ctx.supplement then
-                    pandoc.Blocks({ block }):walk({
-                        Cite = function(cite)
-                            for _, c in ipairs(cite.citations) do
-                                if not is_crossref(c.id) and not seen_reference[c.id] then
-                                    seen_reference[c.id] = true
-                                    table.insert(stats.references, c.id)
-                                end
-                            end
-                        end
-                    })
-                end
-            end
+        else
+            measure_block(block, ctx)
         end
     end
 end
@@ -96,9 +115,15 @@ end
 function Pandoc(doc)
     scan(doc.blocks, { supplement = false, abstract = false, references = false })
 
+    -- An abstract given as metadata rather than as a div still counts.
     if doc.meta.abstract and stats.abstract_words == 0 then
-        stats.abstract_words = count_words(pandoc.utils.blocks_to_inlines(
-            pandoc.Blocks(doc.meta.abstract)))
+        pandoc.Blocks(doc.meta.abstract):walk({
+            Str = function(s)
+                if s.text:match("%w") then
+                    stats.abstract_words = stats.abstract_words + 1
+                end
+            end
+        })
     end
 
     local out = doc.meta.stats_out and pandoc.utils.stringify(doc.meta.stats_out)

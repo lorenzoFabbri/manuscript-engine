@@ -20,7 +20,7 @@ bundle_format: zip
 checklist_required: []
 
 verified: false
-checked: ~
+checked: "never"
 source_url: "https://www.nature.com/nm/for-authors"
 
 special_requirements: |

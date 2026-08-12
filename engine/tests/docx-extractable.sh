@@ -40,9 +40,19 @@ else
     note "PASS main.docx holds $words extractable words"
 fi
 
+# A manuscript with a supplement must produce one with something in it. A
+# manuscript without one should not be shipping an empty file at all.
+declares_supplement=$(grep -c '{#sec:supp' "$MAIN_MD" || true)
 if [[ -f "$BUILD/supplement.docx" ]]; then
     supp_words=$(text_of "$BUILD/supplement.docx" | wc -w | tr -d ' ')
-    note "PASS supplement.docx holds $supp_words extractable words"
+    if [[ "$declares_supplement" -gt 0 ]] && [[ "$supp_words" -eq 0 ]]; then
+        note "FAIL supplement.docx is empty, but main.md declares a supplement"
+        fail=1
+    elif [[ "$declares_supplement" -eq 0 ]] && [[ "$supp_words" -eq 0 ]]; then
+        note "WARN supplement.docx is empty; main.md declares no supplement, so do not submit it"
+    else
+        note "PASS supplement.docx holds $supp_words extractable words"
+    fi
 fi
 
 # The boundary is the heading carrying the id, whatever the author titled it

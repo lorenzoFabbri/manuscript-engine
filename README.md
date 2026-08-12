@@ -12,7 +12,7 @@ cd my-paper
 make init
 ```
 
-`make init` asks for the title, authors and target journal, writes `paper.yml`, and removes the scaffolding that exists only to develop the template. If you cloned rather than used the template button, it also offers to replace the template's commit history with a single commit for your paper. From then on the repo is your paper, and nothing in it refers to the template.
+`make init` asks for the title, the first author and the target journal, writes `paper.yml`, and removes the scaffolding that exists only to develop the template. If you cloned rather than used the template button, it also offers to replace the template's commit history with a single commit for your paper. From then on the repo is your paper, and nothing in it refers to the template.
 
 ## Write
 
@@ -28,7 +28,7 @@ The authoring conventions are all visible in the `main.md` you start with:
 | a figure | `![Caption.](figures/flow.png){#fig:flow}`, referenced as `@fig:flow` |
 | a table | a `::: {#tbl:baseline}` div holding the caption, referenced as `@tbl:baseline` |
 | the supplement boundary | `# Supplementary Material {#sec:supp}` |
-| a checklist anchor | `{.strobe-4}` on a heading, or a `::: {.record-6}` div |
+| a checklist anchor | `{.checklist-strobe-4}` on a heading, or a `::: {.checklist-record-6}` div — any instrument |
 | a Word paragraph style | `::: {.style-abstract}` |
 | a note to a co-author | `[text]{.coauthor-comment author="AL" date="2026-08-12"}` — highlighted in every output, never mistakable for prose |
 
@@ -101,7 +101,7 @@ build:
 
 ## Requirements
 
-`pandoc`, `pandoc-crossref`, `yq`, `python3`, and `typst` for `make pdf`. `make lint` uses `uvx`. `make docx-live` and `make bib` need Zotero with Better BibTeX.
+`pandoc`, `pandoc-crossref`, `yq`, `typst` for `make pdf`, and `python3` with PyYAML for `make submit`. `make lint` uses `uvx`. `make docx-live` and `make bib` need Zotero with Better BibTeX.
 
 Tested against pandoc 3.10.1 with pandoc-crossref 0.3.25 and typst 0.15.1. `make check` prints the pandoc and pandoc-crossref versions it ran with: those two are compiled against each other and upgrade together, and the expected test output depends on both.
 

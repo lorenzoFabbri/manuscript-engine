@@ -2,6 +2,22 @@
 
 Changes to the template. A paper cloned from it does not carry this file; `make init` removes it.
 
+## 2.2.0
+
+A second review round, verifying the 2.1.0 fixes and hunting what they missed. Four more silent corruptions, all reproduced before being fixed.
+
+- **`make submit` crashed on any manuscript containing a list or a blockquote.** The measurement filter assumed every block held inlines. It now walks, so lists, quotes, tables and definition lists are counted, and a citation in a table cell is found.
+- **A cross-reference grouped with a real citation deleted the citation.** `[@tbl:s1; @lovelace1843]` became "Table S1", losing the reference from the text and the bibliography. Prefixes and locators were dropped the same way. Anything not resolved here is now handed on untouched.
+- **A div spanning the supplement boundary vanished from both documents.** The split walked bottom-up, so a heading inside a wrapper decided the fate of the wrapper. It now walks top-down and keeps a div when anything inside it is kept.
+- **Tables were still packaged by filename sort**, so a supplementary table could ship as Table 1. They are numbered from the manuscript, like figures: `{#tbl:baseline}` names `tables/baseline.docx`, and a declared table with no file is an error.
+- A missing citation style silently reformatted every reference in the manuscript. It is now an error.
+- `make pdf` never checked for unresolved cross-references; only `make docx` did.
+- Checklist classes must be written `checklist-strobe-2`. Matching by shape alone captured layout classes like `col-md-6` and could overwrite an identifier the pipeline resolves against.
+- An unlabelled figure shifted the numbering of every figure after it. Only labelled figures are packaged, and the rest are reported.
+- When Better BibTeX fails to answer, the error says so instead of blaming your citekeys.
+- A test case with no recorded expectation, and an empty supplement, both used to pass.
+- Corrected the documentation that had drifted: the vendored filters' upstreams and local changes, where limits live, what `engine/templates/` holds, and the requirement on PyYAML.
+
 ## 2.1.0
 
 Fixes found by reviewing the template against what it claimed to do. Three of them corrupted output silently.

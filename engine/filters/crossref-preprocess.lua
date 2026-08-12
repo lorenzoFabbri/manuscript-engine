@@ -125,17 +125,40 @@ local function transform(doc)
             return el
         end,
 
+        -- Only the references this filter numbers are resolved here. A group
+        -- may also hold real citations, and a reference may carry a prefix or
+        -- a locator; anything not resolved is handed on untouched, because a
+        -- citation dropped here would vanish from the text and from the
+        -- bibliography at once.
         Cite = function(el)
-            local parts = {}
+            local resolved, passed_on = {}, {}
             for _, citation in ipairs(el.citations) do
-                local info = items[citation.id]
-                if info then table.insert(parts, reference_for(info)) end
+                if items[citation.id] then
+                    table.insert(resolved, citation)
+                else
+                    table.insert(passed_on, citation)
+                end
             end
-            if #parts == 0 then return nil end
-            if #parts == 1 then return pandoc.Str(parts[1]) end
-            if #parts == 2 then return pandoc.Str(parts[1] .. " and " .. parts[2]) end
-            local last = table.remove(parts)
-            return pandoc.Str(table.concat(parts, ", ") .. ", and " .. last)
+            if #resolved == 0 then return nil end
+
+            local out = pandoc.Inlines({})
+            for i, citation in ipairs(resolved) do
+                if i > 1 then
+                    out:insert(pandoc.Str(i == #resolved and " and" or ","))
+                    out:insert(pandoc.Space())
+                end
+                for _, inline in ipairs(citation.prefix or {}) do out:insert(inline) end
+                if #(citation.prefix or {}) > 0 then out:insert(pandoc.Space()) end
+                out:insert(pandoc.Str(reference_for(items[citation.id])))
+                for _, inline in ipairs(citation.suffix or {}) do out:insert(inline) end
+            end
+
+            if #passed_on > 0 then
+                out:insert(pandoc.Str(";"))
+                out:insert(pandoc.Space())
+                out:insert(pandoc.Cite({}, passed_on))
+            end
+            return out
         end,
     })
 end

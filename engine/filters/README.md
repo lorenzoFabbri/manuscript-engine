@@ -23,17 +23,24 @@ Two rules follow from that, and both have been broken here before. A filter neve
 
 | File | Source | Licence |
 |---|---|---|
-| `scholarly-metadata.lua` | [pandoc/scholarly-metadata](https://github.com/pandoc/scholarly-metadata), Albert Krewinkel and Robert Winkler | ISC |
-| `author-info-blocks.lua` | [pandoc/lua-filters](https://github.com/pandoc/lua-filters), Albert Krewinkel | ISC |
+| `scholarly-metadata.lua` | [pandoc/lua-filters](https://github.com/pandoc/lua-filters/tree/master/scholarly-metadata), Albert Krewinkel and Robert Winkler | ISC |
+| `author-info-blocks.lua` | [pandoc/lua-filters](https://github.com/pandoc/lua-filters/tree/master/author-info-blocks), Albert Krewinkel | ISC |
 | `zotero.lua` | [Better BibTeX](https://retorque.re/zotero-better-bibtex/exporting/pandoc/), revision `199d652` | MIT |
 
-Both author filters are vendored rather than depended on because their upstreams have stopped: `pandoc/scholarly-metadata` last moved in 2020, and `pandoc-scholar` says in its own README that it is no longer maintained.
+The author filters are vendored rather than depended on because a Lua filter has no dependency mechanism: pandoc takes a path. `pandoc/lua-filters` is still maintained, so check it when refreshing; `pandoc-scholar`, which repackaged the same filters, says in its own README that it is not.
 
-`author-info-blocks.lua` carries two local changes: it renders the `orcid` author key, which upstream ignores, and it leaves a document with no authors alone instead of failing on it.
+All three carry local changes, and all three have been reformatted to the layout used here, so a refresh is a re-application rather than a diff.
 
-`zotero.lua` carries a local change: the upstream file checks for a newer revision of itself over the network on every run and prints its version to stdout. Both are removed so that a build touches only the local Zotero instance.
+`author-info-blocks.lua`:
+- renders the `orcid` author key, which upstream ignores
+- leaves a document with no authors alone instead of failing on it
 
-To refresh `zotero.lua`, download it from the Better BibTeX link above, re-apply those two removals, and update the revision recorded here and in the file's header.
+`zotero.lua`:
+- the upstream check for a newer revision of itself, made over the network on every run, is removed, along with the version banner it printed to stdout
+- a debug line that printed the request URL is removed
+- `author_in_text_name` is added and called in place of upstream's `itemData.custom.author`, which Better BibTeX returns empty. Without it an in-text `@key` is silently left as plain text instead of becoming a Zotero field.
+
+To refresh it, download the file from the Better BibTeX link above, re-apply all three changes, and update the revision recorded here and in the file's header. The added function is the one easiest to lose.
 
 ## Adding a filter
 

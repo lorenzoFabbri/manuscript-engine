@@ -21,7 +21,7 @@ Two properties are the point of the whole thing, and changes that weaken either 
 | `engine/filters/` | one job each. `README.md` there explains each and how to add one. |
 | `engine/styles/` | CSL files, and `submission-rules/` per journal |
 | `engine/tests/` | whole-manuscript golden tests, and the DOCX extractability gate |
-| `engine/templates/` | Word style map and Typst theme |
+| `engine/templates/` | the Typst theme, and where a Word reference-doc goes if you add one |
 
 ## Rules that are easy to break by accident
 
@@ -35,7 +35,7 @@ Two rules about filters that have been broken here before, both silently. A filt
 
 Changing a filter means regenerating the goldens in the same commit with `engine/tests/run-tests.sh --regenerate`, then reading the diff. If you cannot explain a change, it is a regression. The tests run whole manuscripts through the whole pipeline, because the failures that matter happen between filters.
 
-Three filters are vendored from upstream projects and carry local modifications recorded in `engine/filters/README.md`. Do not reformat them; a future refresh from upstream has to stay diffable.
+Three filters are vendored from upstream projects and carry local modifications, all recorded in `engine/filters/README.md`. They have been reformatted to the layout used here, so refreshing one means re-applying its changes rather than taking a diff — and `zotero.lua`'s added `author_in_text_name` is the one that will be lost if you do not read that list first.
 
 ## Before committing
 
@@ -51,13 +51,15 @@ make check-filters  # goldens alone: no build, no bibliography needed
 
 A profile holds what the journal wants a file to be called and what it requires alongside the manuscript. **Word and reference limits do not belong here** — they live in the paper's own `paper.yml` under `build.limits`, because a limit read from a publisher's page goes stale and the corpus would expire all on one day. An unrecognised key in a profile is an error, not an ignored line.
 
-Every profile carries `verified`, `checked` and `source_url`. Never write something you have not read on the publisher's own page. `verified: false` with empty values is correct and useful; a plausible guess is neither. Four profiles are currently unverified because the publishers block automated requests.
+Every profile carries `verified` and `source_url`, and a `checked` date once someone has read the publisher's page. Never write something you have not read on the publisher's own page. `verified: false` with empty values is correct and useful; a plausible guess is neither. Four profiles are currently unverified because the publishers block automated requests.
 
 ## Testing a change to init
 
 `make init` is destructive, removes itself, and can rewrite git history. Test it on a copy. Answers are read from stdin in the order prompted; the last one decides whether to replace the template's history, so `n` keeps it.
 
 ```sh
-tar --exclude=.git --exclude=build -cf - . | (mkdir -p /tmp/t && cd /tmp/t && tar -xf -)
+rm -rf /tmp/t && git clone -q . /tmp/t && cp engine/init-paper.sh /tmp/t/engine/
 cd /tmp/t && ./engine/init-paper.sh /tmp/t <<< $'Title\nShort\nName\nemail\norcid\nAffiliation\naje\nvancouver\ncollection\nn\n'
 ```
+
+Clone rather than copy, or the git-history branch is never reached. Copy the working-tree `init-paper.sh` over the clone's, or you will be testing the committed version instead of your change. Answering `y` discards the clone's remote along with its history.

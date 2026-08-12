@@ -31,6 +31,7 @@ import tempfile
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import unquote
 
 try:
     import yaml
@@ -177,7 +178,7 @@ def check_limits(stats: dict, limits: dict) -> list[str]:
     checks = [
         ("abstract", stats["abstract_words"], "abstract is {n} words"),
         ("main_text", stats["main_text_words"], "main text is {n} words"),
-        ("references", len(stats["references"]), "{n} references cited"),
+        ("references", len(stats.get("references") or []), "{n} references cited"),
     ]
     for key, value, phrasing in checks:
         limit = limits.get(key)
@@ -228,8 +229,19 @@ def collect_figures(
     the document. Sorting filenames would make a supplementary figure Figure1
     whenever its name sorts first.
     """
-    main_figures = [f["src"] for f in stats["figures"] if not f["supplement"]]
-    supp_figures = [f["src"] for f in stats["figures"] if f["supplement"]]
+    unlabelled = [
+        f["src"] for f in (stats.get("figures") or []) if not f.get("labelled")
+    ]
+    if unlabelled:
+        sys.stderr.write(
+            f"[packager] WARN: {len(unlabelled)} figure(s) carry no {{#fig:…}} label, so the "
+            f"manuscript does not number them and they are not packaged: "
+            f"{', '.join(unlabelled)}\n"
+        )
+
+    numbered = [f for f in (stats.get("figures") or []) if f.get("labelled")]
+    main_figures = [f["src"] for f in numbered if not f["supplement"]]
+    supp_figures = [f["src"] for f in numbered if f["supplement"]]
     if not main_figures and not supp_figures:
         return []
 
@@ -246,7 +258,9 @@ def collect_figures(
     def copy_series(sources: list[str], template: str) -> list[Path]:
         collected = []
         for i, rel in enumerate(sources, start=1):
-            src = (paper_root / rel).resolve()
+            # Pandoc percent-encodes an image path, so a filename containing a
+            # space arrives as figures/my%20fig.png.
+            src = (paper_root / unquote(rel)).resolve()
             if not src.exists():
                 sys.stderr.write(f"[packager] ERROR: {rel} referenced but missing.\n")
                 sys.exit(5)
@@ -269,29 +283,64 @@ def collect_figures(
     return collected
 
 
-def collect_tables(paper_root: Path, rules: JournalRules, out_dir: Path) -> list[Path]:
+def collect_tables(
+    paper_root: Path, rules: JournalRules, out_dir: Path, stats: dict
+) -> list[Path]:
+    """Copy tables as Table1, Table2 … in the order the manuscript declares them.
+
+    A `::: {#tbl:baseline}` placeholder names its file: `tables/baseline.<fmt>`.
+    Numbering follows the manuscript for the same reason it does for figures —
+    sorting filenames would make a supplementary table Table 1.
+    """
     tables_dir = paper_root / "tables"
-    if not tables_dir.is_dir():
-        return []
     fmt = rules.table_rules.get("format", "docx")
-    tables = sorted(tables_dir.glob(f"*.{fmt}"))
-    if not tables:
+
+    declared = stats.get("tables") or []
+    main_tables = [t["id"] for t in declared if not t["supplement"]]
+    supp_tables = [t["id"] for t in declared if t["supplement"]]
+    if not declared:
         return []
 
     max_tbls = rules.table_rules.get("max_tables")
-    if max_tbls and len(tables) > max_tbls:
+    if max_tbls and len(main_tables) > max_tbls:
         sys.stderr.write(
-            f"[packager] ERROR: {len(tables)} tables exceeds the "
+            f"[packager] ERROR: {len(main_tables)} tables exceeds the "
             f"{rules.display_name} limit of {max_tbls}.\n"
         )
         sys.exit(5)
 
-    template = rules.file_naming.get("table_{i}", "Table{i}." + fmt)
-    collected = []
-    for i, src in enumerate(tables, start=1):
-        dst = out_dir / _expand(template, i)
-        shutil.copy2(src, dst)
-        collected.append(dst)
+    def copy_tables(ids: list[str], template: str) -> list[Path]:
+        collected = []
+        for i, table_id in enumerate(ids, start=1):
+            src = tables_dir / f"{table_id}.{fmt}"
+            if not src.exists():
+                sys.stderr.write(
+                    f"[packager] ERROR: the manuscript declares {{#tbl:{table_id}}} "
+                    f"but {src} does not exist.\n"
+                )
+                sys.exit(5)
+            name = _expand(template, i)
+            if not name.endswith(f".{fmt}"):
+                name = f"{Path(name).stem}.{fmt}"
+            shutil.copy2(src, out_dir / name)
+            collected.append(out_dir / name)
+        return collected
+
+    collected = copy_tables(
+        main_tables, rules.file_naming.get("table_{i}", "Table{i}." + fmt)
+    )
+    collected += copy_tables(supp_tables, "TableS{i}." + fmt)
+
+    if tables_dir.is_dir():
+        used = {f"{t['id']}.{fmt}" for t in declared}
+        spare = sorted(
+            p.name for p in tables_dir.glob(f"*.{fmt}") if p.name not in used
+        )
+        if spare:
+            sys.stderr.write(
+                f"[packager] WARN: {len(spare)} file(s) in tables/ are not declared by any "
+                f"{{#tbl:…}} placeholder and are not packaged: {', '.join(spare)}\n"
+            )
     return collected
 
 
@@ -417,7 +466,7 @@ def main() -> None:
         main_docx = collect_main_docx(paper_root, rules, staging)
         supp_docx = collect_supplement_docx(paper_root, rules, staging)
         figures = collect_figures(paper_root, rules, staging, stats)
-        tables = collect_tables(paper_root, rules, staging)
+        tables = collect_tables(paper_root, rules, staging, stats)
         cover = collect_cover_letter(paper_root, rules, staging)
         checklists = collect_checklists(paper_root, rules, staging)
         written = bundle(staging, rules.bundle_format, args.out)

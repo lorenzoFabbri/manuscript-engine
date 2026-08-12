@@ -28,4 +28,4 @@ Nothing is fetched at build time. A style that is not on disk is a build that do
 
 ## Submission rules
 
-`submission-rules/<journal>.yml` describes one journal: its limits, the filenames it wants, and what it requires beyond the manuscript. See `submission-rules/README.md` for the schema and how to add one.
+`submission-rules/<journal>.yml` describes one journal: the filenames it wants and what it requires beyond the manuscript. Word and reference limits live in the paper's own `paper.yml`, not here. See `submission-rules/README.md` for the schema and how to add one.
