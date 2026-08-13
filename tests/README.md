@@ -10,7 +10,7 @@ So the goldens are joined by `check-faithful.py`, which compares the built docum
 
 ## The papers
 
-Each of `papers/<name>/` is a complete paper: `paper.yml`, `main.md`, `references.bib`, `figures/`, `tables/`, `checklists/`. They are built into `papers/<name>/build/`, which is not tracked.
+Each of `papers/<name>/` is a complete paper: `paper.yml` and `main.md` always, then `references.bib`, `figures/`, `tables/` and `checklists/` as that paper needs them — `editorial` has none of the last four, which is the point of it. They are built into `papers/<name>/build/`, which is not tracked.
 
 | Paper | Holds against |
 |---|---|
@@ -20,6 +20,8 @@ Each of `papers/<name>/` is a complete paper: `paper.yml`, `main.md`, `reference
 | `kitchen-sink` | everything hostile at once — maths inline and display, footnotes, links, code, accented and non-Latin text, a citation with a locator, a mixed cross-reference and citation group, an unlabelled figure, an image with no caption, a div spanning the supplement boundary, co-author comments with and without attributes, a two-word style name, three authors with ORCIDs in both accepted forms |
 
 Figures are small generated PNGs, each with different bytes, so a check can ask whether `Figure1` is the figure the manuscript calls Figure 1 rather than merely whether a file of that name exists.
+
+The `.docx` files under `tables/` are not documents: each holds the word `placeholder`. The packager copies a table by the name the manuscript declares and never parses it, so a real document would test nothing the filename does not.
 
 ## What is checked
 

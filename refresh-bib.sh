@@ -4,8 +4,8 @@
 # Usage: refresh-bib.sh <collection-path> <output.bib>
 #
 # The collection path is the full path from the library root, exactly as the
-# collection is nested in Zotero: "Projects/Postdocs/CNIO/Bladder", not
-# "Bladder". Better BibTeX resolves nothing shorter.
+# collection is nested in Zotero: "Projects/Bladder/Incidence", not
+# "Incidence". Better BibTeX resolves nothing shorter.
 
 set -euo pipefail
 

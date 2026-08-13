@@ -22,6 +22,8 @@ Two properties are the point of the whole thing, and changes that weaken either 
 | `styles/` | CSL files, and `submission-rules/` per journal |
 | `tests/` | four complete papers, a golden diff, and checks against the source |
 | `templates/` | the Typst theme, and where a Word reference-doc goes if you add one |
+| `crossref.yml` | pandoc-crossref's caption settings; it reads them only from a metadata file |
+| `pyproject.toml`, `uv.lock` | PyYAML for the packager, pinned for `uv`. Nothing else is a dependency. |
 
 ## Rules that are easy to break by accident
 
@@ -39,7 +41,7 @@ The tests build four complete papers **with the driver a real build uses**, so w
 
 Alongside the goldens, `tests/check-faithful.py` compares each built document against the manuscript it came from. Those checks take their expectations from the source, so regenerating a golden cannot make a bug into the expectation. Add a check the same way the existing ones were built: reintroduce the bug it is for, and confirm it fails.
 
-Three filters are vendored from upstream projects and carry local modifications, all recorded in `filters/README.md`. They have been reformatted to the layout used here, so refreshing one means re-applying its changes rather than taking a diff — and `zotero.lua`'s added `author_in_text_name` is the one that will be lost if you do not read that list first.
+Three filters are vendored from upstream projects, all recorded in `filters/README.md` — reformatted to the layout used here, and two of them carrying behavioural changes as well. They have been reformatted to the layout used here, so refreshing one means re-applying its changes rather than taking a diff — and `zotero.lua`'s added `author_in_text_name` is the one that will be lost if you do not read that list first.
 
 ## Before committing
 
@@ -54,7 +56,7 @@ make check   # build all four test papers, diff them, and check them against the
 
 A profile holds what the journal wants a file to be called and what it requires alongside the manuscript. **Word and reference limits do not belong here** — they live in the paper's own `paper.yml` under `build.limits`, because a limit read from a publisher's page goes stale and the corpus would expire all on one day. An unrecognised key in a profile is an error, not an ignored line.
 
-Every profile carries `verified` and `source_url`, and a `checked` date once someone has read the publisher's page. Never write something you have not read on the publisher's own page. `verified: false` with empty values is correct and useful; a plausible guess is neither. Four profiles are currently unverified because the publishers block automated requests.
+Every profile carries `verified` and `source_url`, and a `checked` date once someone has read the publisher's page. Never write a value you have not read in the publisher's own text; where that text came from an archived copy, say so in `special_requirements`. `verified: false` with empty values is correct and useful; a plausible guess is neither. Four profiles are currently unverified because the publishers block automated requests.
 
 ## Cutting a release
 

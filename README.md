@@ -39,6 +39,9 @@ Tags are never moved or deleted, because a paper's pin has to stay reachable fro
 | `tests/` | four complete papers, a golden diff, and checks against the source |
 | `rename_for_submission.py` | packages the journal bundle for `make submit` |
 | `refresh-bib.sh` | rebuilds `references.bib` from a Zotero collection |
+| `crossref.yml` | pandoc-crossref's caption settings, which it reads only from a metadata file |
+| `Makefile` | `check`, `check-regenerate` and `lint`, for working on the engine itself |
+| `pyproject.toml`, `uv.lock`, `.python-version` | the packager's one dependency, PyYAML, pinned for `uv` |
 
 Each directory documents itself: `filters/README.md`, `styles/README.md`, `styles/submission-rules/README.md`, `templates/README.md`, `tests/README.md`.
 

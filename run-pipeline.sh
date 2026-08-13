@@ -227,7 +227,7 @@ build_cite_args() {
         if [[ -n "$CSL" ]]; then
             if [[ ! -f "$CSL" ]]; then
                 echo "[driver] ERROR: citation style not found: $CSL" >&2
-                echo "[driver]        Check build.csl in paper.yml against engine/styles/." >&2
+                echo "[driver]        Check build.csl in paper.yml against the engine's styles/ directory." >&2
                 exit 3
             fi
             args+=(--csl "$CSL")

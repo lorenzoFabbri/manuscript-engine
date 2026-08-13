@@ -25,6 +25,6 @@ source_url: "https://www.sciencedirect.com/journal/european-journal-of-cancer/pu
 
 special_requirements: |
   Highlights are required: 3 to 5 bullet points, each at most 85 characters including spaces.
-  Raise reference_limit to 80 for a systematic review or meta-analysis.
+  Up to 80 references for a systematic review or meta-analysis, against 50 for an original article; set build.limits.references in the paper's paper.yml accordingly.
   REMARK is mandatory for papers reporting prognostic or predictive biomarkers; submissions that do not comply are rejected. CONSORT is encouraged for randomised trials.
   Keywords: 1 to 10.

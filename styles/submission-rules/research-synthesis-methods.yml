@@ -24,4 +24,4 @@ checked: "2026-08-12"
 source_url: "https://onlinelibrary.wiley.com/page/journal/17592887/homepage/forauthors.html"
 
 special_requirements: |
-  Unverified, and left empty rather than guessed. Wiley serves a challenge page to every automated request for this journal, so no limit here has been read from the publisher. Open the URL above in a browser and fill in word_limits, reference_limit and abstract_structure before submitting.
+  Unverified, and left empty rather than guessed. Wiley serves a challenge page to every automated request for this journal, so nothing here has been read from the publisher. Open the URL above in a browser, then record the word and reference limits in your own paper.yml under build.limits, and any filename or checklist requirement here.

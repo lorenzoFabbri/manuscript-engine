@@ -25,7 +25,7 @@ checked: "2026-08-12"
 source_url: "https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-iii"
 
 special_requirements: |
-  Cochrane reviews are authored in RevMan against the Cochrane Handbook, not submitted as a word-processor manuscript. This profile exists so the limits are recorded somewhere; the build here will not match Cochrane's submission route.
+  Cochrane reviews are authored in RevMan against the Cochrane Handbook, not submitted as a word-processor manuscript. This profile exists so what Cochrane requires is written down; the build here will not match Cochrane's submission route. The word limits below go in your paper.yml under build.limits, like any other journal's.
   Word limits are enforced from 1 July 2026: 12000 words for reviews and updates, 6000 for protocols, counted across abstract, plain language summary, background, objectives, methods, results, discussion and conclusions. The submission system rejects anything over. Aim 10 per cent below.
   The abstract must not exceed 1000 words and should aim for 700, counted inside the overall limit rather than on top of it.
   PRISMA 2020 applies, with PRISMA-P for protocols, the network meta-analysis extension where relevant, PRISMA-S for the search, and SWiM for synthesis without meta-analysis.

@@ -1,6 +1,6 @@
 # submission-rules/
 
-One file per journal, read by `rename_for_submission.py` when you run `make submit`. It checks the manuscript against the limits here, then renames the build artefacts to the filenames the journal asks for.
+One file per journal, read by `rename_for_submission.py` when a paper runs `make submit`. It says what the journal wants each file **called** and what it requires alongside the manuscript; the packager renames the build artefacts accordingly. Limits are not here — see below.
 
 Select a journal in `paper.yml`:
 
@@ -64,7 +64,9 @@ special_requirements: |
 
 ## Verification
 
-`verified` records whether the values were read from the publisher's own current instructions. Packaging against an unverified profile prints a warning naming the source URL.
+`verified` records whether the values were read from the publisher's own instructions rather than guessed. Packaging against an unverified profile prints a warning naming the source URL.
+
+Two profiles — `ajph` and `statistics-in-medicine` — were read from an archived copy of a page that refuses automated requests. They are `verified: true` because the text was the publisher's own, and each says so in `special_requirements`, because an archive can be behind the live page.
 
 Four profiles here are unverified: `cebp`, `nature-medicine`, `nejm-perspective` and `research-synthesis-methods`. In each case the publisher's page refuses automated requests. Open the `source_url` in a browser and fill in the values before submitting.
 
@@ -84,8 +86,11 @@ It remains an approximation of what an editorial office counts. Treat a result n
 2. Read the journal's current author instructions and fill in every field.
 3. Set `verified: true`, `checked` to today, and `source_url` to the page you read.
 4. Put its limits in your paper's `paper.yml`, under `build.limits`.
-5. Test before you rely on it:
+5. Test before you rely on it, against a test paper that has been built:
 
    ```sh
+   make -C ../.. check                 # builds tests/papers/*/build
    python3 ../../rename_for_submission.py --paper-root ../../tests/papers/causal-cohort --journal <key> --out /tmp/test.zip
    ```
+
+   The packager reads `build/main.docx`, so it exits 4 with "run `make docx` first" if nothing has been built — advice meant for a paper, where `make docx` exists.
