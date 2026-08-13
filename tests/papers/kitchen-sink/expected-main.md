@@ -5,7 +5,7 @@
 
 ^✉^ Correspondence: [Émilie du Châtelet \<emilie@example.org\>](mailto:emilie@example.org)
 
-ORCID: Émilie du Châtelet [0000-0002-1825-0097](https://orcid.org/0000-0002-1825-0097); Sofia Kovalevskaya [0000-0001-5109-3700](https://orcid.org/0000-0001-5109-3700); Ada Lovelace [0000-0003-1527-0030](https://orcid.org/0000-0003-1527-0030)
+ORCID: Émilie du Châtelet [0000-0002-1825-0097](https://orcid.org/0000-0002-1825-0097); Sofia Kovalevskaya [0000-0001-9999-000X](https://orcid.org/0000-0001-9999-000X); Ada Lovelace [0000-0003-9999-0000](https://orcid.org/0000-0003-9999-0000)
 
 Un résumé court, avec des caractères accentués --- é, à, ç, ü --- et un peu de 日本語 pour vérifier l'encodage.
 
