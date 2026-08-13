@@ -1,0 +1,71 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+# Ubuntu rather than macOS, because the divergences that reach a stranger are
+# the ones this machine cannot show: the wrong yq, an older git, GNU coreutils.
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Pinned to the pair recorded in tests/papers/TOOLING. pandoc and
+      # pandoc-crossref are compiled against each other, so they move together
+      # or the goldens diff for a reason that is not a regression.
+      - name: Install pandoc and pandoc-crossref
+        run: |
+          set -euo pipefail
+          curl -fsSL -o pandoc.deb \
+            https://github.com/jgm/pandoc/releases/download/3.10.1/pandoc-3.10.1-1-amd64.deb
+          sudo dpkg -i pandoc.deb
+          curl -fsSL -o crossref.tar.xz \
+            https://github.com/lierdakil/pandoc-crossref/releases/download/v0.3.25/pandoc-crossref-Linux.tar.xz
+          tar -xJf crossref.tar.xz pandoc-crossref
+          sudo install -m 0755 pandoc-crossref /usr/local/bin/pandoc-crossref
+
+      # Not `apt install yq`: that is kislyuk's jq wrapper, which the driver
+      # rejects by name. This is the one the engine is written against.
+      - name: Install mikefarah/yq
+        run: |
+          set -euo pipefail
+          sudo curl -fsSL -o /usr/local/bin/yq \
+            https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64
+          sudo chmod 0755 /usr/local/bin/yq
+
+      - name: Install typst
+        run: |
+          set -euo pipefail
+          curl -fsSL -o typst.tar.xz \
+            https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz
+          tar -xJf typst.tar.xz --strip-components=1 typst-x86_64-unknown-linux-musl/typst
+          sudo install -m 0755 typst /usr/local/bin/typst
+
+      - name: Install poppler-utils
+        run: sudo apt-get install -y --no-install-recommends poppler-utils
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Versions
+        run: |
+          pandoc --version | head -1
+          pandoc-crossref --version | head -1
+          yq --version
+          typst --version
+          pdftotext -v 2>&1 | head -1
+          python3 --version
+          git --version
+
+      # No pip install anywhere above: the packager uses the standard library
+      # and reads YAML through yq. A missing PyYAML must not be able to break a
+      # build, so nothing here may quietly supply one.
+      - name: Assert no third-party Python is needed
+        run: |
+          python3 -c 'import yaml' 2>/dev/null \
+            && { echo "PyYAML is present; this job no longer proves the engine works without it" >&2; exit 1; } \
+            || echo "python3 has no PyYAML, as intended"
+
+      - run: make lint
+      - run: make check

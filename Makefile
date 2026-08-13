@@ -34,5 +34,5 @@ lint:
 	@uvx --quiet ruff format --check "$(ENGINE)"
 	@uvx --quiet yamllint -c "$(ENGINE)/.yamllint" \
 		"$(ENGINE)/pipeline.yml" "$(ENGINE)/crossref.yml" \
-		"$(ENGINE)/styles/submission-rules/"
+		"$(ENGINE)/styles/submission-rules/" "$(ENGINE)/.github/workflows/"
 	@echo "[engine] lint clean"
