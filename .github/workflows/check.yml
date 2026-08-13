@@ -3,6 +3,7 @@ name: check
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 # Ubuntu rather than macOS, because the divergences that reach a stranger are
 # the ones this machine cannot show: the wrong yq, an older git, GNU coreutils.
