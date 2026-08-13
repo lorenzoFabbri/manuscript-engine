@@ -4,6 +4,13 @@ Changes to the engine. A paper carries this file at `engine/CHANGELOG.md`; it is
 
 Releases are tagged from 2.3.0 onwards. The entries below that predate the split, when this repository was the paper template rather than the engine, have no tag and nothing pins them.
 
+## 3.3.0
+
+A fifth test paper, and a golden that cannot be recorded from a broken build.
+
+- **`skeleton` is what a paper is the moment it is cloned**: headings, the supplement marker, an empty bibliography, no figures or tables. No fixture had zero citations or an empty `references.bib`, so the state every paper passes through on its first build was the one state never built here.
+- **`check-faithful.py` runs before the goldens, and gates them.** A rendering is recorded only if it was faithful to its source. The word floor added in 3.2.0 is gone: it could not tell a document whose body was lost from a paper that has just been started, and it refused the skeleton.
+
 ## 3.2.0
 
 Eleven defects from a bug audit, every one reproduced before it was fixed and after. Four changed what reaches a journal.
