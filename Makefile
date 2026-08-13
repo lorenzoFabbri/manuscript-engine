@@ -24,15 +24,23 @@ check:
 check-regenerate:
 	@"$(ENGINE)/tests/run-tests.sh" --regenerate
 
-# Named rather than globbed: the set of scripts is fixed, and a glob would
+# Scripts are named rather than globbed: the set is fixed, and a glob would
 # silently lint nothing if one were renamed.
+#
+# Every linter is pinned. Unpinned, `uvx ruff` resolves to whatever is newest,
+# so the same tree passes on one machine and fails on another as default rule
+# sets grow — the answer has to depend on the code alone.
+SHELLCHECK := shellcheck-py==0.11.0.1
+RUFF := ruff@0.16.2
+YAMLLINT := yamllint@1.38.0
+
 lint:
-	@uvx --quiet --from shellcheck-py shellcheck --shell=bash \
+	@uvx --quiet --from "$(SHELLCHECK)" shellcheck --shell=bash \
 		"$(ENGINE)/refresh-bib.sh" "$(ENGINE)/run-pipeline.sh" \
 		"$(ENGINE)/tests/run-tests.sh"
-	@uvx --quiet ruff check "$(ENGINE)"
-	@uvx --quiet ruff format --check "$(ENGINE)"
-	@uvx --quiet yamllint -c "$(ENGINE)/.yamllint" \
+	@uvx --quiet "$(RUFF)" check "$(ENGINE)"
+	@uvx --quiet "$(RUFF)" format --check "$(ENGINE)"
+	@uvx --quiet "$(YAMLLINT)" -c "$(ENGINE)/.yamllint" \
 		"$(ENGINE)/pipeline.yml" "$(ENGINE)/crossref.yml" \
 		"$(ENGINE)/styles/submission-rules/" "$(ENGINE)/.github/workflows/"
 	@echo "[engine] lint clean"

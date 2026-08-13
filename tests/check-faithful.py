@@ -57,6 +57,7 @@ def pandoc_text(path: Path, *extra: str) -> str:
         ["pandoc", str(path), "--to", "plain", "--wrap=none", *extra],
         capture_output=True,
         text=True,
+        check=False,
     )
     # Every check searches this text for a defect, so an unreadable document
     # has to stop the run: returning "" would report each check as passing.
@@ -76,6 +77,7 @@ def pdf_text(path: Path) -> str:
         ["pdftotext", "-layout", str(path), "-"],
         capture_output=True,
         text=True,
+        check=False,
     )
     if out.returncode != 0:
         sys.stderr.write(f"[faithful] could not read {path}: {out.stderr.strip()}\n")
@@ -100,7 +102,7 @@ def source_facts(paper: Path) -> dict:
     ]
     if (paper / "paper.yml").exists():
         cmd[2:2] = ["--metadata-file", str(paper / "paper.yml")]
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if result.returncode != 0 or not stats.exists():
         sys.stderr.write(f"[faithful] could not measure {paper}: {result.stderr}\n")
         sys.exit(2)
@@ -122,7 +124,7 @@ def content_words(text: str) -> list[str]:
 def split_source(paper: Path) -> tuple[str, str]:
     """The source as two halves, using the same boundary the filters use."""
     text = (paper / "main.md").read_text()
-    marker = re.search(r"^#+\s.*\{#sec:supp[^}]*\}\s*$", text, re.M)
+    marker = re.search(r"^#+\s.*\{#sec:supp[^}]*\}\s*$", text, re.MULTILINE)
     if not marker:
         return text, ""
     return text[: marker.start()], text[marker.start() :]
@@ -131,16 +133,18 @@ def split_source(paper: Path) -> tuple[str, str]:
 def strip_syntax(markdown: str) -> str:
     """Source text with the markup that legitimately disappears removed."""
     out = markdown
-    out = re.sub(r"^```.*?^```", " ", out, flags=re.S | re.M)  # code blocks
-    out = re.sub(r"^:::+.*$", " ", out, flags=re.M)  # div fences
+    out = re.sub(
+        r"^```.*?^```", " ", out, flags=re.DOTALL | re.MULTILINE
+    )  # code blocks
+    out = re.sub(r"^:::+.*$", " ", out, flags=re.MULTILINE)  # div fences
     # Footnote labels become numbers in the output; the note's prose does not,
     # and is still checked.
-    out = re.sub(r"^\[\^[^\]]+\]:", " ", out, flags=re.M)
+    out = re.sub(r"^\[\^[^\]]+\]:", " ", out, flags=re.MULTILINE)
     out = re.sub(r"\[\^[^\]]+\]", " ", out)
     out = re.sub(r"\[-?@[^\]]*\]", " ", out)  # bracketed citations
     out = re.sub(r"(?<![\w])@[\w:.#-]+", " ", out)  # in-text cites and refs
     out = re.sub(r"\{[^}]*\}", " ", out)  # attribute blocks
-    out = re.sub(r"\$\$.*?\$\$", " ", out, flags=re.S)  # display maths
+    out = re.sub(r"\$\$.*?\$\$", " ", out, flags=re.DOTALL)  # display maths
     out = re.sub(r"\$[^$]*\$", " ", out)  # inline maths
     out = re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", out)  # images
     out = re.sub(r"\]\([^)]*\)", "] ", out)  # link targets
@@ -190,7 +194,7 @@ def reference_section(text: str) -> str:
     share a surname with an author of a cited work — which is exactly how this
     check first passed while a citation was being deleted.
     """
-    match = re.search(r"^\s*References\s*$", text, flags=re.M)
+    match = re.search(r"^\s*References\s*$", text, flags=re.MULTILINE)
     return text[match.end() :] if match else text
 
 
@@ -204,7 +208,9 @@ def check_bibliography(report: Report, paper: Path, built: Path, facts: dict) ->
 
     missing = []
     for key in cited:
-        entry = re.search(r"@\w+\{" + re.escape(key) + r",(.*?)\n\}", bib, flags=re.S)
+        entry = re.search(
+            r"@\w+\{" + re.escape(key) + r",(.*?)\n\}", bib, flags=re.DOTALL
+        )
         if not entry:
             missing.append(f"{key} (not in references.bib)")
             continue
@@ -254,13 +260,16 @@ def check_caption_formatting(report: Report, paper: Path, built: Path) -> None:
     """A caption written with emphasis or maths still has it after the build."""
     doc = json.loads(
         subprocess.run(
-            ["pandoc", str(built), "--to", "json"], capture_output=True, text=True
+            ["pandoc", str(built), "--to", "json"],
+            capture_output=True,
+            text=True,
+            check=False,
         ).stdout
         or "{}"
     )
     source = (paper / "main.md").read_text()
     wants_emphasis = re.search(r"\{#(tbl|fig):[^}]*\}", source) and re.search(
-        r"^[^#\n]*\*[^*\n]+\*", source, flags=re.M
+        r"^[^#\n]*\*[^*\n]+\*", source, flags=re.MULTILINE
     )
     if not wants_emphasis:
         return
@@ -350,7 +359,7 @@ def check_bundle(report: Report, paper: Path, facts: dict) -> None:
     journal = ""
     if (paper / "paper.yml").exists():
         match = re.search(
-            r"^\s*journal:\s*(\S+)", (paper / "paper.yml").read_text(), re.M
+            r"^\s*journal:\s*(\S+)", (paper / "paper.yml").read_text(), re.MULTILINE
         )
         journal = match.group(1).strip("\"'") if match else ""
     numbered = [f for f in (facts.get("figures") or []) if f.get("labelled")]
@@ -371,6 +380,7 @@ def check_bundle(report: Report, paper: Path, facts: dict) -> None:
         ],
         capture_output=True,
         text=True,
+        check=False,
     )
     if result.returncode != 0 or not out.exists():
         report.check(False, "the submission bundle builds", result.stderr.strip())

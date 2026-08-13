@@ -47,7 +47,10 @@ def read_yaml(path: Path) -> dict:
     yq is already required by every build.
     """
     out = subprocess.run(
-        ["yq", "-o=json", ".", str(path)], capture_output=True, text=True
+        ["yq", "-o=json", ".", str(path)],
+        capture_output=True,
+        text=True,
+        check=False,
     )
     if out.returncode != 0:
         sys.stderr.write(
@@ -161,7 +164,7 @@ def measure(paper_root: Path) -> dict:
         ]
         if paper_yml.exists():
             cmd[2:2] = ["--metadata-file", str(paper_yml)]
-        result = subprocess.run(cmd, capture_output=True, text=True)
+        result = subprocess.run(cmd, capture_output=True, text=True, check=False)
         if result.returncode != 0 or not out.exists():
             sys.stderr.write(
                 f"[packager] ERROR: could not measure {main_md}.\n"
