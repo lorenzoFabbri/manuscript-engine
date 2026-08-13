@@ -4,6 +4,17 @@ Changes to the engine. A paper carries this file at `engine/CHANGELOG.md`; it is
 
 Releases are tagged from 2.3.0 onwards. The entries below that predate the split, when this repository was the paper template rather than the engine, have no tag and nothing pins them.
 
+## 3.2.0
+
+Eleven defects from a bug audit, every one reproduced before it was fixed and after. Four changed what reaches a journal.
+
+- **The bibliography moved to the end of the document.** `main-supplement-split` drops a div with no surviving children, and `::: {#refs}` is still empty when it runs because citeproc comes after it. A paper with acknowledgements or a data-availability section after its references got a `main.docx` with the whole reference list past them, while `make pdf` put it where the author did. The suite could not have caught it: all three test papers with `::: {#refs}` had it as the last block of its region, so the fallback and authored positions coincided. `causal-cohort` has end matter now.
+- **`make submit` refused manuscripts that were under the limit.** Pandoc's `Figure` carries its caption twice — as the `Caption` and as the `Image` alt text — and the word count walked both. 5.8% over on `causal-cohort`, and it scales with figure count.
+- **An empty `orcid` or `email` reached the submitted bundle** as `Correspondence: <>` and an ORCID line linking to `https://orcid.org/` with no iD. `email: ""` is empty Inlines, which is truthy.
+- **A note to a co-author containing a citation key killed `make pdf`.** `[is @key right?]{.coauthor-comment}` became a Typst reference to a label not in the document. The annotation is a string literal now; enumerating active characters cannot be got right.
+- **Three checks could not fail.** `check_bundle` asked the engine's own filter what figures the manuscript declares, and the packager numbers from the same filter — both sides were one answer, and a six-figure paper could package zero with the suite green. The caption check asked whether the document held any emphasis anywhere, which the filter's own `**Figure 1.**` label guarantees. `--regenerate` guarded with a byte test that a one-newline render passes. All three now fail on the defect they exist for, and `check-faithful.py` runs in regenerate mode, before a rendering becomes truth.
+- A `paper.yml` fenced with `---` is several YAML documents; `make submit` died with a raw traceback where every other path names the file and the problem.
+
 ## 3.1.0
 
 The packager needs nothing installed with pip, and three defects a stranger would meet before the author would.
