@@ -95,3 +95,7 @@ The limitations are equally clear. Modelled exposure carries measurement error t
 5\. Noether E. Invariante variationsprobleme. Nachr Ges Wiss Göttingen. 1918.
 
 6\. Curie M. Recherches sur les substances radioactives. Ann Chim Phys. 1903.
+
+# Acknowledgements
+
+We thank the participating practices. This section exists after the reference list, so that the split filter has to keep `::: {#refs}` where the manuscript puts it rather than letting the bibliography fall to the end of the document.

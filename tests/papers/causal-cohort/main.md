@@ -91,6 +91,10 @@ The limitations are equally clear. Modelled exposure carries measurement error t
 ::: {#refs}
 :::
 
+# Acknowledgements {.unnumbered}
+
+We thank the participating practices. This section exists after the reference list, so that the split filter has to keep `::: {#refs}` where the manuscript puts it rather than letting the bibliography fall to the end of the document.
+
 # Supplementary Material {#sec:supp}
 
 ## Supplementary methods

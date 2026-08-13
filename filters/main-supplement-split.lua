@@ -30,16 +30,27 @@ local function keep(blocks, state)
             state.in_supplement = true
         end
 
+        local wanted = state.in_supplement and include_supplement
+            or (not state.in_supplement and include_main)
+
         if block.t == "Div" then
+            local was_empty = #block.content == 0
             local inner = keep(block.content, state)
             if #inner > 0 then
                 block.content = inner
                 kept:insert(block)
+            elseif was_empty and block.identifier ~= "" and wanted then
+                -- A div emptied here belonged to the half being dropped. A div
+                -- the author wrote empty is a placeholder something else fills:
+                -- `::: {#refs}` is where citeproc puts the bibliography, and
+                -- citeproc runs after this filter, so it is still empty now.
+                -- Dropping it sends the reference list to the end of the
+                -- document. It belongs to whichever half it sits in, like any
+                -- other block.
+                kept:insert(block)
             end
-        else
-            local wanted = state.in_supplement and include_supplement
-                or (not state.in_supplement and include_main)
-            if wanted then kept:insert(block) end
+        elseif wanted then
+            kept:insert(block)
         end
     end
 
