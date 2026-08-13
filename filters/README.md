@@ -28,7 +28,11 @@ Two rules follow from that, and both have been broken here before. A filter neve
 | `zotero.lua` | [Better BibTeX](https://retorque.re/zotero-better-bibtex/exporting/pandoc/), revision `199d652`, Emiliano Heyns | MIT |
 | `zotero.lua`, lines 112-1847 | [lunajson](https://github.com/grafi-tt/lunajson), Shunsuke Shimizu (grafi), bundled into the filter by Better BibTeX upstream | MIT |
 
-The author filters are vendored rather than depended on because a Lua filter has no dependency mechanism: pandoc takes a path. `pandoc/lua-filters` is still maintained, so check it when refreshing; `pandoc-scholar`, which repackaged the same filters, says in its own README that it is not.
+A Lua filter has no dependency mechanism — pandoc takes a path — so third-party filters can only arrive by being copied in. That is the whole reason these are here rather than declared somewhere.
+
+`scholarly-metadata.lua` and `author-info-blocks.lua` last changed upstream in December 2021 and February 2021, and `pandoc/lua-filters` has cut no release since November 2021. Treat them as forks: the problem they solve — turning `author:` and `institute:` into a byline with affiliations, correspondence and ORCIDs — has not moved, and neither have they. Nothing upstream is worth watching for. `pandoc-scholar`, which repackaged the same filters, says in its own README that it is unmaintained.
+
+`zotero.lua` is the opposite: Better BibTeX ships releases monthly. The revision recorded above is still the one upstream carries, and the file's only change since is a `print(url)` debug line added in March 2026 — which is exactly the third item removed below. **Re-vendoring today would gain nothing and would reintroduce a line that prints your citekeys to stdout on every run.** Check again when Better BibTeX changes behaviour you need, not on a schedule.
 
 All three have been reformatted to the layout used here, so a refresh is a re-application rather than a diff. Two carry behavioural changes as well, listed below; `scholarly-metadata.lua` has none recorded.
 
@@ -42,6 +46,14 @@ All three have been reformatted to the layout used here, so a refresh is a re-ap
 - `author_in_text_name` is added and called in place of upstream's `itemData.custom.author`, which Better BibTeX returns empty. Without it an in-text `@key` is silently left as plain text instead of becoming a Zotero field.
 
 To refresh it, download the file from the Better BibTeX link above, re-apply all three changes, and update the revision recorded here and in the file's header. The added function is the one easiest to lose.
+
+## Why lunajson stays
+
+`zotero.lua` needs JSON: it asks Better BibTeX what a citekey is, over the local HTTP endpoint, and both the question and the answer are JSON. Lua has none built in, so Better BibTeX pasted lunajson inside their file and it came along with it. It is roughly 1,700 of the file's 2,500 lines, and its `sax` parser — a third of that — is never called.
+
+Pandoc supplies `pandoc.json`, so the bundle could in principle go. It does not, deliberately. The two implementations differ where it matters: `pandoc.json` decodes JSON `null` to a sentinel where lunajson drops the key, decodes every number as a float, and sorts keys on encode. Those values become the `ZOTERO_ITEM CSL_CITATION` field that Zotero's Word plugin parses and rewrites, so the swap needs a normalising shim and a round-trip test through Word.
+
+The cost is the reason, though. Removing it would turn every future Better BibTeX refresh into 1,700 lines of surgery plus that round-trip test, against an upstream that releases monthly — trading a licence notice already satisfied for permanent divergence. Leave it.
 
 ## Adding a filter
 
