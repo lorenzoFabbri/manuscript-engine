@@ -8,7 +8,7 @@ Usage:
     rename_for_submission.py --paper-root <dir> --journal <key> --out <path>
 
 Two sources, each holding what it is placed to know. The journal profile in
-engine/styles/submission-rules/<journal>.yml holds what the journal wants a
+styles/submission-rules/<journal>.yml holds what the journal wants a
 file to be called and what it requires alongside the manuscript. The limits
 live in the paper's own paper.yml under build.limits, because a word limit
 copied from a publisher's page goes stale and the author submitting the paper

@@ -72,7 +72,7 @@ Four profiles here are unverified: `cebp`, `nature-medicine`, `nejm-perspective`
 
 ## How the manuscript is measured
 
-`engine/filters/manuscript-stats.lua` measures the parsed document, not the Markdown source, so a cross-reference label can never be counted as a citation and figure order comes from the manuscript rather than from how filenames happen to sort.
+`filters/manuscript-stats.lua` measures the parsed document, not the Markdown source, so a cross-reference label can never be counted as a citation and figure order comes from the manuscript rather than from how filenames happen to sort.
 
 What a journal counts as the main text excludes the abstract, the reference list and the supplement, so those are excluded. The abstract is the `.style-abstract` div, or the `abstract` key if you set one.
 
@@ -87,5 +87,5 @@ It remains an approximation of what an editorial office counts. Treat a result n
 5. Test before you rely on it:
 
    ```sh
-   python3 ../../rename_for_submission.py --paper-root ../../.. --journal <key> --out /tmp/test.zip
+   python3 ../../rename_for_submission.py --paper-root ../../tests/papers/causal-cohort --journal <key> --out /tmp/test.zip
    ```

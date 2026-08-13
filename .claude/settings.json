@@ -16,9 +16,8 @@
       "Bash(git diff:*)",
       "Bash(git log:*)",
       "Bash(git show:*)",
-      "Bash(./engine/tests/run-tests.sh)",
-      "Bash(./engine/tests/docx-extractable.sh)",
-      "Bash(./engine/refresh-bib.sh:*)"
+      "Bash(./tests/run-tests.sh)",
+      "Bash(./refresh-bib.sh:*)"
     ]
   }
 }

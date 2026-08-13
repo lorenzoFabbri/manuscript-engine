@@ -1,6 +1,6 @@
 # filters/
 
-Each filter does one thing to the document tree. `pipeline.yml` declares the order they run in, and `tests/cases/` holds whole-manuscript golden tests that exercise all of them together.
+Each filter does one thing to the document tree. `pipeline.yml` declares the order they run in, and `tests/papers/` holds four complete papers that exercise all of them together.
 
 Filters transform the abstract syntax tree and nothing else. Cross-references are pandoc-crossref's job, citation rendering is citeproc's, and checking prose is not a build-time concern.
 
@@ -29,7 +29,7 @@ Two rules follow from that, and both have been broken here before. A filter neve
 
 The author filters are vendored rather than depended on because a Lua filter has no dependency mechanism: pandoc takes a path. `pandoc/lua-filters` is still maintained, so check it when refreshing; `pandoc-scholar`, which repackaged the same filters, says in its own README that it is not.
 
-All three carry local changes, and all three have been reformatted to the layout used here, so a refresh is a re-application rather than a diff.
+All three have been reformatted to the layout used here, so a refresh is a re-application rather than a diff. Two carry behavioural changes as well, listed below; `scholarly-metadata.lua` has none recorded.
 
 `author-info-blocks.lua`:
 - renders the `orcid` author key, which upstream ignores
@@ -46,7 +46,7 @@ To refresh it, download the file from the Better BibTeX link above, re-apply all
 
 1. Write it in this directory.
 2. Append an entry to `../pipeline.yml`, in the position it must run.
-3. Add or extend a case under `../tests/cases/`, then record the expectation and read the diff:
+3. Add to a paper under `../tests/papers/`, or add another paper, then record the expectation and read the diff:
 
    ```sh
    ../tests/run-tests.sh --regenerate

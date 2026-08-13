@@ -1,27 +1,27 @@
-# Working on this repository
+# Working on the engine
 
-This file is for developing the template. `make init` deletes it, so a paper cloned from here never carries it.
+This file is for developing the engine. A paper carries it, unread, at `engine/CLAUDE.md`, because a submodule arrives whole.
 
 ## What this is
 
-A paper template. The repository root is the paper — `main.md`, `paper.yml`, `references.bib`, `figures/`, `tables/` — and `engine/` holds the machinery that builds it. Someone clones this, runs `make init`, and writes.
+The build machinery for a paper, and nothing else. The paper itself — `main.md`, `paper.yml`, `references.bib`, `figures/`, `tables/` — lives in [paper-template](https://github.com/lorenzoFabbri/paper-template), which pins this repository as a submodule at `engine/`.
 
 Two properties are the point of the whole thing, and changes that weaken either are not worth making:
 
-**`paper.yml` is the only file a paper edits.** If a new setting appears, it goes in `paper.yml`, read by the Makefile with `yq` and handed to pandoc as `--metadata-file`. Do not add a Make variable, an environment variable or a second config file.
+**`paper.yml` is the only file a paper edits.** If a new setting appears, it goes in `paper.yml`, read by the paper's Makefile with `yq` and handed to pandoc as `--metadata-file`. Do not add a Make variable, an environment variable or a second config file, and do not add anything to this repository that a paper would have to edit — a paper cannot commit a change here.
 
-**A build touches nothing but the local machine.** No fetching styles, no checking for updates, no network. `make docx-live` and `make bib` talk to Zotero on `127.0.0.1:23119` and are the only exceptions; both fail with a clear message when it is not running.
+**A build touches nothing but the local machine.** No fetching styles, no checking for updates, no network. The live-citation lane and `refresh-bib.sh` talk to Zotero on `127.0.0.1:23119` and are the only exceptions; both fail with a clear message when it is not running. Moving a paper to a newer engine is `git submodule update --remote`, an act the author takes deliberately, never something a build does.
 
 ## Where things live
 
 | | |
 |---|---|
-| `engine/pipeline.yml` | filter order, as data. The driver reads it; adding a filter is an append. |
-| `engine/run-pipeline.sh` | invokes pandoc, once per output, twice for DOCX |
-| `engine/filters/` | one job each. `README.md` there explains each and how to add one. |
-| `engine/styles/` | CSL files, and `submission-rules/` per journal |
-| `engine/tests/` | four complete papers, a golden diff, and checks against the source |
-| `engine/templates/` | the Typst theme, and where a Word reference-doc goes if you add one |
+| `pipeline.yml` | filter order, as data. The driver reads it; adding a filter is an append. |
+| `run-pipeline.sh` | invokes pandoc, once per output, twice for DOCX |
+| `filters/` | one job each. `README.md` there explains each and how to add one. |
+| `styles/` | CSL files, and `submission-rules/` per journal |
+| `tests/` | four complete papers, a golden diff, and checks against the source |
+| `templates/` | the Typst theme, and where a Word reference-doc goes if you add one |
 
 ## Rules that are easy to break by accident
 
@@ -35,11 +35,11 @@ Two rules about filters that have been broken here before, both silently. A filt
 
 Changing a filter means regenerating the goldens in the same commit with `make check-regenerate`, then reading the diff. If you cannot explain a change, it is a regression.
 
-The tests build four complete papers **with the driver the Makefile uses**, so what is tested is what ships. An earlier harness assembled the filter list itself, ignored `target:`, and never ran citeproc or `strip-metadata.lua` — it attested to a combination no build performed, which is how checklist anchoring came to have no coverage while its golden recorded the un-anchored heading as correct.
+The tests build four complete papers **with the driver a real build uses**, so what is tested is what ships. An earlier harness assembled the filter list itself, ignored `target:`, and never ran citeproc or `strip-metadata.lua` — it attested to a combination no build performed, which is how checklist anchoring came to have no coverage while its golden recorded the un-anchored heading as correct.
 
-Alongside the goldens, `engine/tests/check-faithful.py` compares each built document against the manuscript it came from. Those checks take their expectations from the source, so regenerating a golden cannot make a bug into the expectation. Add a check the same way the existing ones were built: reintroduce the bug it is for, and confirm it fails.
+Alongside the goldens, `tests/check-faithful.py` compares each built document against the manuscript it came from. Those checks take their expectations from the source, so regenerating a golden cannot make a bug into the expectation. Add a check the same way the existing ones were built: reintroduce the bug it is for, and confirm it fails.
 
-Three filters are vendored from upstream projects and carry local modifications, all recorded in `engine/filters/README.md`. They have been reformatted to the layout used here, so refreshing one means re-applying its changes rather than taking a diff — and `zotero.lua`'s added `author_in_text_name` is the one that will be lost if you do not read that list first.
+Three filters are vendored from upstream projects and carry local modifications, all recorded in `filters/README.md`. They have been reformatted to the layout used here, so refreshing one means re-applying its changes rather than taking a diff — and `zotero.lua`'s added `author_in_text_name` is the one that will be lost if you do not read that list first.
 
 ## Before committing
 
@@ -56,13 +56,24 @@ A profile holds what the journal wants a file to be called and what it requires 
 
 Every profile carries `verified` and `source_url`, and a `checked` date once someone has read the publisher's page. Never write something you have not read on the publisher's own page. `verified: false` with empty values is correct and useful; a plausible guess is neither. Four profiles are currently unverified because the publishers block automated requests.
 
-## Testing a change to init
+## Cutting a release
 
-`make init` is destructive, removes itself, and can rewrite git history. Test it on a copy. Answers are read from stdin in the order prompted; the last one decides whether to replace the template's history, so `n` keeps it.
+Papers pin commits of this repository, so a release is a promise rather than a convenience.
 
 ```sh
-rm -rf /tmp/t && git clone -q . /tmp/t && cp engine/init-paper.sh /tmp/t/engine/
-cd /tmp/t && ./engine/init-paper.sh /tmp/t <<< $'Title\nShort\nName\nemail\norcid\nAffiliation\naje\nvancouver\ncollection\nn\n'
+make lint && make check
+# add the entry to CHANGELOG.md, commit
+git tag vX.Y.Z
+git branch -f release vX.Y.Z
+git push origin main release vX.Y.Z
 ```
 
-Clone rather than copy, or the git-history branch is never reached. Copy the working-tree `init-paper.sh` over the clone's, or you will be testing the committed version instead of your change. Answering `y` discards the clone's remote along with its history.
+Three invariants hold the submodule design up:
+
+**`release` only ever points at a tagged commit.** Papers follow it with `git submodule update --remote`, and a `release` that pointed at unreleased work would hand them a version nobody released.
+
+**A tag is never moved and never deleted.** A paper's gitlink must stay reachable from a ref this repository advertises, or `git clone --recurse-submodules` of that paper fails with "did not contain <sha>" and the paper is unbuildable for everyone except the machine that wrote it.
+
+**Never force-push `main`.** Same reason: a pin can name any commit on it.
+
+The version number is about what a paper would notice. A filter whose output changes is a minor bump at least, because the paper's built document changes with it.

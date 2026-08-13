@@ -1,6 +1,18 @@
 # Changelog
 
-Changes to the template. A paper cloned from it does not carry this file; `make init` removes it.
+Changes to the engine. A paper carries this file at `engine/CHANGELOG.md`; it is how you see what a `git submodule update --remote` moved you across.
+
+## 3.0.0
+
+The engine is its own repository. A paper pins it as a submodule rather than copying it, so a fix reaches papers already written.
+
+- **The paper moved out.** `main.md`, `paper.yml`, `references.bib`, `figures/`, `tables/`, `checklists/` and the paper's Makefile now live in [paper-template](https://github.com/lorenzoFabbri/paper-template), which carries this repository at `engine/`. Starting a paper is `git clone --recurse-submodules` of that repository; the GitHub template route is gone.
+- **A paper opts into a fix.** `git submodule update --remote engine` follows the `release` branch, which only ever points at a tagged release. A paper that never runs it stays reproducible at the commit its gitlink records. Nothing checks for updates and no build reaches the network.
+- **The engine has a Makefile.** `make check` and `make check-regenerate` run from inside this repository, so a filter change and its regenerated goldens land in one commit again — which stopped being expressible once the harness lived across a repository boundary. `make lint` names its shell scripts rather than globbing them.
+- **Its own `.gitignore`.** A superproject's ignore rules do not reach inside a submodule, so `__pycache__/` and `.ruff_cache/` — previously covered by the paper root's file — would have made the engine read as dirty in every paper.
+- `LICENSE`: the engine's own code is MIT. The vendored filters' ISC and MIT notices and the CSL styles' CC BY-SA stay in `filters/README.md` and `styles/README.md`, and the credits that used to sit in a README `make init` overwrote now ship with the engine, inside every paper.
+- Corrected the documentation that only made sense from the paper root: a packager example that reached out of the repository, paths written `engine/…` from inside `engine/`, a test directory renamed two versions ago, and a claim of local modifications to three vendored filters where two are listed.
+- `.claude/settings.json` no longer allows a script deleted in 2.3.0.
 
 ## 2.3.0
 
