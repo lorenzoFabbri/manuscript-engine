@@ -58,14 +58,25 @@ jobs:
           python3 --version
           git --version
 
-      # No pip install anywhere above: the packager uses the standard library
-      # and reads YAML through yq. A missing PyYAML must not be able to break a
-      # build, so nothing here may quietly supply one.
-      - name: Assert no third-party Python is needed
+      # The packager reads YAML through yq and imports only the standard
+      # library. Runners happen to ship PyYAML, which would let a reintroduced
+      # `import yaml` pass unnoticed, so the rest of the job runs against an
+      # interpreter that provably does not have it.
+      - name: Build against an interpreter with no third-party packages
         run: |
-          python3 -c 'import yaml' 2>/dev/null \
-            && { echo "PyYAML is present; this job no longer proves the engine works without it" >&2; exit 1; } \
-            || echo "python3 has no PyYAML, as intended"
+          set -euo pipefail
+          python3 -m venv /tmp/bare
+          if /tmp/bare/bin/python3 -c 'import yaml' 2>/dev/null; then
+            echo "the bare venv can see PyYAML; this job would not prove anything" >&2
+            exit 1
+          fi
+          echo "bare interpreter: $(/tmp/bare/bin/python3 --version), no PyYAML"
+          echo "/tmp/bare/bin" >> "$GITHUB_PATH"
+
+      - name: Confirm the interpreter the build will use
+        run: |
+          command -v python3
+          python3 -c 'import yaml' 2>/dev/null && exit 1 || echo "no PyYAML, as intended"
 
       - run: make lint
       - run: make check
