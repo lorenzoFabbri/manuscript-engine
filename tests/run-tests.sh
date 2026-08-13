@@ -26,7 +26,10 @@ CHECKER="$ENGINE_ROOT/tests/check-faithful.py"
 PIPELINE_YML="$ENGINE_ROOT/pipeline.yml"
 TOOLING="$PAPERS_DIR/TOOLING"
 
-for tool in pandoc pandoc-crossref yq python3; do
+# Every run builds a PDF and packages a bundle, so typst and pdftotext are as
+# required here as pandoc is. A tool missing from this list surfaces as several
+# failed builds rather than as one line naming what to install.
+for tool in pandoc pandoc-crossref yq typst pdftotext python3; do
     command -v "$tool" >/dev/null 2>&1 || { echo "[tests] ERROR: $tool not on PATH" >&2; exit 2; }
 done
 [[ -d "$PAPERS_DIR" ]] || { echo "[tests] ERROR: no papers at $PAPERS_DIR" >&2; exit 2; }

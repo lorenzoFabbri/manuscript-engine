@@ -41,7 +41,6 @@ Tags are never moved or deleted, because a paper's pin has to stay reachable fro
 | `refresh-bib.sh` | rebuilds `references.bib` from a Zotero collection |
 | `crossref.yml` | pandoc-crossref's caption settings, which it reads only from a metadata file |
 | `Makefile` | `check`, `check-regenerate` and `lint`, for working on the engine itself |
-| `pyproject.toml`, `uv.lock`, `.python-version` | the packager's one dependency, PyYAML, pinned for `uv` |
 
 Each directory documents itself: `filters/README.md`, `styles/README.md`, `styles/submission-rules/README.md`, `templates/README.md`, `tests/README.md`.
 
@@ -56,9 +55,9 @@ make lint     # shellcheck, ruff, yamllint
 
 ## Requirements
 
-`pandoc`, `pandoc-crossref`, `yq`, `typst` for the PDF, and `python3` with PyYAML for the packager. `make lint` uses `uvx`. The live-citation lane and `refresh-bib.sh` need Zotero with Better BibTeX.
+`pandoc`, `pandoc-crossref`, [`yq`](https://github.com/mikefarah/yq) (mikefarah's, v4 — Debian and Ubuntu ship a different tool under that name), `typst` for the PDF, `pdftotext` from poppler, `unzip`, `curl`, and `python3`. Nothing needs installing with pip: the packager uses the standard library and reads YAML through `yq`. `make lint` uses `uvx`, which fetches its linters from PyPI. The live-citation lane and `refresh-bib.sh` need Zotero with Better BibTeX.
 
-Tested against pandoc 3.10.1 with pandoc-crossref 0.3.25 and typst 0.15.1. The pair the goldens were recorded with is committed in `tests/papers/TOOLING`, and `make check` compares against it: those two are compiled against each other and upgrade together, so a version difference otherwise reads exactly like a regression.
+Tested against pandoc 3.10.1 with pandoc-crossref 0.3.25 and typst 0.15.1. `tests/papers/TOOLING` records the pandoc and pandoc-crossref pair the goldens were made with, and `make check` compares against it: those two are compiled against each other and upgrade together, so a version difference otherwise reads exactly like a regression.
 
 ## Credits
 

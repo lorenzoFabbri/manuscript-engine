@@ -58,6 +58,28 @@ def pandoc_text(path: Path, *extra: str) -> str:
         capture_output=True,
         text=True,
     )
+    # Every check searches this text for a defect, so an unreadable document
+    # has to stop the run: returning "" would report each check as passing.
+    if out.returncode != 0:
+        sys.stderr.write(f"[faithful] could not read {path}: {out.stderr.strip()}\n")
+        sys.exit(2)
+    return out.stdout
+
+
+def pdf_text(path: Path) -> str:
+    """Plain text of a built PDF, read with pdftotext.
+
+    Pandoc writes PDF and cannot read it, so the PDF is the one output whose
+    text does not come from pandoc_text.
+    """
+    out = subprocess.run(
+        ["pdftotext", "-layout", str(path), "-"],
+        capture_output=True,
+        text=True,
+    )
+    if out.returncode != 0:
+        sys.stderr.write(f"[faithful] could not read {path}: {out.stderr.strip()}\n")
+        sys.exit(2)
     return out.stdout
 
 
@@ -144,7 +166,7 @@ def check_prose_kept(report: Report, paper: Path, built: Path, side: str) -> Non
 
 
 def check_no_unresolved(report: Report, built: Path, label: str) -> None:
-    text = pandoc_text(built)
+    text = pdf_text(built) if built.suffix == ".pdf" else pandoc_text(built)
     found = re.findall(r"¿[^?]*\?", text)
     report.check(
         not found, f"{label} has no unresolved cross-reference", ", ".join(found[:5])

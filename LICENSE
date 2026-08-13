@@ -23,5 +23,7 @@ SOFTWARE.
 ---
 
 Third-party components retain their own licences, recorded where they live:
-filters/README.md for the three vendored Lua filters (ISC, ISC, MIT), and
-styles/README.md for the citation styles (CC BY-SA 3.0).
+filters/README.md for the three vendored Lua filters (ISC, ISC, MIT) and for
+the lunajson library that Better BibTeX bundles inside zotero.lua (MIT), and
+styles/README.md for the citation styles (CC BY-SA 3.0). Each of those files
+carries its upstream copyright notice in its own header.

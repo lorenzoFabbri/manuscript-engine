@@ -6,11 +6,13 @@ This file is for developing the engine. A paper carries it, unread, at `engine/C
 
 The build machinery for a paper, and nothing else. The paper itself — `main.md`, `paper.yml`, `references.bib`, `figures/`, `tables/` — lives in [paper-template](https://github.com/lorenzoFabbri/paper-template), which pins this repository as a submodule at `engine/`.
 
-Two properties are the point of the whole thing, and changes that weaken either are not worth making:
+Three properties are the point of the whole thing, and changes that weaken any of them are not worth making:
 
 **`paper.yml` is the only file a paper edits.** If a new setting appears, it goes in `paper.yml`, read by the paper's Makefile with `yq` and handed to pandoc as `--metadata-file`. Do not add a Make variable, an environment variable or a second config file, and do not add anything to this repository that a paper would have to edit — a paper cannot commit a change here.
 
 **A build touches nothing but the local machine.** No fetching styles, no checking for updates, no network. The live-citation lane and `refresh-bib.sh` talk to Zotero on `127.0.0.1:23119` and are the only exceptions; both fail with a clear message when it is not running. Moving a paper to a newer engine is `git submodule update --remote`, an act the author takes deliberately, never something a build does.
+
+**Every dependency is a binary on `PATH`, never a library inside an interpreter.** The Python here uses the standard library only and reads YAML through `yq`, which the build already requires. A paper runs `make submit` against whatever `python3` it finds, so an interpreter upgrade that empties site-packages must not be able to stop a finished paper from building. Do not add an `import` that pip would have to satisfy.
 
 ## Where things live
 
@@ -23,7 +25,6 @@ Two properties are the point of the whole thing, and changes that weaken either 
 | `tests/` | four complete papers, a golden diff, and checks against the source |
 | `templates/` | the Typst theme, and where a Word reference-doc goes if you add one |
 | `crossref.yml` | pandoc-crossref's caption settings; it reads them only from a metadata file |
-| `pyproject.toml`, `uv.lock` | PyYAML for the packager, pinned for `uv`. Nothing else is a dependency. |
 
 ## Rules that are easy to break by accident
 

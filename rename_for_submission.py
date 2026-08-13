@@ -33,18 +33,29 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote
 
-try:
-    import yaml
-except ImportError:
-    sys.stderr.write(
-        "[packager] ERROR: PyYAML required. Install via `pip install pyyaml`.\n"
-    )
-    sys.exit(2)
-
 ENGINE_ROOT = Path(__file__).resolve().parent
 STYLES_DIR = ENGINE_ROOT / "styles" / "submission-rules"
 
 ENGINE_ROOT_FILTER = ENGINE_ROOT / "filters" / "manuscript-stats.lua"
+
+
+def read_yaml(path: Path) -> dict:
+    """Parse a YAML file through yq.
+
+    The packager depends on nothing beyond the standard library, so a paper's
+    `make submit` survives an interpreter upgrade that empties site-packages.
+    yq is already required by every build.
+    """
+    out = subprocess.run(
+        ["yq", "-o=json", ".", str(path)], capture_output=True, text=True
+    )
+    if out.returncode != 0:
+        sys.stderr.write(
+            f"[packager] ERROR: cannot read {path}\n"
+            f"[packager]        {out.stderr.strip()}\n"
+        )
+        sys.exit(3)
+    return json.loads(out.stdout or "null") or {}
 
 
 # ---------- journal rules ----------
@@ -76,8 +87,7 @@ class JournalRules:
                 f"[packager]        Available: {', '.join(available)}\n"
             )
             sys.exit(3)
-        with path.open() as f:
-            data = yaml.safe_load(f)
+        data = read_yaml(path)
 
         unknown = set(data) - {
             "journal_key",
@@ -166,8 +176,7 @@ def read_limits(paper_root: Path) -> dict:
     paper_yml = paper_root / "paper.yml"
     if not paper_yml.exists():
         return {}
-    with paper_yml.open() as f:
-        data = yaml.safe_load(f) or {}
+    data = read_yaml(paper_yml)
     limits = (data.get("build") or {}).get("limits") or {}
     return {k: v for k, v in limits.items() if v}
 

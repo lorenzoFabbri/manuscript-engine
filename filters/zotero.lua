@@ -1,6 +1,15 @@
 -- Vendored from Better BibTeX at revision 199d652; see filters/README.md for
 -- the upstream source and how to refresh it. A build reaches only the local
 -- Zotero instance, so the manuscript can be built without internet access.
+--
+-- Better BibTeX bundles lunajson into this single file, so redistributing it
+-- redistributes lunajson too. Both are MIT; both notices are required to
+-- travel with the code, and the full texts are at the foot of this file.
+--
+--   this filter   Copyright (c) 2020 Emiliano Heyns
+--   lunajson      Copyright (c) 2015-2017 Shunsuke Shimizu (grafi)
+--                 https://github.com/grafi-tt/lunajson
+--                 package.preload["lunajson"] and its three submodules below
 
 do
     local _ENV = _ENV
@@ -2469,3 +2478,26 @@ return {
     {Doc = Doc}
 }
 
+
+--
+-- lunajson, bundled above as package.preload["lunajson"] and its submodules
+--
+-- Copyright (c) 2015-2017 Shunsuke Shimizu (grafi)
+--
+-- Permission is hereby granted, free of charge, to any person obtaining a copy
+-- of this software and associated documentation files (the "Software"), to deal
+-- in the Software without restriction, including without limitation the rights
+-- to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+-- copies of the Software, and to permit persons to whom the Software is
+-- furnished to do so, subject to the following conditions:
+--
+-- The above copyright notice and this permission notice shall be included in all
+-- copies or substantial portions of the Software.
+--
+-- THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+-- IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+-- FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+-- AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+-- LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+-- OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+-- SOFTWARE.

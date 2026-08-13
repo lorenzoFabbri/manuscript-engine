@@ -98,11 +98,22 @@ collect_filters() {
     local names=()
     local args=()
 
+    # Two unrelated programs are called yq. This wants mikefarah's Go one; the
+    # `yq` in Debian and Ubuntu is kislyuk's jq wrapper, which quotes scalars,
+    # so the select() below becomes a jq syntax error with no hint of the cause.
+    if ! yq --version 2>&1 | grep -q 'mikefarah'; then
+        echo "[driver] ERROR: this needs mikefarah/yq v4, and a different yq is on PATH:" >&2
+        echo "[driver]        $(yq --version 2>&1 | head -1)" >&2
+        echo "[driver]        Debian and Ubuntu ship kislyuk/yq under the same name." >&2
+        echo "[driver]        See https://github.com/mikefarah/yq" >&2
+        exit 3
+    fi
+
     # yq runs in a process substitution, where a non-zero exit is invisible to
     # the shell. Reading it into a variable first means a malformed pipeline.yml
     # stops the build instead of producing a document with no filters applied.
     local yq_out
-    if ! yq_out=$(yq '.filters[].name' "$PIPELINE_YML" 2>&1); then
+    if ! yq_out=$(yq -r '.filters[].name' "$PIPELINE_YML" 2>&1); then
         echo "[driver] ERROR: cannot read filters from $PIPELINE_YML" >&2
         echo "[driver]        $yq_out" >&2
         exit 3
@@ -283,8 +294,11 @@ verify_live_citations() {
         exit 6
     fi
 
+    # `|| true`, because grep exits 1 when it matches nothing and pipefail then
+    # kills the build with no message. A document with no citations at all is
+    # ordinary — the supplement of a paper that has none is built every time.
     local fields
-    fields=$(unzip -p "$out" word/document.xml 2>/dev/null | grep -o 'ADDIN ZOTERO_ITEM' | wc -l | tr -d ' ')
+    fields=$(unzip -p "$out" word/document.xml 2>/dev/null | grep -c 'ADDIN ZOTERO_ITEM' || true)
     echo "[driver] $fields Zotero fields in $(basename "$out")"
 }
 

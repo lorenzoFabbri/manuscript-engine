@@ -25,7 +25,8 @@ Two rules follow from that, and both have been broken here before. A filter neve
 |---|---|---|
 | `scholarly-metadata.lua` | [pandoc/lua-filters](https://github.com/pandoc/lua-filters/tree/master/scholarly-metadata), Albert Krewinkel and Robert Winkler | ISC |
 | `author-info-blocks.lua` | [pandoc/lua-filters](https://github.com/pandoc/lua-filters/tree/master/author-info-blocks), Albert Krewinkel | ISC |
-| `zotero.lua` | [Better BibTeX](https://retorque.re/zotero-better-bibtex/exporting/pandoc/), revision `199d652` | MIT |
+| `zotero.lua` | [Better BibTeX](https://retorque.re/zotero-better-bibtex/exporting/pandoc/), revision `199d652`, Emiliano Heyns | MIT |
+| `zotero.lua`, lines 112-1847 | [lunajson](https://github.com/grafi-tt/lunajson), Shunsuke Shimizu (grafi), bundled into the filter by Better BibTeX upstream | MIT |
 
 The author filters are vendored rather than depended on because a Lua filter has no dependency mechanism: pandoc takes a path. `pandoc/lua-filters` is still maintained, so check it when refreshing; `pandoc-scholar`, which repackaged the same filters, says in its own README that it is not.
 
