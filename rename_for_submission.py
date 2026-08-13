@@ -58,7 +58,19 @@ def read_yaml(path: Path) -> dict:
             f"[packager]        {out.stderr.strip()}\n"
         )
         sys.exit(3)
-    return json.loads(out.stdout or "null") or {}
+    try:
+        return json.loads(out.stdout or "null") or {}
+    except json.JSONDecodeError:
+        # A file fenced with `---`, as pandoc metadata blocks are, is several
+        # YAML documents: yq emits one JSON value per document and the stream
+        # no longer parses as one. Pandoc accepts such a file, so the build
+        # succeeds and only this fails — it has to say which file and why.
+        sys.stderr.write(
+            f"[packager] ERROR: {path} holds more than one YAML document.\n"
+            f"[packager]        Remove the leading '---' and trailing '---'; this\n"
+            f"[packager]        file is read directly, not as a metadata block.\n"
+        )
+        sys.exit(3)
 
 
 # ---------- journal rules ----------

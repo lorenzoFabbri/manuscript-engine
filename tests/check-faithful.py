@@ -20,6 +20,7 @@ import subprocess
 import sys
 import zipfile
 from pathlib import Path
+from urllib.parse import unquote
 
 ENGINE = Path(__file__).resolve().parent.parent
 STATS_FILTER = ENGINE / "filters" / "manuscript-stats.lua"
@@ -256,8 +257,39 @@ def check_numbering(report: Report, built: Path, facts: dict, side: str) -> None
         )
 
 
+def captions_from_source(paper: Path) -> list[str]:
+    """The caption text of every labelled figure and table, from the source."""
+    text = (paper / "main.md").read_text()
+    captions = [
+        m.group(1) for m in re.finditer(r"!\[([^\]]*)\]\([^)]*\)\{#(?:fig|tbl):", text)
+    ]
+    for m in re.finditer(
+        r"^::: \{#(?:fig|tbl):[^}]*\}\s*$(.*?)^:::\s*$",
+        text,
+        flags=re.MULTILINE | re.DOTALL,
+    ):
+        captions.append(m.group(1))
+    return captions
+
+
 def check_caption_formatting(report: Report, paper: Path, built: Path) -> None:
-    """A caption written with emphasis or maths still has it after the build."""
+    """A caption written with emphasis or maths still has it after the build.
+
+    Asserts the specific words the author emphasised, found inside an Emph,
+    Strong or Math node. Asking only whether the document contains any emphasis
+    anywhere cannot fail: crossref-preprocess prepends a Strong `Figure 1.` to
+    every caption, so the answer is yes even when every caption has been
+    flattened to plain text.
+    """
+    wanted: set[str] = set()
+    for caption in captions_from_source(paper):
+        for m in re.finditer(r"\*\*([^*\n]+)\*\*|\*([^*\n]+)\*", caption):
+            wanted.add((m.group(1) or m.group(2)).strip())
+        for m in re.finditer(r"\$([^$\n]+)\$", caption):
+            wanted.add(m.group(1).strip())
+    if not wanted:
+        return
+
     doc = json.loads(
         subprocess.run(
             ["pandoc", str(built), "--to", "json"],
@@ -267,30 +299,35 @@ def check_caption_formatting(report: Report, paper: Path, built: Path) -> None:
         ).stdout
         or "{}"
     )
-    source = (paper / "main.md").read_text()
-    wants_emphasis = re.search(r"\{#(tbl|fig):[^}]*\}", source) and re.search(
-        r"^[^#\n]*\*[^*\n]+\*", source, flags=re.MULTILINE
-    )
-    if not wants_emphasis:
-        return
 
-    kinds = set()
+    formatted: list[str] = []
 
-    def walk(node):
+    def collect(node) -> None:
         if isinstance(node, dict):
-            if "t" in node:
-                kinds.add(node["t"])
+            if node.get("t") in ("Emph", "Strong", "Math"):
+                formatted.append(json.dumps(node, ensure_ascii=False))
             for value in node.values():
-                walk(value)
+                collect(value)
         elif isinstance(node, list):
             for item in node:
-                walk(item)
+                collect(item)
 
-    walk(doc)
+    collect(doc)
+    blob = " ".join(formatted)
+
+    missing = []
+    for phrase in sorted(wanted):
+        # Maths reaches the DOCX as its rendered characters, so compare on the
+        # words rather than on the source spelling.
+        words = re.findall(r"[^\W\d_]{3,}", phrase, flags=re.UNICODE)
+        needle = words[0] if words else phrase
+        if needle not in blob:
+            missing.append(phrase)
+
     report.check(
-        "Emph" in kinds or "Strong" in kinds,
+        not missing,
         "captions keep their inline formatting",
-        "no Emph or Strong survived anywhere in the document",
+        f"flattened: {missing[:4]}",
     )
 
 
@@ -349,6 +386,27 @@ def check_no_leakage(report: Report, built: Path) -> None:
     report.check(not paths, "no local filesystem path leaks", str(paths[:3]))
 
 
+# `![caption](path){#fig:label}` — the syntax the manuscript uses to declare a
+# numbered figure.
+LABELLED_FIGURE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)\{#(fig:[^}\s]+)[^}]*\}")
+
+
+def figures_from_source(paper: Path) -> tuple[list[str], list[str]]:
+    """Labelled figure paths in document order: main text, then supplement.
+
+    Read from main.md, not from the engine's measurement filter. The packager
+    numbers figures from that filter, so a check that also asked the filter
+    would be comparing the packager against its own input and would agree with
+    it however wrong both were.
+    """
+    main_src, supp_src = split_source(paper)
+
+    def scan(text: str) -> list[str]:
+        return [unquote(m.group(1)) for m in LABELLED_FIGURE.finditer(text)]
+
+    return scan(main_src), scan(supp_src)
+
+
 def check_bundle(report: Report, paper: Path, facts: dict) -> None:
     """The submission bundle carries the manuscript's own numbering.
 
@@ -362,8 +420,8 @@ def check_bundle(report: Report, paper: Path, facts: dict) -> None:
             r"^\s*journal:\s*(\S+)", (paper / "paper.yml").read_text(), re.MULTILINE
         )
         journal = match.group(1).strip("\"'") if match else ""
-    numbered = [f for f in (facts.get("figures") or []) if f.get("labelled")]
-    if not journal or not numbered:
+    main_figures, supp_figures = figures_from_source(paper)
+    if not journal or not (main_figures or supp_figures):
         return
 
     out = paper / "build" / f"submission-{journal}.zip"
@@ -389,16 +447,21 @@ def check_bundle(report: Report, paper: Path, facts: dict) -> None:
     with zipfile.ZipFile(out) as bundle:
         names = set(bundle.namelist())
         problems = []
-        for index, figure in enumerate(
-            [f for f in numbered if not f["supplement"]], start=1
-        ):
-            packaged = [n for n in names if n.startswith(f"Figure{index}.")]
-            if not packaged:
-                problems.append(f"Figure{index} missing")
-                continue
-            source = (paper / figure["src"]).read_bytes()
-            if bundle.read(packaged[0]) != source:
-                problems.append(f"Figure{index} is not {figure['src']}")
+        for prefix, sources in (("Figure", main_figures), ("FigureS", supp_figures)):
+            for index, src in enumerate(sources, start=1):
+                packaged = [n for n in names if n.startswith(f"{prefix}{index}.")]
+                if not packaged:
+                    problems.append(f"{prefix}{index} missing")
+                    continue
+                if bundle.read(packaged[0]) != (paper / src).read_bytes():
+                    problems.append(f"{prefix}{index} is not {src}")
+        extra = len([n for n in names if re.match(r"Figure S?\d+\.", n)]) - (
+            len(main_figures) + len(supp_figures)
+        )
+        if extra > 0:
+            problems.append(
+                f"{extra} figure(s) packaged that the manuscript does not declare"
+            )
     report.check(
         not problems,
         "the bundle numbers figures as the manuscript does",

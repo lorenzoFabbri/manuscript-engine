@@ -112,11 +112,16 @@ run_paper() {
         pandoc "$built" --to markdown --wrap=none --output "$actual" 2>/dev/null
 
         if [[ $REGENERATE -eq 1 ]]; then
-            if [[ -s "$actual" ]]; then
+            # Words, not bytes: pandoc renders a document with no body as a
+            # single newline, so a byte test passes for exactly the document
+            # this refuses to record.
+            local rendered_words
+            rendered_words=$(tr -cs '[:alnum:]' '\n' < "$actual" | grep -c . || true)
+            if [[ "$rendered_words" -ge 20 ]]; then
                 cp "$actual" "$expected"
                 echo "[tests] wrote $name/expected-$side.md"
             else
-                echo "[tests] ERROR $name/$side rendered nothing; refusing to record it"
+                echo "[tests] ERROR $name/$side rendered $rendered_words words; refusing to record it"
                 ok=0
             fi
             rm -f "$actual"
@@ -135,10 +140,11 @@ run_paper() {
         rm -f "$actual" "$actual.diff"
     done
 
-    if [[ $REGENERATE -eq 0 ]]; then
-        if ! python3 "$CHECKER" "$paper"; then
-            ok=0
-        fi
+    # Run in both modes. The checker needs no recorded expectation — it reads
+    # the manuscript — so it is the one thing that can say a rendering is wrong
+    # before it is written down as correct.
+    if ! python3 "$CHECKER" "$paper"; then
+        ok=0
     fi
 
     if [[ $ok -eq 1 ]]; then
