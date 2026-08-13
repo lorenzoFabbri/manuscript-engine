@@ -37,11 +37,12 @@ done
 REGENERATE=0
 [[ "${1:-}" == "--regenerate" ]] && REGENERATE=1
 
-# Expected output is a function of the pandoc and pandoc-crossref that produced
-# it, and those two are compiled against each other. Recorded and compared, not
-# merely printed, because a version mismatch otherwise produces a diff that
-# reads exactly like a regression.
-versions="$(pandoc --version | head -1) / $(pandoc-crossref --version 2>/dev/null | head -1 | cut -d' ' -f1-2)"
+# Expected output is a function of the toolchain that produced it: pandoc and
+# pandoc-crossref are compiled against each other, and typst renders the PDF the
+# cross-reference check reads. Recorded and compared, not merely printed,
+# because a version mismatch otherwise produces a diff that reads exactly like a
+# regression.
+versions="$(pandoc --version | head -1) / $(pandoc-crossref --version 2>/dev/null | head -1 | cut -d' ' -f1-2) / $(typst --version 2>/dev/null | cut -d' ' -f1-2)"
 echo "[tests] $versions"
 if [[ $REGENERATE -eq 1 ]]; then
     echo "$versions" > "$TOOLING"

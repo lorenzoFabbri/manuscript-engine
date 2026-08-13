@@ -2,12 +2,25 @@
 
 Changes to the engine. A paper carries this file at `engine/CHANGELOG.md`; it is how you see what a `git submodule update --remote` moved you across.
 
+Releases are tagged from 2.3.0 onwards. The entries below that predate the split, when this repository was the paper template rather than the engine, have no tag and nothing pins them.
+
+## 3.1.0
+
+The packager needs nothing installed with pip, and three defects a stranger would meet before the author would.
+
+- **PyYAML is no longer a dependency.** `make submit` runs whatever `python3` is on `PATH`, so an interpreter upgrade that empties site-packages used to stop a finished paper from building. The packager reads YAML through `yq`, which every build already requires, and imports only the standard library. `pyproject.toml`, `uv.lock` and `.python-version` are gone with it; nothing invoked them.
+- **The driver assumed mikefarah's `yq`.** Debian and Ubuntu ship kislyuk's jq wrapper under the same name, which quotes scalars, so the filter list resolved to a raw `jq` parse error with nothing to say which `yq` was wrong. It now names the problem.
+- **`make docx-live` failed silently on any document with no Zotero fields** — every paper without a supplement — because `grep` exits non-zero when it matches nothing and `pipefail` treated that as fatal.
+- **The PDF cross-reference check could not fail.** It read the PDF through pandoc, which writes PDF and cannot read it, so the check searched an empty string and passed on everything. It reads the PDF with `pdftotext`, and an unreadable document now stops the run rather than reporting success.
+- `tests/papers/TOOLING` records the typst version alongside pandoc and pandoc-crossref, since typst renders the PDF that check reads. The harness preflight covers `typst` and `pdftotext`.
+- Documentation: absolutes that the code does not keep, build targets that belong to the paper rather than to this repository, and the Typst font warning that every build prints and no file explained.
+
 ## 3.0.1
 
 Documentation corrections found by auditing both repositories before making them public. No build behaves differently.
 
 - **Four journal profiles and `submission-rules/README.md` still described limits as living in the profile.** They moved to the paper's `paper.yml` in 2.1.0, and the packager now rejects a `limits` key outright — so `research-synthesis-methods` was telling a reader to add three keys that would make the build exit 3, and `ejc` named a fourth.
-- **Two example ORCID iDs resolved to living people.** `0000-0001-5109-3700` and `0000-0003-1527-0030` are the iDs in ORCID's own API documentation, and the test papers asserted them against Charles Babbage and Grace Hopper. They are replaced with iDs that fail ORCID's checksum and so can never be issued. `0000-0002-1825-0097` stays: that is Josiah Carberry, ORCID's fictional persona.
+- **Two example ORCID iDs resolved to living people.** They are the iDs used throughout ORCID's own API documentation, which is how they reached the test papers, where they were attributed to Charles Babbage and Grace Hopper. Both are replaced with iDs that fail ORCID's MOD 11-2 checksum and so can never be issued to anyone. The one that stays is Josiah Carberry's, ORCID's own fictional persona, which exists to be used this way.
 - `CLAUDE.md` said three vendored filters carry local modifications, which `filters/README.md` had already been corrected to deny — three are reformatted, two carry behavioural changes.
 - `tests/README.md` said every test paper has `figures/`, `tables/` and `checklists/`, three lines above the row explaining that `editorial` exists because it has none; and it explained the one-pixel-PNG trick without mentioning that the table fixtures are eleven-byte files reading `placeholder`.
 - `crossref.yml`, the `Makefile` and the `uv` files were tracked and named in no listing. The packager example in `submission-rules/README.md` could not run as written. The driver's citation-style error named a path that is right for a paper and wrong for the engine's own harness. The example Zotero collection named an institution.

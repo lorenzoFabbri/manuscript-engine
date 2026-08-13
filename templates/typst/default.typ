@@ -22,6 +22,12 @@ $if(short-title)$
 $endif$
 )
 
+// Three families because no one of them is on every platform: Times New Roman
+// on macOS and Windows, Liberation Serif on Linux (metrically identical to it),
+// and New Computer Modern, which ships with Typst, as the floor. Typst warns
+// about whichever of the three the current machine lacks, so one warning per
+// build is expected; shortening the list to silence it would drop the correct
+// font on some other platform.
 #set text(
   font: ("Times New Roman", "Liberation Serif", "New Computer Modern"),
   size: 12pt,

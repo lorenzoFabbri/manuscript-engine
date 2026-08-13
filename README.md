@@ -4,9 +4,11 @@ The machinery that turns a Markdown manuscript into a submission-ready DOCX, a T
 
 To write a paper, clone [paper-template](https://github.com/lorenzoFabbri/paper-template) instead. It carries this repository as a submodule at `engine/`, and everything below describes what it finds there.
 
+Cloning this repository on its own gives you the machinery and no manuscript to run it against. That is the right thing to clone to work *on* the engine — `make check` builds four complete papers out of `tests/papers/` — and the wrong thing to clone to write a paper.
+
 ## How a paper consumes it
 
-A paper records the engine as a git submodule pinned to one commit, so the paper builds the same way in five years as it does today:
+A paper records the engine as a git submodule pinned to one commit, so the same source and the same pin produce the same document whenever it is rebuilt:
 
 ```
 [submodule "engine"]
@@ -23,7 +25,9 @@ git -C engine describe --tags        # what you moved to
 git add engine && git commit -m "Engine $(git -C engine describe --tags)"
 ```
 
-A paper that never runs that stays on the commit its gitlink records. Nothing here checks for updates, and no build reaches the network.
+A paper that never runs that stays on the commit its gitlink records. Nothing here checks for updates, and no build reaches the network except the two that say so: the live-citation lane and `refresh-bib.sh`, both of which talk to Zotero on `127.0.0.1` and nowhere else.
+
+What a rebuild cannot promise is that a *different* pandoc gives the same bytes. The pin fixes the engine, not the toolchain around it; `tests/papers/TOOLING` records which pandoc the expected output was made with, and `make check` says so when yours differs.
 
 Tags are never moved or deleted, because a paper's pin has to stay reachable from a ref this repository advertises. A pinned commit that stops being reachable is a paper nobody can clone.
 
@@ -31,14 +35,14 @@ Tags are never moved or deleted, because a paper's pin has to stay reachable fro
 
 | | |
 |---|---|
-| `pipeline.yml` | the filter order, as data. The driver reads it; adding a filter is an append. |
+| `pipeline.yml` | the filter order, as data. The driver reads it; a filter is added by inserting it at the position it must run, which is the end for most and never after `main-supplement-split`. |
 | `run-pipeline.sh` | invokes pandoc, once per output, twice for DOCX |
 | `filters/` | one job each. `filters/README.md` explains each, and how to add one. |
 | `styles/` | CSL files, and `submission-rules/` — one profile per journal |
 | `templates/` | the Typst theme, and where a Word reference-doc goes if you add one |
 | `tests/` | four complete papers, a golden diff, and checks against the source |
-| `rename_for_submission.py` | packages the journal bundle for `make submit` |
-| `refresh-bib.sh` | rebuilds `references.bib` from a Zotero collection |
+| `rename_for_submission.py` | packages the journal bundle behind a paper's `make submit` |
+| `refresh-bib.sh` | rebuilds `references.bib` from a Zotero collection, behind a paper's `make bib` |
 | `crossref.yml` | pandoc-crossref's caption settings, which it reads only from a metadata file |
 | `Makefile` | `check`, `check-regenerate` and `lint`, for working on the engine itself |
 
