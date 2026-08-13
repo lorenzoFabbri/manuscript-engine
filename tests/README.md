@@ -10,13 +10,14 @@ So the goldens are joined by `check-faithful.py`, which compares the built docum
 
 ## The papers
 
-Each of `papers/<name>/` is a complete paper: `paper.yml` and `main.md` always, then `references.bib`, `figures/`, `tables/` and `checklists/` as that paper needs them — `editorial` has none of the last four, which is the point of it. They are built into `papers/<name>/build/`, which is not tracked.
+Each of `papers/<name>/` is a paper: `paper.yml` and `main.md` always, then `references.bib`, `figures/`, `tables/` and `checklists/` as that paper needs them — `editorial` has none of the last four, which is the point of it. They are built into `papers/<name>/build/`, which is not tracked.
 
 | Paper | Holds against |
 |---|---|
 | `causal-cohort` | the ordinary case at realistic scale: five main figures, four main tables, a supplement with its own, cross-references between the two, checklist anchors on headings and divs, and a bibliography long enough for an off-by-one to show |
 | `systematic-review` | nested and ordered lists, block quotes, an inline table alongside placeholder divs, `@sec:` references, a required PRISMA checklist |
 | `editorial` | the short path: one author, no supplement, no figures, no tables, absent directories |
+| `skeleton` | what a paper is the moment it is cloned: headings, the supplement marker, no citations, an empty bibliography, no figures or tables. The state every paper passes through, and the one a fixture is least likely to have. |
 | `kitchen-sink` | everything hostile at once — maths inline and display, footnotes, links, code, accented and non-Latin text, a citation with a locator, a mixed cross-reference and citation group, an unlabelled figure, an image with no caption, a div spanning the supplement boundary, co-author comments with and without attributes, a two-word style name, three authors with ORCIDs in both accepted forms |
 
 Figures are small generated PNGs, each with different bytes, so a check can ask whether `Figure1` is the figure the manuscript calls Figure 1 rather than merely whether a file of that name exists.

@@ -97,6 +97,15 @@ run_paper() {
     fi
     rm -f "$log"
 
+    # Before the goldens, always. It reads the manuscript rather than a recorded
+    # rendering, so it is the one thing that can say a build is wrong before
+    # that build is written down as correct.
+    local faithful=1
+    if ! python3 "$CHECKER" "$paper"; then
+        faithful=0
+        ok=0
+    fi
+
     for side in main supplement; do
         local built="$paper/build/$side.docx"
         local expected="$paper/expected-$side.md"
@@ -112,16 +121,15 @@ run_paper() {
         pandoc "$built" --to markdown --wrap=none --output "$actual" 2>/dev/null
 
         if [[ $REGENERATE -eq 1 ]]; then
-            # Words, not bytes: pandoc renders a document with no body as a
-            # single newline, so a byte test passes for exactly the document
-            # this refuses to record.
-            local rendered_words
-            rendered_words=$(tr -cs '[:alnum:]' '\n' < "$actual" | grep -c . || true)
-            if [[ "$rendered_words" -ge 20 ]]; then
+            # Recorded only if the checker below passed, so a rendering that
+            # lost the manuscript never becomes the expectation. A fixed word
+            # floor cannot decide this: a paper that has just been started
+            # renders almost nothing and is correct.
+            if [[ $faithful -eq 1 ]]; then
                 cp "$actual" "$expected"
                 echo "[tests] wrote $name/expected-$side.md"
             else
-                echo "[tests] ERROR $name/$side rendered $rendered_words words; refusing to record it"
+                echo "[tests] ERROR $name/$side is not faithful to its source; refusing to record it"
                 ok=0
             fi
             rm -f "$actual"
@@ -139,13 +147,6 @@ run_paper() {
         fi
         rm -f "$actual" "$actual.diff"
     done
-
-    # Run in both modes. The checker needs no recorded expectation — it reads
-    # the manuscript — so it is the one thing that can say a rendering is wrong
-    # before it is written down as correct.
-    if ! python3 "$CHECKER" "$paper"; then
-        ok=0
-    fi
 
     if [[ $ok -eq 1 ]]; then
         [[ $REGENERATE -eq 0 ]] && echo "[tests] PASS $name"
