@@ -2,6 +2,17 @@
 
 Changes to the engine. A paper carries this file at `engine/CHANGELOG.md`; it is how you see what a `git submodule update --remote` moved you across.
 
+## 3.0.1
+
+Documentation corrections found by auditing both repositories before making them public. No build behaves differently.
+
+- **Four journal profiles and `submission-rules/README.md` still described limits as living in the profile.** They moved to the paper's `paper.yml` in 2.1.0, and the packager now rejects a `limits` key outright — so `research-synthesis-methods` was telling a reader to add three keys that would make the build exit 3, and `ejc` named a fourth.
+- **Two example ORCID iDs resolved to living people.** `0000-0001-5109-3700` and `0000-0003-1527-0030` are the iDs in ORCID's own API documentation, and the test papers asserted them against Charles Babbage and Grace Hopper. They are replaced with iDs that fail ORCID's checksum and so can never be issued. `0000-0002-1825-0097` stays: that is Josiah Carberry, ORCID's fictional persona.
+- `CLAUDE.md` said three vendored filters carry local modifications, which `filters/README.md` had already been corrected to deny — three are reformatted, two carry behavioural changes.
+- `tests/README.md` said every test paper has `figures/`, `tables/` and `checklists/`, three lines above the row explaining that `editorial` exists because it has none; and it explained the one-pixel-PNG trick without mentioning that the table fixtures are eleven-byte files reading `placeholder`.
+- `crossref.yml`, the `Makefile` and the `uv` files were tracked and named in no listing. The packager example in `submission-rules/README.md` could not run as written. The driver's citation-style error named a path that is right for a paper and wrong for the engine's own harness. The example Zotero collection named an institution.
+- `.claude/settings.local.json` is ignored by this repository rather than by one machine's global file.
+
 ## 3.0.0
 
 The engine is its own repository. A paper pins it as a submodule rather than copying it, so a fix reaches papers already written.
