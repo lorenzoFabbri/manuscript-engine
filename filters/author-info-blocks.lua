@@ -36,9 +36,18 @@ local function intercalate(lists, elem)
     return result
 end
 
+--- Whether a value from paper.yml carries anything.
+--
+-- An absent key is nil, but a key written `email: ""` arrives as empty Inlines,
+-- which is truthy. Unguarded, that renders `Correspondence: <>` and an ORCID
+-- line linking to https://orcid.org/ with no iD, into the submitted manuscript.
+local function present(value)
+    return value ~= nil and pandoc.utils.stringify(value) ~= ''
+end
+
 --- Check whether the given author is a corresponding author
 local function is_corresponding_author(author)
-    return author.correspondence and author.email
+    return author.correspondence and present(author.email)
 end
 
 --- Create inlines for a single author (includes all author notes)
@@ -131,7 +140,7 @@ end
 local function create_orcid_blocks(authors)
     local entries = List:new{}
     for _, author in ipairs(authors) do
-        if author.orcid then
+        if present(author.orcid) then
             local id, url = orcid_parts(author.orcid)
             local entry = List.clone(author.name)
             entry:extend(List:new{

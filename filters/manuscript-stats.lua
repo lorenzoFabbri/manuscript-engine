@@ -40,7 +40,19 @@ end
 -- which shapes hold inlines and which hold blocks.
 local function measure_block(block, ctx)
     local words = 0
-    pandoc.Blocks({ block }):walk({
+    -- Pandoc's Figure holds its caption twice: once as the Caption, once as the
+    -- alt text of the Image inside it. Counting the walk as it stands charges a
+    -- manuscript for every caption twice, and a paper under the journal's limit
+    -- is refused. The alt text is blanked in a pass of its own, because inline
+    -- traversal is bottom-up: an Image handler in the counting walk runs after
+    -- the Str handler has already seen its words.
+    local counted = pandoc.Blocks({ block }):walk({
+        Image = function(img)
+            img.caption = {}
+            return img
+        end,
+    })
+    counted:walk({
         Str = function(s)
             -- Punctuation on its own is not a word.
             if s.text:match("%w") then words = words + 1 end

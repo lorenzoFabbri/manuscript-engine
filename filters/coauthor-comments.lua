@@ -37,8 +37,14 @@ function Span(el)
   end
 
   if FORMAT:match("typst") then
+    -- A string literal rather than markup, so nothing in the note is read as
+    -- Typst syntax. Enumerating active characters cannot be got right: `@key`
+    -- becomes a reference to a label that is not in the document and fails the
+    -- build outright, and a note containing both `*` and `_` fails as an
+    -- unclosed delimiter. Only the quote and the backslash need escaping here.
     return pandoc.RawInline("typst",
-      '#highlight(fill: yellow)[' .. annotation:gsub("([%[%]#$\\])", "\\%1") .. ']'
+      '#highlight(fill: yellow)[#text("' ..
+        annotation:gsub('([\\"])', '\\%1') .. '")]'
     )
   end
 
