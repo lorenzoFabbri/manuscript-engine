@@ -70,7 +70,7 @@ The cost is the reason, though. Removing it would turn every future Better BibTe
 3. Add to a paper under `../tests/papers/`, or add another paper, then record the expectation and read the diff:
 
    ```sh
-   ../tests/run-tests.sh --regenerate
+   make -C .. check-regenerate
    ```
 
 4. Run `make -C .. check`.
