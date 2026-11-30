@@ -9,12 +9,12 @@
 #
 # This assembles such a repository in a temporary directory, from the
 # documents under tests/study/ and a copy of this engine, and builds every
-# document through every target that needs no Zotero. While one document
-# builds, the rest of the repository is locked: the other documents and the
-# files at the root cannot be read, the root can be passed through but not
-# listed or written, and the engine cannot be written. A build that reads or
-# writes outside its own folder, other than reading the engine, therefore
-# fails. A snapshot of everything outside the folder, compared after the
+# document through docx and pdf, and through submit when its paper.yml names a
+# journal. While one document builds, the rest of the repository is locked:
+# the other documents and the files at the root cannot be read, the root can be
+# passed through but not listed or written, and the engine cannot be written.
+# A build that reads or writes outside its own folder, other than reading the
+# engine, therefore fails. A snapshot of everything outside the folder, compared after the
 # build, catches a write the permissions did not stop.
 #
 # Usage: check-study.sh
@@ -42,8 +42,8 @@ failures=()
 fail() { failures+=("$1"); }
 
 # The engine is copied rather than linked, so it sits at engine/ exactly as a
-# submodule does. Its tests stay behind: a study's engine never runs them from
-# inside a document build, and they are most of its size.
+# submodule does. Its tests stay behind, because a study's engine never runs
+# them from inside a document build.
 mkdir -p "$STUDY/engine"
 for entry in "$ENGINE_ROOT"/* "$ENGINE_ROOT/.yamllint"; do
     case "$(basename "$entry")" in tests | __pycache__) continue ;; esac
@@ -201,8 +201,8 @@ for doc in "${documents[@]}"; do
 done
 rm -f "$root_log"
 
-# A Makefile may add its own lines to `help` after the include, as a template
-# adds the target that initialises it, and keeps the engine's.
+# A Makefile may add its own lines to `help` after the include, as
+# study-template's root Makefile does, and keeps the engine's.
 for where in "$STUDY/${documents[0]}" "$STUDY"; do
     printf 'help::\n\t@echo "make own-target  added after the include"\n' >> "$where/Makefile"
     help=$(make --no-print-directory -C "$where" help 2>&1)
