@@ -214,8 +214,9 @@ fi
 
 # A number that cannot be traced to the results file must stop the build, so
 # each case under results-cases/ is a document that must fail, with a
-# `fails-with` file whose every line the build's output has to contain, or,
-# without one, a document that must build. Each sits beside results/, as a
+# `fails-with` file whose every line the build's output has to contain and an
+# `exits-with` file holding the exit code it must stop with, or, without
+# them, a document that must build. Each sits beside results/, as a
 # document does in a study repository, and declares its file as ../results/.
 #
 # The cases under citation-cases/ are built the same way, with the style their
@@ -238,10 +239,14 @@ run_case() {
         --out-main "$out/main.docx" --out-supplement "$out/supplement.docx" \
         > "$log" 2>&1 || status=$?
 
-    local ok=1
+    local ok=1 want=""
+    [[ -f "$case_dir/exits-with" ]] && want=$(tr -d '[:space:]' < "$case_dir/exits-with")
     if [[ -f "$case_dir/fails-with" ]]; then
         if [[ $status -eq 0 ]]; then
             echo "[tests] FAIL $name — built, and should have stopped"
+            ok=0
+        elif [[ "$status" != "$want" ]]; then
+            echo "[tests] FAIL $name — stopped with exit $status, where exits-with says ${want:-nothing}"
             ok=0
         else
             while IFS= read -r expected; do
