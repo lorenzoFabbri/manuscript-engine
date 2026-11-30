@@ -506,8 +506,8 @@ def plan_tables(paper_root: Path, plan: Plan, stats: dict) -> list[str]:
     """Plan tables as Table1, Table2 … in the order the manuscript declares them.
 
     A `::: {#tbl:baseline}` placeholder names its file, `tables/baseline.docx`:
-    a table is a Word table, as R writes one, and nothing else is packaged for
-    it. Numbering follows the manuscript for the same reason it does for
+    a table is a Word table, as R writes one, and any other file for it is a
+    problem. Numbering follows the manuscript for the same reason it does for
     figures: sorting filenames would make a supplementary table Table 1. A
     table written in the manuscript itself takes its number in the same
     sequence and counts towards the limit, but has no file, so the placeholder
@@ -530,19 +530,26 @@ def plan_tables(paper_root: Path, plan: Plan, stats: dict) -> list[str]:
             f"{max_tbls}."
         )
 
+    # Any other file for a declared table is a problem, whether or not the
+    # Word file is there too: of two files for one table only the author
+    # knows which is current.
     def source_of(table_id: str) -> Path | None:
         src = tables_dir / f"{table_id}.docx"
-        if src.is_file():
-            return src
         others = sorted(
-            p.name for p in tables_dir.glob(f"{glob.escape(table_id)}.*") if p.is_file()
+            f"tables/{p.name}"
+            for p in tables_dir.glob(f"{glob.escape(table_id)}.*")
+            if p.is_file() and p != src and not p.name.startswith(".")
         )
         if others:
+            what = " is not a Word file" if len(others) == 1 else " are not Word files"
             plan.problem(
-                f"tables/{others[0]} is not a Word file; the manuscript declares "
-                f"{{#tbl:{table_id}}}, so its table is tables/{table_id}.docx.\n"
-                f"Save the table from R as a Word document under that name."
+                f"{' and '.join(others)}{what}; the manuscript declares "
+                f"{{#tbl:{table_id}}}, so its table is tables/{table_id}.docx alone.\n"
+                f"Save the table from R as a Word document under that name, and keep "
+                f"any other file for it outside tables/."
             )
+        elif src.is_file():
+            return src
         else:
             plan.problem(
                 f"the manuscript declares {{#tbl:{table_id}}}, so tables/ must hold "

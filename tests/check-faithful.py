@@ -1450,6 +1450,12 @@ def check_packager_stops(report: Report, paper: Path) -> None:
             {"files": {**without("tables/t2.docx"), "tables/t2.xlsx": b"t2"}},
         ),
         (
+            "a declared table written as Word and as two other files",
+            5,
+            "tables/t2.csv and tables/t2.xlsx are not Word files",
+            {"files": {**art, "tables/t2.xlsx": b"t2", "tables/t2.csv": b"t2"}},
+        ),
+        (
             "a figure whose file is missing",
             5,
             "figures/b.png referenced but missing",
