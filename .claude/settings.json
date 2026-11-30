@@ -4,23 +4,16 @@
       "Bash(make check)",
       "Bash(make lint)",
       "Bash(make help)",
-      "Bash(pandoc:*)",
-      "Bash(typst:*)",
-      "Bash(yq:*)",
+      "Bash(./tests/run-tests.sh)",
       "Bash(python3 tests/check-faithful.py:*)",
-      "Bash(python3 rename_for_submission.py:*)",
       "Bash(unzip -l:*)",
       "Bash(unzip -p:*)",
-      "Bash(pdftotext:*)",
       "Bash(pdfinfo:*)",
-      "Bash(xmllint:*)",
       "Bash(diff:*)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
       "Bash(git log:*)",
-      "Bash(git show:*)",
-      "Bash(./tests/run-tests.sh)",
-      "Bash(./refresh-bib.sh:*)"
+      "Bash(git show:*)"
     ]
   }
 }
