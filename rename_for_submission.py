@@ -665,10 +665,15 @@ def main() -> None:
     # reported before packaging stops, with one exit code.
     plan = Plan(rules)
     limits = read_limits(build, plan.problems)
-    if not limits:
+    if build.get("limits") is None:
         warn(
             "no build.limits in paper.yml, so nothing is checked against the "
             "journal's instructions."
+        )
+    elif not limits and not plan.problems:
+        warn(
+            "build.limits in paper.yml sets no limit, every one being empty or ~, "
+            "so nothing is checked against the journal's instructions."
         )
     over = check_limits(stats, limits)
     for problem in over:

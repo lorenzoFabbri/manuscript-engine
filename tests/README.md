@@ -71,6 +71,7 @@ Per paper, against the source rather than a recording:
 - packaging stops, with its exit code and message and with no bundle written, on each of these, each a copy of `editorial` with figures and table placeholders appended where the case needs them: two figures under a profile's `max_figures: 1` and two tables under `max_tables: 1` (exit 5), a declared table or figure with no file, a declared table written as `t2.xlsx`, a checklist `paper.yml` names with no file and a `build.checklists` that is not a list (exit 5), a profile key the packager does not know, a profile without `display_name`, a `bundle_format` it does not know, a journal with no profile, and a `paper.yml` fenced with `---` (exit 3)
 - packaging reports every problem before it stops: a copy of `editorial` with a figure and a table missing their files, a checklist missing its file and a limit exceeded must name all four and stop once, with exit 5 and no bundle
 - a checklist named as a string, `checklists: strobe`, is packaged as a list of one
+- a `build.limits` whose every value is `~` is warned about as setting no limit, not as missing
 - packaging warns, and still packages, for a figure in a format the profile does not name, a file in `tables/` no placeholder declares, though not for `.gitkeep`, a `paper.yml` without `build.limits`, a paper without a cover letter, and prints the profile's `special_requirements` before submitting
 - the abstract and reference limits compare the counts the source gives: the abstract's words as `paper.yml` writes them, and the distinct keys `main.md` cites. At that count `editorial` is packaged, and one below it packaging stops with exit 5 naming the count
 - every result the manuscript points at is printed in the DOCX, the supplement and the PDF. The check formats each value from the results file in Python, a second implementation of the rounding rule, so the filter is not asked about itself.
@@ -209,6 +210,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | the packager ignoring an unknown profile key, reading a profile without `display_name`, or ending in a traceback on a fenced `paper.yml` | the packaging stops, on `editorial` |
 | the packager stopping at the first problem it finds, or with a different exit code for each kind | the every-problem check and the packaging stops, on `editorial` |
 | dropping any of the packager's warnings, or the profile's `special_requirements` | the warnings check, on `editorial` |
+| the packager calling a `build.limits` of empty values missing | the empty-limits check, on `editorial` |
 | counting the abstract or the references one off | the limit-boundary checks, on `editorial` |
 | the packager reading `paper.yml` from the folder above the document | the study's lock |
 | the driver writing a log beside the document's folder | the study's lock, and its snapshot when the lock is removed |

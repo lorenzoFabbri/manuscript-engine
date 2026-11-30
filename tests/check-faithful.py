@@ -1536,6 +1536,22 @@ def check_packager_stops(report: Report, paper: Path) -> None:
             + f"\nexit {result.returncode}",
         )
 
+        # A build.limits block whose every value is empty sets no limit, and
+        # the warning says so rather than that the block is missing.
+        result, out = package_copy(
+            paper,
+            work,
+            "lancet-comment",
+            edits=('.build.limits = {"abstract": null, "main_text": null}',),
+        )
+        report.check(
+            result.returncode == 0
+            and "build.limits in paper.yml sets no limit" in result.stderr
+            and "no build.limits in paper.yml" not in result.stderr,
+            "packaging with empty build.limits says the limits are empty",
+            f"exit {result.returncode}\n{result.stderr[-300:]}",
+        )
+
         # The counts a limit is compared with, taken from the source: the
         # abstract's words as paper.yml writes them, and the distinct keys the
         # manuscript cites. At its own count the paper fits; one below, it
