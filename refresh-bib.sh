@@ -13,9 +13,13 @@ COLLECTION="${1:?collection path required}"
 OUT="${2:?output path required}"
 BBT="http://127.0.0.1:23119/better-bibtex"
 
-if ! curl -s -m 5 -o /dev/null "$BBT/cayw?probe=probe"; then
+# Better BibTeX answers this probe with the literal body "ready", as the
+# driver's live lane requires too. Any other answer means the port is open but
+# the plugin is not there, and the collection request would then fail with
+# advice about the collection path.
+if [[ "$(curl -s -m 5 "$BBT/cayw?probe=probe" || true)" != "ready" ]]; then
     echo "[bib] ERROR: Zotero with Better BibTeX is not answering on 127.0.0.1:23119." >&2
-    echo "[bib]        Start Zotero and try again." >&2
+    echo "[bib]        Start Zotero, with Better BibTeX installed, and try again." >&2
     exit 4
 fi
 

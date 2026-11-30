@@ -72,7 +72,7 @@ From the study's root, through `study.mk`:
 - a `help::` rule added after the include extends the list in a document's Makefile and in the root's
 - with the engine an empty folder, as a clone without `--recurse-submodules` leaves it, `make` in a document and at the root stops and says to run `git submodule update --init`
 
-`make bib` is not run, because it talks to Zotero and the result would depend on whether it is running on the machine. `refresh-bib.sh` takes the collection and the output file as arguments and touches nothing else.
+`make bib` is not run, because it talks to Zotero and the result would depend on whether it is running on the machine. `refresh-bib.sh` takes the collection and the output file as arguments and touches nothing else, and `check-live.sh` runs it against a stand-in `curl`.
 
 ## The live-citation lane
 
@@ -83,6 +83,8 @@ From the study's root, through `study.mk`:
 - **the `{#refs}` div becomes a Zotero bibliography field**, one Bibliography paragraph with the code the Word plugin writes, so the first Refresh fills the reference list
 
 Three more builds follow. One uses a copy of a style whose id holds a double quote, which must reach `ZOTERO_PREF_1` escaped under any bash. One holds a citation escaped in the source, which reaches the DOCX as text Word cannot refresh, so the driver must stop with exit 6 and leave none of the temporary files it made, recorded by a stand-in `mktemp`. The last leaves `build.csl` empty, and the advice `make docx-live` prints after it must name `apa.csl`, the style the driver falls back to.
+
+`refresh-bib.sh`, behind `make bib`, runs against a stand-in `curl` too. A probe answered with anything but `ready`, as a server on Zotero's port without Better BibTeX would answer, must stop it with exit 4.
 
 ## Results that must stop the build
 
@@ -150,6 +152,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | leaving the `{#refs}` div empty in the live DOCX, as upstream `zotero.lua` does | the live lane's bibliography field |
 | counting Zotero fields with `grep -c`, which counts lines | the live lane's field count |
 | the driver removing its pandoc log only when it reaches the end of `run_pandoc` | the live lane's stopped build |
+| `refresh-bib.sh` taking any answer to its probe for Better BibTeX | the probe step for `refresh-bib.sh` in `check-live.sh` |
 | `make docx-live` naming `styles/.csl` when `build.csl` is empty | the live lane's no-style build |
 | escaping the style id with `${1//\"/&quot;}`, which bash 5.2 writes as `"quot;` | the live lane's quoted-id build, under bash 5.2 as CI runs it; bash 3.2 writes `&quot;` either way |
 | the driver dropping `--metadata-file` | the study's own-title check |

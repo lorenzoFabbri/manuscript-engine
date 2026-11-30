@@ -176,6 +176,43 @@ elif ! grep -qF "install engine/styles/apa.csl in Zotero" "$doc/log"; then
     fail "no build.csl: the advice names $(grep -o 'install [^ ]*' "$doc/log"), not engine/styles/apa.csl"
 fi
 
+# refresh-bib.sh, behind `make bib`, against a stand-in for Better BibTeX:
+# a curl that answers the probe with $PROBE_BODY and the collection request
+# with one BibTeX entry and status 200.
+bib="$tmp/bib"
+mkdir -p "$bib/bin"
+cat > "$bib/bin/curl" <<'STUB'
+#!/bin/sh
+out="" fmt="" url=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -o) out="$2"; shift 2 ;;
+        -w) fmt="$2"; shift 2 ;;
+        -m) shift 2 ;;
+        -*) shift ;;
+        *) url="$1"; shift ;;
+    esac
+done
+case "$url" in
+    *cayw*) body="$PROBE_BODY" ;;
+    *collection*) body='@article{key2020, title = {T}, year = {2020}}' ;;
+    *) exit 7 ;;
+esac
+if [ -n "$out" ]; then printf '%s\n' "$body" > "$out"; else printf '%s' "$body"; fi
+[ -n "$fmt" ] && printf '200'
+exit 0
+STUB
+chmod +x "$bib/bin/curl"
+
+# A server on Zotero's port that is not Better BibTeX answers the probe with
+# something other than "ready", and must stop the refresh with exit 4.
+PROBE_BODY="No endpoint found" PATH="$bib/bin:$PATH" \
+    "$ENGINE_ROOT/refresh-bib.sh" "Projects/Test" "$bib/not-bbt.bib" > "$bib/log" 2>&1
+status=$?
+if [[ $status -ne 4 ]]; then
+    fail "refresh-bib: a probe answered other than 'ready' exited $status, not 4"
+fi
+
 if [[ ${#failures[@]} -gt 0 ]]; then
     echo "[tests] FAIL live — the live-citation DOCX, built without Zotero"
     for f in "${failures[@]}"; do echo "       $f"; done
