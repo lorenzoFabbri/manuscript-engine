@@ -35,7 +35,7 @@ A note to a co-author with both attributes: [check this figure]{.coauthor-commen
 
 # Methods {#sec:methods}
 
-See @tbl:inline, @tbl:only and @fig:plain. A group of three consecutive sections reads [@sec:methods; @sec:results; @sec:supp], a supplementary heading reads @sec:extra-figures, and a reference with a prefix reads [see @sec:methods].
+See @tbl:inline, @tbl:only and @fig:plain. The number alone reads Tables [-@tbl:inline] and [-@tbl:only], and a capitalised reference reads @Tbl:only. A group of three consecutive sections reads [@sec:methods; @sec:results; @sec:supp], a supplementary heading reads @sec:extra-figures, and a reference with a prefix reads [see @sec:methods].
 
 A table written in the manuscript comes before the placeholder, and the two share one sequence:
 
@@ -72,6 +72,8 @@ Supplementary prose inside the same wrapper, with an E-value of [sensitivity.e_v
 ## Supplementary figures {#sec:extra-figures}
 
 ![Une figure supplémentaire.](figures/decorative.png){#fig:supp-extra}
+
+The number alone reads Figure [-@fig:supp-extra], and a capitalised reference reads @Fig:supp-extra.
 
 # References {.unnumbered}
 

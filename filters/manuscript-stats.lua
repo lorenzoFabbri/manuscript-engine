@@ -31,8 +31,10 @@ local stats = {
 
 local seen_reference = {}
 
--- pandoc-crossref labels share the Cite syntax but are not citations.
+-- pandoc-crossref labels share the Cite syntax but are not citations, in
+-- either form: `@tbl:x`, or `@Tbl:x`, which capitalises the prefix it prints.
 local function is_crossref(id)
+    id = id:gsub("^%u", string.lower)
     return id:match("^fig:") or id:match("^tbl:") or id:match("^sec:")
         or id:match("^eq:") or id:match("^lst:")
 end

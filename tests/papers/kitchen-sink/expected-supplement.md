@@ -15,4 +15,6 @@ Supplementary prose inside the same wrapper, with an E-value of 1.54.
 
 ![**Figure S1.** Une figure supplémentaire.](media/rId15.png){width="0.1527777777777778in" height="0.1388888888888889in"}
 
+The number alone reads Figure S1, and a capitalised reference reads Figure S1.
+
 # References

@@ -34,7 +34,7 @@ A note to a co-author with both attributes: [\[ÉdC: check this figure (2026-08-
 
 # Methods
 
-See Table 1, Table 2 and Figure 1. A group of three consecutive sections reads Methods, Results and Supplementary Material, a supplementary heading reads Supplementary figures, and a reference with a prefix reads see Methods.
+See Table 1, Table 2 and Figure 1. The number alone reads Tables 1 and 2, and a capitalised reference reads Table 2. A group of three consecutive sections reads Methods, Results and Supplementary Material, a supplementary heading reads Supplementary figures, and a reference with a prefix reads see Methods.
 
 A table written in the manuscript comes before the placeholder, and the two share one sequence:
 

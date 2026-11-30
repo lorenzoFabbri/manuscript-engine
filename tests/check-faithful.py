@@ -189,6 +189,21 @@ def check_no_unresolved(report: Report, built: Path, label: str) -> None:
     )
 
 
+def check_reference_forms(report: Report, built: Path, label: str) -> None:
+    """A reference prints its label's word once.
+
+    `Tables [-@tbl:a]` asks for the number alone, so "Tables Table 1" means
+    the form was ignored.
+    """
+    text = pdf_text(built) if built.suffix == ".pdf" else pandoc_text(built)
+    doubled = re.findall(r"\b(?:Tables?|Figures?)\s+(?:Table|Figure)\s+S?\d+", text)
+    report.check(
+        not doubled,
+        f"{label} prints each reference's word once",
+        ", ".join(doubled[:5]),
+    )
+
+
 def check_no_source_syntax(report: Report, built: Path, label: str) -> None:
     text = pandoc_text(built)
     for marker in ADDED_MARKERS:
@@ -944,6 +959,7 @@ def main() -> None:
     check_prose_kept(report, paper, main_docx, "main")
     check_no_unresolved(report, main_docx, "main")
     check_no_source_syntax(report, main_docx, "main")
+    check_reference_forms(report, main_docx, "main")
     check_bibliography(report, paper, main_docx, facts)
     check_numbering(report, paper, main_docx, "main")
     check_caption_formatting(report, paper, main_docx)
@@ -964,6 +980,7 @@ def main() -> None:
         check_prose_kept(report, paper, supplement, "supplement")
         check_no_unresolved(report, supplement, "supplement")
         check_no_source_syntax(report, supplement, "supplement")
+        check_reference_forms(report, supplement, "supplement")
         check_numbering(report, paper, supplement, "supplement")
         check_affiliations(report, paper, supplement, "supplement")
         check_author_property(report, paper, supplement, "supplement")
@@ -979,6 +996,7 @@ def main() -> None:
     check_references_position(report, paper, main_docx, pdf, facts)
     if pdf.exists():
         check_no_unresolved(report, pdf, "pdf")
+        check_reference_forms(report, pdf, "pdf")
         check_results(report, paper, pdf, "pdf", main_src + supp_src)
 
     print(

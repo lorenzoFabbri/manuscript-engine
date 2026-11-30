@@ -89,11 +89,23 @@ local function label_for(info)
     return "Figure S" .. info.num .. "."
 end
 
---- The text a reference to a numbered item resolves to.
-local function reference_for(info)
-    if info.kind == "main_tbl" then return "Table " .. info.num end
-    if info.kind == "tbl" then return "Table S" .. info.num end
-    return "Figure S" .. info.num
+--- The text a reference to a numbered item resolves to. `[-@tbl:x]` asks
+--- pandoc-crossref for the number alone, and gets it here too.
+local function reference_for(info, mode)
+    local num = (info.kind == "main_tbl" and "" or "S") .. info.num
+    if mode == "SuppressAuthor" then return num end
+    return (info.kind == "fig" and "Figure " or "Table ") .. num
+end
+
+-- pandoc-crossref reads `@Tbl:x` as `@tbl:x` with its prefix capitalised. The
+-- prefixes here are capitalised already, so both forms print the same.
+local CAPITALISED = { Fig = true, Tbl = true, Sec = true, Eq = true, Lst = true }
+
+--- The label a reference names, whichever of pandoc-crossref's forms it takes.
+local function label_of(id)
+    local prefix, rest = id:match("^(%u%l+)(:.*)$")
+    if prefix and CAPITALISED[prefix] then return prefix:lower() .. rest end
+    return id
 end
 
 local function transform(doc)
@@ -156,12 +168,13 @@ local function transform(doc)
         Cite = function(el)
             local sections = 0
             for _, citation in ipairs(el.citations) do
-                if citation.id:match("^sec:") then sections = sections + 1 end
+                if label_of(citation.id):match("^sec:") then sections = sections + 1 end
             end
 
             local resolved, passed_on = {}, {}
             for _, citation in ipairs(el.citations) do
-                if items[citation.id] or (sections > 1 and citation.id:match("^sec:")) then
+                local label = label_of(citation.id)
+                if items[label] or (sections > 1 and label:match("^sec:")) then
                     table.insert(resolved, citation)
                 else
                     table.insert(passed_on, citation)
@@ -175,10 +188,11 @@ local function transform(doc)
                     out:insert(pandoc.Str(i == #resolved and " and" or ","))
                     out:insert(pandoc.Space())
                 end
-                if items[citation.id] then
+                local info = items[label_of(citation.id)]
+                if info then
                     for _, inline in ipairs(citation.prefix or {}) do out:insert(inline) end
                     if #(citation.prefix or {}) > 0 then out:insert(pandoc.Space()) end
-                    out:insert(pandoc.Str(reference_for(items[citation.id])))
+                    out:insert(pandoc.Str(reference_for(info, citation.mode)))
                     for _, inline in ipairs(citation.suffix or {}) do out:insert(inline) end
                 else
                     out:insert(pandoc.Cite({}, { citation }))
