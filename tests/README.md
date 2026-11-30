@@ -52,6 +52,7 @@ Per paper, against the source rather than a recording:
 - **the bundle numbers figures and tables as the manuscript does**, compared by content, and each keeps its own file's extension; `causal-cohort` has a table written as `.xlsx`
 - **figures in a format the journal's own page accepts are packaged without a warning**, for the journals listed with a quotation from their page in `check-faithful.py`, and **no figure is warned about when the profile states no format**; `causal-cohort` submits PNG figures to IJE, `systematic-review` to a profile that states none
 - **packaging with a profile that names no files says the names are the engine's**
+- **a file the profile names keeps its own extension**: a `cover-letter.pdf` stays a `.pdf` under a profile that names `cover-letter.docx`, and `main_docx: Main` gives `Main.docx`; checked on a copy of `editorial` with a profile written into a copy of the packager
 - **a paper without a supplement is packaged without a supplementary file**, though the driver builds one for every paper; checked once, on a copy of `editorial`, packaged through a copy of the packager
 - **over a limit, packaging stops and points at `build.limits` in `paper.yml`**, the one way past it `make submit` has, on a copy of the paper with its main-text limit set to one word
 - **the bundle carries every checklist the paper names**, from `build.checklists` in `paper.yml` or, without it, from the profile; `causal-cohort` names STROBE and RECORD
@@ -144,6 +145,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | the packager finding a table only by the profile's extension | the bundle, on `causal-cohort` |
 | packaging with the engine's names without saying so | the engine's-names check |
 | the packager copying an unlabelled figure as well | the bundle, on `kitchen-sink` |
+| the packager taking a profile's whole file name, extension and all | the extension check, on `editorial` |
 | the packager shipping `supplement.docx` for a paper without a supplement | the supplement check, on `editorial` |
 | telling the author to re-run with `--ignore-limits` | the over-a-limit check |
 | the packager reading only the profile's checklists | the bundle's checklists, on `causal-cohort` |

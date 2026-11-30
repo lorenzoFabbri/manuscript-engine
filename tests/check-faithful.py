@@ -1053,6 +1053,26 @@ def check_packager_rules(report: Report, paper: Path) -> None:
                 f"exit {result.returncode}; shipped {shipped}\n{result.stderr[-300:]}",
             )
 
+        # A profile names a file's stem; the file keeps its own extension, since
+        # the packager converts nothing.
+        letter = b"%PDF-1.4\n"
+        result, out = package_copy(
+            paper,
+            work,
+            "names",
+            profile="journal_key: names\ndisplay_name: Names\nfile_naming:\n"
+            "  main_docx: Main\n  cover_letter: cover-letter.docx\n",
+            files={"cover-letter.pdf": letter},
+        )
+        files = bundle_files(out)
+        main_docx = (paper / "build" / "main.docx").read_bytes()
+        report.check(
+            files.get("cover-letter.pdf") == letter
+            and files.get("Main.docx") == main_docx,
+            "a file named by the profile keeps its own extension",
+            f"bundle holds {sorted(files)}\n{result.stderr[-300:]}",
+        )
+
 
 def expected_results(paper: Path, source: str) -> list[str]:
     """Each result span in `source`, written as the build should write it.

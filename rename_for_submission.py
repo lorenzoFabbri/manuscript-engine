@@ -246,12 +246,22 @@ def check_limits(stats: dict, limits: dict) -> list[str]:
 # ---------- collection ----------
 
 
+def profile_name(rules: JournalRules, key: str, default: str, src: Path) -> str:
+    """The name a profile gives a file, keeping the file's own extension.
+
+    Only the stem is taken from the profile, as it is for figures and tables:
+    the packager converts nothing, so a cover letter written as a PDF has to
+    reach the bundle as a .pdf whatever the profile calls it.
+    """
+    return f"{Path(rules.file_naming.get(key, default)).stem}{src.suffix}"
+
+
 def collect_main_docx(paper_root: Path, rules: JournalRules, out_dir: Path) -> Path:
     src = paper_root / "build" / "main.docx"
     if not src.exists():
         sys.stderr.write(f"[packager] ERROR: {src} missing — run `make docx` first.\n")
         sys.exit(4)
-    dst = out_dir / rules.file_naming.get("main_docx", "manuscript.docx")
+    dst = out_dir / profile_name(rules, "main_docx", "manuscript", src)
     shutil.copy2(src, dst)
     return dst
 
@@ -269,8 +279,8 @@ def collect_supplement_docx(
             f"[packager] WARN: {src} missing; proceeding without supplement.\n"
         )
         return None
-    dst = out_dir / rules.file_naming.get(
-        "supplement_docx", "supplementary-material.docx"
+    dst = out_dir / profile_name(
+        rules, "supplement_docx", "supplementary-material", src
     )
     shutil.copy2(src, dst)
     return dst
@@ -435,7 +445,7 @@ def collect_cover_letter(
     for candidate in ("cover-letter.docx", "cover-letter.pdf", "cover-letter.md"):
         src = paper_root / candidate
         if src.exists():
-            dst = out_dir / rules.file_naming.get("cover_letter", candidate)
+            dst = out_dir / profile_name(rules, "cover_letter", candidate, src)
             shutil.copy2(src, dst)
             return dst
     sys.stderr.write("[packager] WARN: no cover-letter.* at the paper root.\n")
