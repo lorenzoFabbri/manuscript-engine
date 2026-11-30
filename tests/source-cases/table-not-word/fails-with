@@ -1,0 +1,3 @@
+line 9: tables/sheet.xlsx is not a Word file; {#tbl:sheet} reads tables/sheet.docx alone
+line 13: tables/twice.csv and tables/twice.xlsx are not Word files; {#tbl:twice} reads tables/twice.docx alone
+line 5: tables/fine.xlsx is not a Word file; {#tbl:fine} reads tables/fine.docx alone

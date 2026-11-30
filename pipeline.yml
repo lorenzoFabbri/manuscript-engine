@@ -124,6 +124,16 @@ filters:
       the bibliography at the end of the main text, before the supplement, in
       the DOCX and the PDF alike.
 
+  # After the numbering, which reads captions and labels only, so the cells
+  # of a table never count as prose or as a caption.
+
+  - name: placement
+    path: filters/placement.lua
+    description: >
+      Set each table placeholder's table, read from tables/<id>.docx, after
+      its caption, so every table is in place; warn about a placeholder whose
+      file is not there yet, and stop on one whose table is not a Word file.
+
   - name: docx-styles
     path: filters/docx-styles.lua
     target: docx

@@ -49,9 +49,25 @@ Screening and selection are summarised in Figure 1.
 
 Extracted variables are listed in Table 1, and reasons for exclusion at full text in Table 2.
 
-**Table 1.** Characteristics of the nineteen included studies.
+  ---------------------------------------------------
+  Measure                   Estimate
+  ------------------------- -------------------------
+  rowincluded               8.56
 
-**Table 2.** Studies excluded at full-text screening, with reasons.
+  totalincluded             904
+  ---------------------------------------------------
+
+  : **Table 1.** Characteristics of the nineteen included studies.
+
+  ---------------------------------------------------
+  Measure                   Estimate
+  ------------------------- -------------------------
+  rowexcluded               8.56
+
+  totalexcluded             904
+  ---------------------------------------------------
+
+  : **Table 2.** Studies excluded at full-text screening, with reasons.
 
 Risk of bias was assessed with a domain-based tool. Ratings are summarised inline rather than as a separate file:
 

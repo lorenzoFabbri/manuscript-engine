@@ -12,4 +12,12 @@ The full electronic search strategy, reproduced verbatim per database, with the 
 
 ## Supplementary tables
 
-**Table S1.** Domain-level risk-of-bias judgements for each included study.
+  ---------------------------------------------------
+  Measure                   Estimate
+  ------------------------- -------------------------
+  rowquality                7.49
+
+  totalquality              791
+  ---------------------------------------------------
+
+  : **Table S1.** Domain-level risk-of-bias judgements for each included study.

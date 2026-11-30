@@ -34,7 +34,15 @@ The cohort recruited adults aged 40 to 69 years registered with participating pr
 
 Baseline characteristics of the analytic sample appear in Table 1, and the assumed causal structure is given in Figure 2.
 
-**Table 1.** Baseline characteristics of the analytic sample, overall and by quartile of baseline exposure.
+  ---------------------------------------------------
+  Measure                   Estimate
+  ------------------------- -------------------------
+  rowbaseline               8.56
+
+  totalbaseline             904
+  ---------------------------------------------------
+
+  : **Table 1.** Baseline characteristics of the analytic sample, overall and by quartile of baseline exposure.
 
 ![**Figure 2.** Directed acyclic graph for the assumed causal structure, including the time-varying confounder affected by prior exposure.](media/rId21.png){width="9.722222222222222e-2in" height="8.333333333333333e-2in"}
 
@@ -64,13 +72,37 @@ The primary estimand was the hazard ratio per 5 microgram per cubic metre increm
 
 Of 84,213 participants enrolled, 79,401 contributed at least one year of follow-up, yielding 1,131,822 person-years and 1,204 incident cases. Crude and adjusted associations are given in Table 2, with fully adjusted estimates in Table 3.
 
-**Table 2.** Crude and minimally adjusted associations between annual mean exposure and incident bladder cancer.
+  ---------------------------------------------------
+  Measure                   Estimate
+  ------------------------- -------------------------
+  roweffects                7.49
 
-**Table 3.** Fully adjusted hazard ratios from the marginal structural model, per 5 microgram per cubic metre increment.
+  totaleffects              791
+  ---------------------------------------------------
+
+  : **Table 2.** Crude and minimally adjusted associations between annual mean exposure and incident bladder cancer.
+
+  ---------------------------------------------------
+  Measure                   Estimate
+  ------------------------- -------------------------
+  rowadjusted               8.56
+
+  totaladjusted             904
+  ---------------------------------------------------
+
+  : **Table 3.** Fully adjusted hazard ratios from the marginal structural model, per 5 microgram per cubic metre increment.
 
 Each 5 microgram per cubic metre increment was associated with a hazard ratio of 1.18 (95% confidence interval 1.04 to 1.34). Restriction to never-smokers gave 1.15 (0.97 to 1.36), and the subgroup analyses are reported in Table 4.
 
-**Table 4.** Associations within strata of smoking status, sex and occupational exposure.
+  ---------------------------------------------------
+  Measure                   Estimate
+  ------------------------- -------------------------
+  rowsubgroups              9.63
+
+  totalsubgroups            1017
+  ---------------------------------------------------
+
+  : **Table 4.** Associations within strata of smoking status, sex and occupational exposure.
 
 Sensitivity analyses appear in Table S1, and the quantitative bias analysis for unmeasured confounding is shown in Figure S1.
 

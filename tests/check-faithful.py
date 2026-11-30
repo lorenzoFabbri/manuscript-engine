@@ -933,6 +933,79 @@ def tables_from_source(paper: Path) -> tuple[list[str | None], list[str | None]]
     return scan(main_src), scan(supp_src)
 
 
+def table_words(path: Path) -> list[str]:
+    """The words of a table's own Word file, read from its XML, not by pandoc."""
+    with zipfile.ZipFile(path) as archive:
+        xml = archive.read("word/document.xml").decode("utf-8", "replace")
+    cells: list[str] = re.findall(r"<w:t[^>]*>([^<]*)</w:t>", xml)
+    return " ".join(cells).split()
+
+
+def lines_in_order(built: Path) -> list[str]:
+    """A built document's text, a DOCX paragraph or a PDF line to an item.
+
+    Read from the DOCX's XML in document order, since pandoc's plain writer
+    puts a table's caption after the table, and from the PDF as pdftotext
+    lays it out, with the margin's line numbers left in.
+    """
+    if built.suffix == ".pdf":
+        return pdf_text(built).splitlines()
+    with zipfile.ZipFile(built) as archive:
+        xml = archive.read("word/document.xml").decode("utf-8", "replace")
+    return [
+        "".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", para))
+        for para in re.findall(r"<w:p[ >].*?</w:p>", xml, flags=re.DOTALL)
+    ]
+
+
+def check_tables_in_place(report: Report, paper: Path, built: Path, label: str) -> None:
+    """Each placeholder's table follows its caption, before the next caption.
+
+    The table's words are read from tables/<id>.docx itself, so the check does
+    not ask the filter that copied them what it copied.
+    """
+    main_tables, supp_tables = tables_from_source(paper)
+    halves = {
+        "main": [("", main_tables)],
+        "supplement": [("S", supp_tables)],
+        "pdf": [("", main_tables), ("S", supp_tables)],
+    }[label]
+    lines = lines_in_order(built)
+    caption = re.compile(r"^\s*(?:\d+\s+)?(Table|Figure) (S?\d+)\.")
+    starts = [
+        (i, m.group(1), m.group(2))
+        for i, ln in enumerate(lines)
+        if (m := caption.match(ln))
+    ]
+    absent = []
+    for prefix, ids in halves:
+        for index, table_id in enumerate(ids, start=1):
+            source = paper / "tables" / f"{table_id}.docx"
+            if table_id is None or not source.is_file():
+                continue
+            at = [
+                n
+                for n, (i, kind, num) in enumerate(starts)
+                if kind == "Table" and num == f"{prefix}{index}"
+            ]
+            if not at:
+                absent.append(f"no caption Table {prefix}{index}")
+                continue
+            first = starts[at[0]][0]
+            last = starts[at[0] + 1][0] if at[0] + 1 < len(starts) else len(lines)
+            between = " ".join(lines[first + 1 : last]).split()
+            lost = [w for w in table_words(source) if w not in between]
+            if lost:
+                absent.append(
+                    f"Table {prefix}{index} lacks {lost[:3]} from {source.name}"
+                )
+    report.check(
+        not absent,
+        f"{label} shows each placeholder's table under its caption",
+        "; ".join(absent[:4]),
+    )
+
+
 def check_bundle(report: Report, paper: Path) -> None:
     """The submission bundle carries the manuscript's own numbering.
 
@@ -1837,6 +1910,7 @@ def main() -> None:
     check_numbering(report, paper, main_docx, "main")
     check_caption_formatting(report, paper, main_docx)
     check_caption_styles(report, main_docx, "main")
+    check_tables_in_place(report, paper, main_docx, "main")
     check_figures_after_word(report, main_docx, "main")
     check_checklist_anchors(report, paper, main_docx)
     check_no_leakage(report, main_docx)
@@ -1871,6 +1945,7 @@ def main() -> None:
         check_author_property(report, paper, supplement, "supplement")
         check_correspondence(report, paper, supplement, "supplement")
         check_caption_styles(report, supplement, "supplement")
+        check_tables_in_place(report, paper, supplement, "supplement")
         check_results(report, paper, supplement, "supplement", supp_src)
         check_reference_lists(report, paper, supplement, "supplement")
 
@@ -1886,6 +1961,7 @@ def main() -> None:
         check_reference_forms(report, pdf, "pdf")
         check_results(report, paper, pdf, "pdf", main_src + supp_src)
         check_pdf_envelope(report, paper, pdf)
+        check_tables_in_place(report, paper, pdf, "pdf")
         check_reference_lists(report, paper, pdf, "pdf")
 
     print(

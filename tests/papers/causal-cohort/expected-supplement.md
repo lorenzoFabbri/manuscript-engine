@@ -16,7 +16,15 @@ The weight model included age, sex, smoking status, occupational exposure, area-
 
 ## Supplementary tables
 
-**Table S1.** Sensitivity of the primary estimate to alternative exposure lags and weight truncation thresholds.
+  ---------------------------------------------------
+  Measure                   Estimate
+  ------------------------- -------------------------
+  rowsensitivitysupp        16.12
+
+  totalsensitivitysupp      1808
+  ---------------------------------------------------
+
+  : **Table S1.** Sensitivity of the primary estimate to alternative exposure lags and weight truncation thresholds.
 
 ## Supplementary figures
 

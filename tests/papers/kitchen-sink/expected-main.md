@@ -49,7 +49,15 @@ A table written in the manuscript comes before the placeholder, and the two shar
 
   : **Table 1.** Un tableau écrit dans le manuscrit.
 
-**Table 2.** Une légende de tableau avec de l'*emphase*, du **gras**, des maths $\sigma^{2}$, et une citation (2).
+  ---------------------------------------------------
+  Measure                   Estimate
+  ------------------------- -------------------------
+  rowonly                   4.28
+
+  totalonly                 452
+  ---------------------------------------------------
+
+  : **Table 2.** Une légende de tableau avec de l'*emphase*, du **gras**, des maths $\sigma^{2}$, et une citation (2).
 
 ![**Figure 1.** Une légende de figure avec *emphase* et maths $\alpha$, et la borne supérieure 0.954.](media/rId20.png){width="0.16666666666666666in" height="0.1527777777777778in"}
 

@@ -83,6 +83,18 @@ and bracket the key, `[@dickerman2020]`, where the sentence needs only the numbe
 
 The main text and the supplement number their citations separately, each from 1, and each has its own reference list holding the works it cites, in the DOCX pair and in the PDF alike. The main text's list stands where `::: {#refs}` stands, or where the engine places one, before the supplement heading; the supplement's closes the supplement. A work cited in both halves is in both lists, with a number in each.
 
+## Tables
+
+A table made in R goes into the manuscript as a placeholder, a div holding the table's caption and labelled with the table's name:
+
+```markdown
+::: {#tbl:baseline}
+Baseline characteristics of the analytic sample.
+:::
+```
+
+The placeholder names its file, `tables/baseline.docx`, a Word table written from R. `make docx` and `make pdf` set the table's content under its caption, so co-authors read every table in place; save the table without a caption of its own, since the caption is the placeholder's. A placeholder whose file is not there yet is warned about, naming the file to add, and printed as its caption alone. A table written in the manuscript, `: Caption {#tbl:label}`, needs no file, and is numbered in one sequence with the placeholders.
+
 ## What stops the build
 
 A mistake in `main.md` that pandoc would carry into the document with no more than a warning stops `make docx`, `make pdf` and `make docx-live` alike. Each problem is named with its line in `main.md` where the line can be found, and every problem of the kind is reported before the build stops.
@@ -94,6 +106,8 @@ An image whose file is not there stops the build with exit 5, naming the path as
 A `:::` div that is never closed stops the build with exit 7, naming the line that opens it. Pandoc closes it at the end of the document, so everything after it, the supplement heading included, would fall inside it.
 
 The supplement starts at the heading labelled exactly `{#sec:supp}`. Two near misses stop the build with exit 5, each named with the label to write. One is a label that starts with `sec:supp` but is not `sec:supp`, such as `{#sec:supplement}` or `{#sec:supp-methods}`. The other is a level-one heading whose text begins "Supplement" and lacks that label, when it comes before the heading labelled `{#sec:supp}`. Left alone, either would put the supplement in the main text, numbered with the main figures and tables. A section of the supplement takes a label of its own that does not start with `sec:supp`, such as `{#sec:extra-figures}`.
+
+Any file in `tables/` for a placeholder other than its Word file, such as `tables/baseline.xlsx`, stops the build with exit 5, naming the file and its placeholder's line, whether or not `tables/baseline.docx` is there too. A spreadsheet's cells would reach neither the DOCX nor the PDF, and of two files for one table only the author knows which is current; keep a table's data outside `tables/`.
 
 A reporting-checklist class, such as `{.checklist-strobe-2}`, on two blocks stops the build with exit 5, naming the class and both lines. The class becomes a Word bookmark, and Word keeps only one of two bookmarks with the same name, so a checklist entry would send the reader to whichever it kept.
 
