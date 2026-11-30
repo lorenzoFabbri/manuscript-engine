@@ -1,29 +1,20 @@
 journal_key: aje
 display_name: American Journal of Epidemiology
+
 figure_rules:
-  max_figures: ~
-  format: pdf
+  # "For all other programs, please save these figures directly to EPS, PDF,
+  # or TIFF files"; "If your figures were created in Word, Excel, or
+  # PowerPoint, please submit in that format."
+  format: [eps, pdf, tiff, tif, docx, xlsx, pptx]
 
-table_rules:
-  max_tables: ~
-  format: docx
-
-file_naming:
-  main_docx: "manuscript.docx"
-  supplement_docx: "supplementary-material.docx"
-  figure_{i}: "Figure{i}.pdf"
-  table_{i}: "Table{i}.docx"
-  cover_letter: "cover-letter.docx"
-  checklist: "{std}-checklist.pdf"
-
-bundle_format: zip
 checklist_required: []
 
-verified: true
-checked: "2026-08-12"
+verified: false
+checked: "2026-11-30"
 source_url: "https://academic.oup.com/aje/pages/Instructions_To_Authors"
 
 special_requirements: |
-  The abstract is unstructured and capped at 200 words.
-  No reporting checklist is mandatory. CONSORT is encouraged for randomised trials; the instructions do not mention STROBE.
-  AMA style is required from first revision onwards; any consistent style is accepted at initial submission.
+  Read through a fetcher that summarises the page; the sentences quoted here were returned as the page's own, but check them in a browser.
+  "Tables should be submitted in the main manuscript file at the end of the document, after the references." The packager also copies them as separate files; leave those out of the upload.
+  "Abstracts are limited to 200 words and should be unstructured."
+  Supplementary material: "A maximum of 5 files", each under 2 MB, with "a title page with the article title, the byline, and a list of included materials", items named "Appendix S1, Table S1, or Figure S1".

@@ -1,0 +1,7 @@
+# Nothing here was read from the journal's page, which refuses automated
+# requests; packaging warns and names the page to read in a browser.
+journal_key: diabetes-obesity-metabolism
+display_name: Diabetes, Obesity and Metabolism
+
+verified: false
+source_url: "https://dom-pubs.onlinelibrary.wiley.com/hub/journal/14631326/homepage/forauthors.html"

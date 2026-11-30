@@ -1,25 +1,7 @@
+# Nothing here was read from the journal's page, which refuses automated
+# requests; packaging warns and names the page to read in a browser.
 journal_key: nejm-perspective
 display_name: New England Journal of Medicine — Perspective
-figure_rules:
-  max_figures: ~
-  format: pdf
-
-table_rules:
-  max_tables: ~
-  format: docx
-
-file_naming:
-  main_docx: "manuscript.docx"
-  cover_letter: "cover-letter.docx"
-
-bundle_format: zip
-checklist_required: []
 
 verified: false
-checked: "2026-08-12"
 source_url: "https://www.nejm.org/author-center/article-types"
-
-special_requirements: |
-  Unverified against the live page, which refuses automated requests; the values come from an archived copy roughly a year old. Re-check before submitting.
-  1200 words and 5 references are hard caps, not typical values. No abstract.
-  Whether unsolicited Perspectives are considered is not stated plainly. NEJM says reviews and editorials are usually solicited but that unsolicited work may be considered, without naming Perspective either way. A presubmission enquiry is the safe route.

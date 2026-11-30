@@ -1,28 +1,12 @@
 journal_key: nature-medicine
 display_name: Nature Medicine
-figure_rules:
-  max_figures: 8
-  format: pdf
 
-table_rules:
-  max_tables: 4
-  format: docx
-
-file_naming:
-  main_docx: "manuscript.docx"
-  supplement_docx: "supplementary-information.docx"
-  figure_{i}: "Figure{i}.pdf"
-  table_{i}: "Table{i}.docx"
-  cover_letter: "cover-letter.docx"
-  checklist: "reporting-summary.pdf"
-
-bundle_format: zip
 checklist_required: []
 
 verified: false
-checked: ""
-source_url: "https://www.nature.com/nm/for-authors"
+checked: "2026-11-30"
+source_url: "https://www.nature.com/nm/submission-guidelines/aip-and-formatting"
 
 special_requirements: |
-  Unverified: no value here has been read from the publisher's current author instructions. Check them before submitting.
-  Nature journals require a separate Reporting Summary PDF alongside any design-specific checklist, and data- and code-availability statements.
+  Up to 6 display items in all, figures and tables together; tables go at the end of the text document; supplementary material as a single combined PDF.
+  The final-submission page, with figure formats and the Reporting Summary, could not be read by an automated fetch; read it in a browser.

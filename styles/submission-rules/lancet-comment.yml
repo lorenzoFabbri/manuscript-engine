@@ -1,25 +1,7 @@
+# Nothing here was read from the journal's page, which refuses automated
+# requests; packaging warns and names the page to read in a browser.
 journal_key: lancet-comment
 display_name: The Lancet — Comment
-figure_rules:
-  max_figures: ~
-  format: pdf
 
-table_rules:
-  max_tables: ~
-  format: docx
-
-file_naming:
-  main_docx: "manuscript.docx"
-  cover_letter: "cover-letter.docx"
-
-bundle_format: zip
-checklist_required: []
-
-verified: true
-checked: "2026-08-12"
+verified: false
 source_url: "https://www.thelancet.com/pb-assets/Lancet/authors/tl-info-for-authors-1754408922180.pdf"
-
-special_requirements: |
-  About 700 words and 10 references. No abstract.
-  Most Comments are commissioned, but spontaneous ones are welcome on a paper, report or event from roughly the past month or the near future.
-  Offline is an in-house column, not an article type open to submission.

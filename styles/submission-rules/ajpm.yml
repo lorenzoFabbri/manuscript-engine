@@ -1,32 +1,20 @@
 journal_key: ajpm
 display_name: American Journal of Preventive Medicine
+
 figure_rules:
-  max_figures: ~
-  format: pdf
+  max_figures: 4   # shared with tables: four in all
+  # TIFF, EPS or PDF, and MS Office files.
+  format: [tiff, tif, eps, pdf, docx, xlsx, pptx]
 
-table_rules:
-  max_tables: ~
-  format: docx
-
-file_naming:
-  main_docx: "manuscript.docx"
-  supplement_docx: "supplementary-material.docx"
-  figure_{i}: "Figure{i}.pdf"
-  table_{i}: "Table{i}.docx"
-  cover_letter: "cover-letter.docx"
-  checklist: "{std}-checklist.pdf"
-
-bundle_format: zip
-checklist_required:
-  - strobe
+checklist_required: [strobe]
 
 verified: true
-checked: "2026-08-12"
+checked: "2026-11-30"
 source_url: "https://legacyfileshare.elsevier.com/promis_misc/AMEPRE_gfa.pdf"
 
 special_requirements: |
-  Randomised trials may run to 4000 words; everything else is capped at 3000.
-  Intervention studies use a different, longer abstract structure with seven headings and a 300-word cap, ending in Trial Registration.
-  No reference cap applies to Research Articles, though other article types are capped.
-  STROBE is required for observational designs, CONSORT for randomised trials, TREND for non-randomised evaluations, and CHEERS is strongly encouraged for economic evaluations.
-  References follow AMA 10th edition, numbered in citation order as superscripts.
+  Read from the publisher's guide for authors dated 3 March 2023; the journal's live page refuses automated requests and may be newer.
+  Tables and figures share one limit of 4 in the text; the packager checks figures alone, so count both by hand. Further ones go in online-only appendix material.
+  One figure per file, at least 1,200 dpi for line art and 500 dpi for photographs.
+  Reporting checklists are uploaded as separate items: STROBE for observational studies, CONSORT for randomised trials, TREND for non-randomised evaluations, PRISMA for reviews; CHEERS for economic evaluations.
+  An author statement with CRediT roles is required. Text files go up as Word, not PDF, without Word's automatic reference numbering.

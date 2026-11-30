@@ -1,0 +1,15 @@
+journal_key: bjc
+display_name: British Journal of Cancer
+
+checklist_required: []
+
+verified: false
+checked: "2026-11-30"
+source_url: "https://www.nature.com/documents/bjc-gta.pdf"
+
+special_requirements: |
+  Read from the publisher's guide to authors of September 2021; the live page at https://www.nature.com/bjc/authors-and-referees/gta could not be read by an automated fetch and may be newer.
+  Six tables and figures in all; the packager checks figures alone, so count both by hand.
+  Number every page and line, with 1.5 line spacing. Each figure and each table is a separate file, and tables must be editable.
+  Each supplementary file has a summary of at most 50 words, and the line "Supplementary information is available at the British Journal of Cancer's website" goes before the references.
+  CONSORT, PRISMA or ARRIVE go alongside the manuscript where the design calls for them, named in paper.yml as build.checklists.

@@ -1,32 +1,7 @@
+# Nothing here was read from the journal's page, which refuses automated
+# requests; packaging warns and names the page to read in a browser.
 journal_key: environment-international
 display_name: Environment International
-figure_rules:
-  max_figures: ~
-  format: pdf
 
-table_rules:
-  max_tables: ~
-  format: docx
-
-file_naming:
-  main_docx: "manuscript.docx"
-  supplement_docx: "supplementary-material.docx"
-  figure_{i}: "Figure{i}.pdf"
-  table_{i}: "Table{i}.docx"
-  cover_letter: "cover-letter.docx"
-  checklist: "{std}-checklist.pdf"
-
-bundle_format: zip
-checklist_required: []
-
-verified: true
-checked: "2026-08-12"
+verified: false
 source_url: "https://www.sciencedirect.com/journal/environment-international/publish/guide-for-authors"
-
-special_requirements: |
-  No word limit is stated for Research Papers. Short Communications are capped at 3000 words, 15 references and 3 display items.
-  A graphical abstract is required, 531 by 1328 pixels.
-  Highlights are required: 3 to 5 bullets, each at most 85 characters.
-  References are author-year, listed alphabetically then chronologically, not numbered.
-  Keywords: 1 to 7.
-  No reporting checklist is named in the general guide; evidence syntheses follow separate guidance notes.

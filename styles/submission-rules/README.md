@@ -76,13 +76,11 @@ build:
 
 ## Verification
 
-`verified` records whether the values were read from the publisher's own instructions rather than guessed. Packaging against an unverified profile prints a warning naming the source URL.
+`verified: true` means every value in the profile was read on the journal's own page on the `checked` date, word for word; the page's sentence stands beside a value in a comment or in `special_requirements` where the value alone would not show it. Packaging against an unverified profile prints a warning naming `source_url`.
 
-Two profiles — `ajph` and `statistics-in-medicine` — were read from an archived copy of a page that refuses automated requests. They are `verified: true` because the text was the publisher's own, and each says so in `special_requirements`, because an archive can be behind the live page.
+Most publishers refuse automated requests, and a page read through a fetcher that summarises it is not read word for word, so most profiles are unverified. A profile whose page could not be read at all holds the journal's name and its page and nothing else: `ajph`, `bmj-editorial`, `bmj-opinion`, `cebp`, `diabetes-obesity-metabolism`, `ejc`, `environment-international`, `epidemiology`, `journal-of-causal-inference`, `lancet-comment`, `lancet-regional-health`, `nejm-perspective`, `statistics-in-medicine` and `systematic-reviews`. Open the `source_url` in a browser before submitting to any of them, and add what the page states to the profile in an engine release.
 
-Five profiles here are unverified: `cebp`, `nature-medicine`, `nejm-perspective`, `research-synthesis-methods` and `ije`. For the first four, the publisher's page refuses automated requests. `ije` was marked verified, but one sentence of its page showed its figure format was wrong; the format was corrected from that sentence, and its other values have not been checked against the page since. Open the `source_url` in a browser and fill in the values before submitting.
-
-`checked` is the date the values were last read. Journals change limits without notice; a profile checked long ago deserves a look before a first submission.
+`checked` is the date the values were last read. Journals change their rules without notice, so a profile checked long ago deserves a look before a first submission.
 
 ## How the manuscript is measured
 
@@ -96,7 +94,7 @@ It remains an approximation of what an editorial office counts. Treat a result n
 
 1. In the engine repository, not in a paper's `engine/` checkout, copy the closest existing file to `<journal-key>.yml`. A profile added inside a paper is not recorded by its pin, so release the engine and move the paper's pin to it.
 2. Read the journal's current author instructions and fill in every field.
-3. Set `verified: true`, `checked` to today, and `source_url` to the page you read.
+3. Set `checked` to today and `source_url` to the page you read, and `verified: true` only if every value was read on it word for word. Leave out every field the page does not state.
 4. Put its limits in your paper's `paper.yml`, under `build.limits`.
 5. Test before you rely on it, against a test paper that has been built:
 

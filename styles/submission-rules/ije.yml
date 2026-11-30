@@ -1,34 +1,24 @@
 journal_key: ije
 display_name: International Journal of Epidemiology
+
 figure_rules:
-  max_figures: 8             # tables and figures share one limit of 8
-  # The page: "Please do not submit figures in PDF, docx or pptx format",
-  # asking for an image format such as eps, tiff, png or jpg instead.
+  max_figures: 8   # shared with tables: eight in all, for an Original Article
+  # "Please do not submit figures in PDF, docx or pptx format", asking for
+  # an image format such as eps, tiff, png or jpg.
   format: [eps, tiff, tif, png, jpg, jpeg]
 
 table_rules:
-  max_tables: 8
-  format: docx
+  format: [docx, xlsx]   # editable Word or Excel, not PDF
 
-file_naming:
-  main_docx: "manuscript.docx"
-  supplement_docx: "supplementary-material.docx"
-  figure_{i}: "Figure{i}"
-  table_{i}: "Table{i}.docx"
-  cover_letter: "cover-letter.docx"
-  checklist: "{std}-checklist.pdf"
-
-bundle_format: zip
-checklist_required:
-  - strobe
+checklist_required: [strobe]
 
 verified: false
-checked: "2026-08-12"
+checked: "2026-11-30"
 source_url: "https://academic.oup.com/ije/pages/General_Instructions"
 
 special_requirements: |
-  Unverified. The figure format asked for PDF, which the page refuses; it was corrected from that one sentence, and nothing else here has been read against the page since 2026-08-12. The page refuses scripted requests: open it in a browser and check every value before submitting.
-  Tables and figures share a single limit of 8 items; the packager checks each against 8 separately, so confirm the combined count by hand.
-  A separate Key Messages section of 3 bullet points is required.
-  STROBE is required for observational studies, RECORD for routinely-collected health data, PRISMA for systematic reviews and meta-analyses. A paper names the list its design needs in its own paper.yml, as build.checklists: [strobe, record].
-  References follow Oxford SCIMED style.
+  Read through a fetcher that summarises the page, so the table formats and checklists are not verbatim; check them in a browser.
+  Tables and figures share one limit of 8 for an Original Article; the packager checks figures alone, so count both by hand.
+  Key Messages: three bullet points, each one complete sentence.
+  Each figure needs alt text in the main file, under its caption, preceded by "Alt text:". Figures at least 300 dpi at a width of 300 mm.
+  STROBE for observational studies, RECORD for routinely collected data, PRISMA for systematic reviews. A paper names the list its design needs in paper.yml, as build.checklists.

@@ -1,30 +1,7 @@
+# Nothing here was read from the journal's page, which refuses automated
+# requests; packaging warns and names the page to read in a browser.
 journal_key: ejc
 display_name: European Journal of Cancer
-figure_rules:
-  max_figures: ~
-  format: pdf
 
-table_rules:
-  max_tables: ~
-  format: docx
-
-file_naming:
-  main_docx: "manuscript.docx"
-  supplement_docx: "supplementary-material.docx"
-  figure_{i}: "Figure{i}.pdf"
-  table_{i}: "Table{i}.docx"
-  cover_letter: "cover-letter.docx"
-  checklist: "{std}-checklist.pdf"
-
-bundle_format: zip
-checklist_required: []
-
-verified: true
-checked: "2026-08-12"
+verified: false
 source_url: "https://www.sciencedirect.com/journal/european-journal-of-cancer/publish/guide-for-authors"
-
-special_requirements: |
-  Highlights are required: 3 to 5 bullet points, each at most 85 characters including spaces.
-  Up to 80 references for a systematic review or meta-analysis, against 50 for an original article; set build.limits.references in the paper's paper.yml accordingly.
-  REMARK is mandatory for papers reporting prognostic or predictive biomarkers; submissions that do not comply are rejected. CONSORT is encouraged for randomised trials.
-  Keywords: 1 to 10.

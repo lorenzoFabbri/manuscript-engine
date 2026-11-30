@@ -1,0 +1,15 @@
+journal_key: jech
+display_name: Journal of Epidemiology and Community Health
+
+figure_rules:
+  format: [tiff, tif, eps, jpeg, jpg, pdf]   # BMJ's page for all its journals
+
+table_rules:
+  format: docx
+
+verified: false
+checked: "2026-11-30"
+source_url: "https://jech.bmj.com/pages/authors"
+
+special_requirements: |
+  The journal's own page refuses automated requests; the formats are from BMJ's page for all its journals, https://authors.bmj.com/writing-and-formatting/formatting-your-paper/, which asks for figures as separate files at 300 dpi (line art 1,200 dpi) and tables in Word. Read the journal's page for its article limits and checklists.
