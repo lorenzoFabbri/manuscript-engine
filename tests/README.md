@@ -45,7 +45,7 @@ Per paper, against the source rather than a recording:
 - **a section reference prints the heading's title**: each referenced title appears once for its heading and once more per reference across the DOCX pair, and no output prints a section number, since no heading carries one
 - **checklist anchors reach the document** as Word bookmarks named after the class, each named once, with an id no other bookmark shares; and every anchor a file in `checklists/` cites exists
 - **each DOCX lists the affiliations its byline marks**, every institute name in `paper.yml`, in the supplement as in the main document
-- **each DOCX's Author property holds the authors' names alone**, with none of the byline's marks
+- **each DOCX's Author property holds the authors' names alone**, with none of the byline's marks, joined as in prose: "A and B", and "A, B, and C"
 - **no affiliation mark is printed without its affiliation**, which `skeleton`, whose institute has an empty name, would otherwise show
 - **the settings `paper.yml` gives the writers reach the output**: `abstract-title` and `toc-title` in the DOCX, `header-includes` and the outline in the `.typ` the PDF is compiled from
 - **nothing leaks from the main DOCX** — no build settings in its document properties, no `/Users/` or `/home/` path in any of its XML parts
@@ -119,6 +119,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | leaving an in-text citation under a numeric style to citeproc | `citation-cases/narrative-numeric` |
 | letting the split drop the affiliation lines from the supplement | affiliations |
 | writing the byline's marks as a `Superscript` in a DOCX | the Author property |
+| joining two authors as "A, and B", as upstream `author-info-blocks.lua` does | the Author property, on `systematic-review` |
 | printing a line and a mark for an institute with an empty name | bare affiliation marks, on `skeleton` |
 | leaving a table placeholder in the body-text style | caption styles |
 | keeping a figure's identifier in the DOCX | figures after Word saves |

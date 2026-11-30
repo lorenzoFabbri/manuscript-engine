@@ -200,7 +200,10 @@ local function create_authors_inlines(authors, mark)
     local last_author = inlines[#inlines]
     inlines[#inlines] = nil
     local result = intercalate(inlines, {pandoc.Str ',', pandoc.Space()})
-    if #authors > 1 then result:extend(List:new{pandoc.Str ","} .. and_str) end
+    -- The serial comma belongs to a list of three or more: "A and B", but
+    -- "A, B, and C".
+    if #authors > 2 then result:extend(List:new{pandoc.Str ","}) end
+    if #authors > 1 then result:extend(and_str) end
     result:extend(last_author)
     return result
 end

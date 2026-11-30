@@ -43,6 +43,7 @@ All three have been reformatted to the layout used here, so a refresh is a re-ap
 - renders the `orcid` author key, which upstream ignores
 - prints neither the line nor the authors' mark for an institute whose name is empty, as in a paper just cloned, where upstream printed a bare "¹"
 - leaves a document with no authors alone instead of failing on it
+- joins two authors with "and" alone, where upstream wrote "A, and B"; three or more keep the serial comma
 - in a DOCX, wraps the affiliation, equal-contribution, correspondence and ORCID lines in a div with the class `byline`, which `main-supplement-split.lua` keeps in both documents, because the byline and its marks are in both
 - in a DOCX, writes the byline's marks as a raw superscript run, which the DOCX writer leaves out of the document's Author property, so Word shows the authors' names there without "1,2" attached
 

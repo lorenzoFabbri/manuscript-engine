@@ -6,6 +6,7 @@ Releases are tagged from 2.3.0 onwards. The entries below that predate the split
 
 ## Unreleased
 
+- Two authors are joined with "and" alone, in the byline and in the DOCX's Author property: "Grace Hopper and Katherine Johnson", where the vendored byline filter wrote "Grace Hopper, and Katherine Johnson". Three or more keep the serial comma.
 - `abstract-title`, `toc`, `toc-depth` and `toc-title` in `paper.yml` take effect, and `header-includes` reaches the PDF. The step that keeps build settings out of the DOCX dropped them before the writers read them, so the abstract was headed "Abstract" whatever `abstract-title` said, no table of contents was written, and raw Typst in `header-includes` never reached the PDF, without a message. In the DOCX the four settings are stored as custom properties, holding what `paper.yml` says.
 - A group that mixes citations with references to tables or supplementary items keeps the author's order. `[@smith2020; @tbl:a]` printed "Table 1; (Smith, 2020)", every reference moved ahead of every citation; it now prints "(Smith, 2020); Table 1".
 - A reference to a table, or to a supplementary figure or table, takes pandoc-crossref's other two forms. `[-@tbl:x]` prints the number alone, so `Tables [-@tbl:a] and [-@tbl:b]` reads "Tables 1 and 2" where it read "Tables Table 1 and Table 2"; and `@Tbl:x` resolves as `@tbl:x` does, where it stopped the build as an undefined cross-reference to a label the manuscript declares. `make submit` no longer counts `@Tbl:x` as a citation.

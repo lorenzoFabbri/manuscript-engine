@@ -424,6 +424,8 @@ def check_author_property(report: Report, paper: Path, built: Path, label: str) 
 
     The byline's affiliation, equal-contribution and correspondence marks
     belong to the page, not to the metadata a reader sees in Word's Info pane.
+    The names are joined as the byline joins them, with a serial comma only
+    in a list of three or more.
     """
     out = subprocess.run(
         ["yq", "-r", ".author[].name", str(paper / "paper.yml")],
@@ -438,13 +440,13 @@ def check_author_property(report: Report, paper: Path, built: Path, label: str) 
         core = archive.read("docProps/core.xml").decode("utf-8", "replace")
     match = re.search(r"<dc:creator>(.*?)</dc:creator>", core, re.DOTALL)
     creator = match.group(1) if match else ""
-    rest = creator
-    for name in names:
-        rest = rest.replace(name, " ")
-    rest = re.sub(r"[\s,;]|\band\b", "", rest)
+    if len(names) <= 2:
+        expected = " and ".join(names)
+    else:
+        expected = ", ".join(names[:-1]) + ", and " + names[-1]
     report.check(
-        bool(match) and not rest,
-        f"{label}'s Author property holds the names alone",
+        bool(match) and creator == expected,
+        f"{label}'s Author property holds the names alone, joined as in prose",
         f"dc:creator is {creator!r}",
     )
 
