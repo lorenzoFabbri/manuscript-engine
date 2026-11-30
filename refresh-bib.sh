@@ -32,7 +32,7 @@ status=$(curl -s -m 120 -o "$tmp" -w '%{http_code}' "$BBT/collection?/1/${encode
 if [[ "$status" != "200" ]]; then
     echo "[bib] ERROR: Better BibTeX returned HTTP $status for '$COLLECTION'." >&2
     echo "[bib]        $(head -c 200 "$tmp")" >&2
-    echo "[bib]        Give the full path from the library root, e.g. 'Projects/Postdocs/Bladder'." >&2
+    echo "[bib]        Give the full path from the library root, e.g. 'Projects/Bladder/Incidence'." >&2
     exit 5
 fi
 
