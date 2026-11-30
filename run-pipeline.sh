@@ -511,6 +511,13 @@ case "$FORMAT" in
         [[ -z "$OUT" ]] && { echo "[driver] ERROR: --out required for --format typst" >&2; exit 2; }
         THEME_PATH="$ENGINE_ROOT/templates/typst/${THEME:-default}.typ"
         [[ ! -f "$THEME_PATH" ]] && { echo "[driver] ERROR: typst theme not found: $THEME_PATH" >&2; exit 3; }
+        # Checked before pandoc runs, so a missing typst is named as such and
+        # not found only after the .typ is written.
+        command -v typst >/dev/null || {
+            echo "[driver] ERROR: typst is not on PATH, and the PDF is compiled with it." >&2
+            echo "[driver]        Install Typst: https://github.com/typst/typst#installation" >&2
+            exit 3
+        }
 
         echo "[driver] === Building typst PDF ==="
         collect_filters typst all
@@ -534,12 +541,22 @@ case "$FORMAT" in
         # top of --root, so the .typ is compiled from standard input with the
         # document's folder as the root: any folder of images resolves, and
         # the .typ need not sit inside the document.
+        # Typst names the file it compiles <stdin>, so where its message does,
+        # the author is told which file that is. Its output is captured for
+        # that and printed in full, warnings and all.
         TYPST_ROOT="$(cd "$(dirname "$INPUT")" && pwd)"
-        typst compile --root "$TYPST_ROOT" - "$OUT" < "$TYP_INTERMEDIATE" || {
-            status=$?
-            echo "[driver] ERROR: typst stopped; <stdin> in its message is $TYP_INTERMEDIATE" >&2
+        PANDOC_LOG=$(mktemp "${TMPDIR:-/tmp}/engine-typst.XXXXXX")
+        status=0
+        typst compile --root "$TYPST_ROOT" - "$OUT" < "$TYP_INTERMEDIATE" > "$PANDOC_LOG" 2>&1 || status=$?
+        cat "$PANDOC_LOG" >&2
+        if [[ $status -ne 0 ]]; then
+            if grep -qF '<stdin>' "$PANDOC_LOG"; then
+                echo "[driver] ERROR: typst stopped; where it says <stdin>, it means $TYP_INTERMEDIATE" >&2
+            else
+                echo "[driver] ERROR: typst stopped compiling $TYP_INTERMEDIATE" >&2
+            fi
             exit "$status"
-        }
+        fi
         ;;
 
     *)

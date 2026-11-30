@@ -64,7 +64,7 @@ DOCX_MAIN := $(BUILD)/main.docx
 DOCX_SUPP := $(BUILD)/supplement.docx
 PDF := $(BUILD)/main.pdf
 
-.PHONY: help docx docx-live pdf bib submit check lint clean precheck have-yq
+.PHONY: help docx docx-live pdf bib submit check lint clean precheck have-yq have-typst
 
 help::
 	@echo "make docx       build main.docx + supplement.docx"
@@ -82,6 +82,13 @@ have-yq:
 	@command -v yq >/dev/null || { \
 		echo "[paper] ERROR: yq not on PATH; paper.yml cannot be read." >&2; \
 		echo "[paper]        Install mikefarah/yq v4: https://github.com/mikefarah/yq" >&2; exit 1; }
+
+# Checked before anything is built, so a missing typst is named with how to
+# install it rather than found by the driver after pandoc has run.
+have-typst:
+	@command -v typst >/dev/null || { \
+		echo "[paper] ERROR: typst not on PATH; make pdf compiles the PDF with it." >&2; \
+		echo "[paper]        Install Typst: https://github.com/typst/typst#installation" >&2; exit 1; }
 
 precheck: have-yq
 	@test -f "$(PAPER_YML)" || { echo "[paper] ERROR: paper.yml missing" >&2; exit 1; }
@@ -116,7 +123,7 @@ docx-live: precheck
 	@echo "[paper] Before the first Refresh, install $(ENGINE)/styles/$(or $(CSL_NAME),apa).csl in Zotero once"
 	@echo "[paper] (Settings, Cite, Add from File…), or Zotero downloads a style of its id from zotero.org."
 
-pdf: precheck
+pdf: have-typst precheck
 	@test -f "$(REFERENCES_BIB)" || { echo "[paper] ERROR: references.bib missing; run 'make bib'" >&2; exit 1; }
 	@"$(DRIVER)" --input "$(MAIN_MD)" --metadata-file "$(PAPER_YML)" \
 		--pipeline "$(PIPELINE_YML)" --format typst --bib-mode static \

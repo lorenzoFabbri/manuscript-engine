@@ -106,6 +106,26 @@ status=0
     --bib-mode static --theme nosuch --out "$tmp/main.pdf" > "$tmp/log" 2>&1 || status=$?
 expect "an absent Typst theme" 3 "typst theme not found"
 
+# typst missing from PATH is named before pandoc runs, and nothing is said
+# about <stdin>, which only typst's own messages hold. PATH holds the system's
+# folders and links to the other tools the driver calls.
+mkdir "$tmp/no-typst"
+for tool in pandoc pandoc-crossref yq; do ln -s "$(command -v "$tool")" "$tmp/no-typst/$tool"; done
+status=0
+PATH="$tmp/no-typst:/usr/bin:/bin" "$DRIVER" --input "$tmp/main.md" --pipeline "$PIPELINE" \
+    --format typst --bib-mode static --out "$tmp/main.pdf" > "$tmp/log" 2>&1 || status=$?
+expect "typst missing from PATH" 3 "typst is not on PATH"
+grep -qF '<stdin>' "$tmp/log" && fail "typst missing from PATH: the driver speaks of <stdin>"
+grep -qF 'Building typst PDF' "$tmp/log" && fail "typst missing from PATH: the driver ran pandoc first"
+
+# Typst calls the file it compiles <stdin>, and the driver says which file
+# that is: here raw Typst in the manuscript that does not parse.
+printf '~~~{=typst}\n#let x =\n~~~\n' > "$tmp/bad-typst.md"
+status=0
+"$DRIVER" --input "$tmp/bad-typst.md" --pipeline "$PIPELINE" --format typst \
+    --bib-mode static --out "$tmp/bad-typst.pdf" > "$tmp/log" 2>&1 || status=$?
+expect "Typst stopping on the .typ" 1 "where it says <stdin>, it means $tmp/bad-typst.typ"
+
 # The arguments make passes, each missing or wrong.
 status=0
 "$DRIVER" --pipeline "$PIPELINE" --format docx > "$tmp/log" 2>&1 || status=$?

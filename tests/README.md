@@ -83,6 +83,7 @@ From the study's root, through `study.mk`:
 - `make clean` removes every document's `build/`, and `make docs` builds each document's DOCX and PDF again
 - `make help` lists exactly the folders that hold a `paper.yml`, and nothing at the root or inside the engine
 - a `help::` rule added after the include extends the list in a document's Makefile and in the root's
+- with no `typst` on `PATH`, `make pdf` in a document stops before the driver runs and says where to install Typst
 - with the engine an empty folder, as a clone without `--recurse-submodules` leaves it, `make` in a document and at the root stops and says to run `git submodule update --init`
 
 `make bib` is not run, because it talks to Zotero and the result would depend on whether it is running on the machine. `refresh-bib.sh` takes the collection and the output file as arguments and touches nothing else, and `check-live.sh` runs it against a stand-in `curl`.
@@ -124,6 +125,8 @@ The other steps hold the stops that keep a wrong document from being written:
 | `@fig:typo`, a reference to no label, which pandoc-crossref prints as `¿fig:typo?` and builds on | 7 | `fig:typo` |
 | a `pipeline.yml` that does not parse, one with no filters, and one naming a filter file that is not there | 3 | the problem |
 | a citation style or a Typst theme not on disk, where pandoc's defaults would restyle the document | 3 | the missing file |
+| a PDF build with no `typst` on `PATH`, which must stop before pandoc runs and say nothing of `<stdin>` | 3 | Typst and where to install it |
+| raw Typst in the manuscript that does not parse, so Typst stops on its `<stdin>` | 1, Typst's | the `.typ` that `<stdin>` stands for |
 | no `--input`, an unknown `--format`, a flag without its value | 2 | the argument |
 | a live build whose probe of Zotero's port is answered by something other than Better BibTeX, played by a stand-in `curl` | 4 | Better BibTeX |
 | an in-text `@smith2020` in a live build under Vancouver, which must stop as the static build does, before `zotero.lua` asks Zotero for anything | 5 | the key |
@@ -243,6 +246,9 @@ The checks are worth having only if they fail when they should. Each one was con
 | the driver building on after pandoc-crossref reports an undefined reference | the undefined-reference step in `check-driver.sh` |
 | the driver building with no filters, or without one it cannot find, or reading an unreadable `pipeline.yml` as having none | the three pipeline steps in `check-driver.sh` |
 | the driver handing pandoc a citation style or Typst theme it has not found | the style and theme steps in `check-driver.sh` |
+| the driver finding typst missing only when it compiles, and blaming `<stdin>` | the missing-typst step in `check-driver.sh` |
+| the driver saying what `<stdin>` is without naming the `.typ` | the Typst step in `check-driver.sh` |
+| `make pdf` without its check for `typst` | the study's missing-typst check |
 | the live build taking any answer to its probe | the probe step in `check-driver.sh` |
 | the live build checking in-text citations only for a style given by its file | the live Vancouver step in `check-driver.sh` |
 | a tool CI downloads whose bytes differ from the SHA-256 its release publishes | that download's `sha256sum -c` line in `.github/workflows/check.yml`, which stops the job before anything is installed |

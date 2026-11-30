@@ -211,6 +211,21 @@ for where in "$STUDY/${documents[0]}" "$STUDY"; do
     fi
 done
 
+# Without typst on PATH, make pdf says so, with where to get it, before it
+# builds anything. PATH holds the system's folders and a link to yq, which
+# make reads paper.yml with.
+no_typst="$tmp/no-typst"
+mkdir "$no_typst"
+ln -s "$(command -v yq)" "$no_typst/yq"
+if out=$(PATH="$no_typst:/usr/bin:/bin" make --no-print-directory -C "$STUDY/${documents[0]}" pdf 2>&1); then
+    fail "no typst: make pdf succeeded"
+elif ! grep -qF "[paper] ERROR: typst not on PATH" <<< "$out" \
+    || ! grep -qF "https://github.com/typst/typst#installation" <<< "$out"; then
+    fail "no typst: make pdf does not say typst is missing and where to get it: $out"
+elif grep -qF "[driver]" <<< "$out"; then
+    fail "no typst: make pdf ran the driver before saying typst is missing"
+fi
+
 # An engine submodule that was never checked out is an empty folder. The
 # document's Makefile and the root's must then say how to fetch it, since the
 # engine cannot report its own absence.
