@@ -55,6 +55,7 @@ Per paper, against the source rather than a recording:
 - **a file the profile names keeps its own extension**: a `cover-letter.pdf` stays a `.pdf` under a profile that names `cover-letter.docx`, and `main_docx: Main` gives `Main.docx`; checked on a copy of `editorial` with a profile written into a copy of the packager
 - **two files given one name stop packaging**, with exit 3 and both files named: a checklist name without `{std}`, for a copy of `editorial` that sends two checklists
 - **a limit the packager cannot read stops packaging and is named**, with exit 9 and no traceback: `main-text` for `main_text`, and `"4,000"`; on copies of `editorial`
+- **a tar bundle is written as `submission-<journal>.tar.gz` and a folder as `submission-<journal>`**, though `make submit` asks for a `.zip`; on copies of `editorial` with throwaway profiles
 - **a paper without a supplement is packaged without a supplementary file**, though the driver builds one for every paper; checked once, on a copy of `editorial`, packaged through a copy of the packager
 - **over a limit, packaging stops and points at `build.limits` in `paper.yml`**, the one way past it `make submit` has, on a copy of the paper with its main-text limit set to one word
 - **the bundle carries every checklist the paper names**, from `build.checklists` in `paper.yml` or, without it, from the profile; `causal-cohort` names STROBE and RECORD
@@ -150,6 +151,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | the packager taking a profile's whole file name, extension and all | the extension check, on `editorial` |
 | the packager copying a file over one already packaged under that name | the one-name check, on `editorial` |
 | the packager reading only the limit keys it knows, or comparing a limit that is not a number | the unreadable-limit checks, on `editorial` |
+| the packager keeping the `.zip` that `make submit` passes for a tar or folder bundle | the bundle-name checks, on `editorial` |
 | the packager shipping `supplement.docx` for a paper without a supplement | the supplement check, on `editorial` |
 | telling the author to re-run with `--ignore-limits` | the over-a-limit check |
 | the packager reading only the profile's checklists | the bundle's checklists, on `causal-cohort` |

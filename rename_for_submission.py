@@ -536,21 +536,33 @@ def collect_checklists(
 
 
 def bundle(staging: Path, bundle_format: str, out_path: Path) -> Path:
+    """Write the bundle in the profile's form, beside --out and under its name.
+
+    `make submit` asks for submission-<journal>.zip whatever the profile says,
+    so the suffix is the form's: a tar bundle is .tar.gz and a folder has none.
+    """
+    base = out_path
+    for suffix in (".zip", ".tar.gz", ".tgz"):
+        if out_path.name.endswith(suffix):
+            base = out_path.with_name(out_path.name.removesuffix(suffix))
+            break
     if bundle_format == "none":
-        if out_path.exists():
-            shutil.rmtree(out_path)
-        shutil.copytree(staging, out_path)
-        return out_path
+        if base.is_dir():
+            shutil.rmtree(base)
+        elif base.exists():
+            base.unlink()
+        shutil.copytree(staging, base)
+        return base
     if bundle_format == "zip":
-        with zipfile.ZipFile(out_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        target = base.with_name(f"{base.name}.zip")
+        with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as zf:
             for p in sorted(staging.rglob("*")):
                 if p.is_file():
                     zf.write(p, arcname=p.relative_to(staging))
-        return out_path
+        return target
     if bundle_format == "tar":
-        base = str(out_path).removesuffix(".tar.gz").removesuffix(".tgz")
-        shutil.make_archive(base, "gztar", root_dir=str(staging))
-        return Path(f"{base}.tar.gz")
+        shutil.make_archive(str(base), "gztar", root_dir=str(staging))
+        return base.with_name(f"{base.name}.tar.gz")
     sys.stderr.write(f"[packager] ERROR: unsupported bundle_format {bundle_format!r}\n")
     sys.exit(7)
 

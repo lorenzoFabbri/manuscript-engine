@@ -19,6 +19,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import zipfile
 from pathlib import Path
@@ -1109,6 +1110,37 @@ def check_packager_rules(report: Report, paper: Path) -> None:
                 f"a limit written as {named!r} stops packaging and is named",
                 f"exit {result.returncode}\n{result.stderr[-300:]}",
             )
+
+        # `make submit` asks for a .zip whatever the profile's form, so a tar
+        # bundle and a folder must take their own names.
+        result, out = package_copy(
+            paper,
+            work,
+            "tarform",
+            profile="journal_key: tarform\ndisplay_name: Tar\nbundle_format: tar\n",
+        )
+        tar = out.with_name("submission-tarform.tar.gz")
+        holds = False
+        if tar.is_file():
+            with tarfile.open(tar) as archive:
+                holds = any(n.endswith("manuscript.docx") for n in archive.getnames())
+        report.check(
+            holds and not list(out.parent.glob("*.zip*")),
+            "a tar bundle is written as submission-<journal>.tar.gz",
+            f"build holds {sorted(p.name for p in out.parent.glob('submission-*'))}",
+        )
+        result, out = package_copy(
+            paper,
+            work,
+            "dirform",
+            profile="journal_key: dirform\ndisplay_name: Folder\nbundle_format: none\n",
+        )
+        folder = out.with_name("submission-dirform")
+        report.check(
+            (folder / "manuscript.docx").is_file() and not out.exists(),
+            "a folder bundle is written as submission-<journal>",
+            f"build holds {sorted(p.name for p in out.parent.glob('submission-*'))}",
+        )
 
 
 def expected_results(paper: Path, source: str) -> list[str]:
