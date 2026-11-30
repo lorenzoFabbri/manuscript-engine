@@ -49,7 +49,7 @@ filters:
     description: >
       Replace each [key]{.result digits=N} span with the value the study's
       results file holds under that key, rounded as R's formatC does, and stop
-      the build when a key resolves to nothing.
+      the build on any number it cannot trace to the file.
 
   # Tables and supplementary items are numbered before pandoc-crossref runs, so
   # that it only has main-body figures, sections and equations left to handle.
@@ -96,7 +96,10 @@ filters:
     path: filters/docx-styles.lua
     target: docx
     description: >
-      Map a style- div onto the matching Word paragraph style.
+      Map a style- div onto the matching Word paragraph style, give a table
+      placeholder the Table Caption style, keep a table caption from being read
+      back as the caption of a figure that follows it, and clear figure
+      identifiers so Word cannot move them into the image's paragraph.
 
   # Last, so that everything above sees the whole document.
 

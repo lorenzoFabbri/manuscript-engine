@@ -9,6 +9,10 @@
 
   The class after `style-` is the style name in kebab case, so a Word style
   whose name contains spaces is reachable.
+
+  It also gives a table placeholder the "Table Caption" style, puts a spacer
+  paragraph between a table caption and a figure that follows it, and clears
+  each figure's identifier; the comment above each part says why.
 ]]
 
 local function style_name_from(class)
@@ -36,12 +40,6 @@ function Div(el)
   return el
 end
 
--- Pandoc's DOCX reader takes a caption paragraph that directly precedes an
--- image as that image's caption, so a table caption followed by a figure reads
--- back as the figure's caption and the figure's own is set loose; a co-author's
--- tracked changes, read with pandoc, would then be transcribed against the
--- wrong item. An empty paragraph one point high between the two keeps them
--- apart and is dropped on reading.
 -- pandoc-crossref has numbered every figure by now, and nothing links to one,
 -- so its identifier would only become a hidden bookmark, which the DOCX writer
 -- puts between paragraphs. Word moves such a bookmark into the image's
@@ -52,6 +50,12 @@ function Figure(el)
   return el
 end
 
+-- Pandoc's DOCX reader takes a caption paragraph that directly precedes an
+-- image as that image's caption, so a table caption followed by a figure reads
+-- back as the figure's caption and the figure's own is set loose; a co-author's
+-- tracked changes, read with pandoc, would then be transcribed against the
+-- wrong item. An empty paragraph one point high between the two keeps them
+-- apart and is dropped on reading.
 local SPACER ='<w:p><w:pPr><w:spacing w:before="0" w:after="0" ' ..
   'w:line="20" w:lineRule="exact"/></w:pPr></w:p>'
 
