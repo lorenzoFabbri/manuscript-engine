@@ -1,0 +1,3 @@
+title: A result with no digits
+build:
+  results-file: ../results/results.json

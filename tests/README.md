@@ -1,6 +1,6 @@
 # tests/
 
-Five complete papers, built by the same driver a real build uses, then checked two ways; and a study of two documents, built from an engine one level up and checked for any build that reaches outside its document.
+Five complete papers, built by the same driver a real build uses, then checked two ways; and a study of two documents, built from an engine one level up and checked for any build that reaches outside its document; and eight documents under `results-cases/`, seven that must stop on a number they cannot trace and one that must build.
 
 ## Why two ways
 
@@ -18,7 +18,7 @@ Each of `papers/<name>/` is a paper: `paper.yml`, `main.md` and `references.bib`
 | `systematic-review` | ordered and bullet lists, block quotes, an inline table alongside placeholder divs, `@sec:` references, a required PRISMA checklist |
 | `editorial` | the short path: one author, no supplement, no figures, no tables, absent directories |
 | `skeleton` | what a paper is the moment it is cloned: headings, the supplement marker, no citations, an empty bibliography, no figures or tables. The state every paper passes through, and the one a fixture is least likely to have. |
-| `kitchen-sink` | everything hostile at once — maths inline and display, footnotes, links, code, accented and non-Latin text, a citation with a locator, a mixed cross-reference and citation group, an unlabelled figure, an image with no caption, a div spanning the supplement boundary, co-author comments with and without attributes, a two-word style name, a checklist anchor on a paragraph, three authors with ORCIDs in both accepted forms |
+| `kitchen-sink` | everything hostile at once — maths inline and display, footnotes, links, code, accented and non-Latin text, a citation with a locator, a mixed cross-reference and citation group, an unlabelled figure, an image with no caption, a div spanning the supplement boundary, co-author comments with and without attributes, a two-word style name, a checklist anchor on a paragraph, three authors with ORCIDs in both accepted forms, and numbers filled from `results/results.json` in the abstract, a footnote, a caption, a co-author comment and the supplement, among them a negative value, an exact tie and a narrow no-break space as the thousands separator |
 
 `study/` holds the parts of a study repository, one that keeps several documents beside a single engine: two documents, `manuscript/` and `protocol/`, and `document.mk`, which `check-study.sh` copies into each as its Makefile. The script assembles them in a temporary directory whose name contains a space, with a copy of the engine at its root as `engine/`, and builds each document from the root with `make -C <document>` for `docx`, `pdf` and, when its `paper.yml` names a journal, `submit`. While one document builds, the script removes permissions so that the build cannot read the other document or the files at the root, cannot list or write the root, and cannot write the engine. The root holds a `paper.yml`, a `references.bib` and a `README.md`, so a build that looks for any of them above its own folder fails. The protocol alone has a `reference-doc.docx`, which the script generates with a font name of its own, so a check can tell which documents were styled by it.
 
@@ -39,6 +39,7 @@ Per paper, against the source rather than a recording:
 - **checklist anchors reach the document** as Word bookmarks named after the class, each named once, with an id no other bookmark shares; and every anchor a file in `checklists/` cites exists
 - **nothing leaks from the main DOCX** — no build settings in its document properties, no `/Users/` or `/home/` path in any of its XML parts
 - **the bundle numbers figures as the manuscript does**, compared by content
+- **every result the manuscript points at is printed** in the DOCX, the supplement and the PDF. The check formats each value from the results file in Python, a second implementation of the rounding rule, so the filter is not asked about itself.
 
 Per document of the study, with the rest of the repository locked:
 
@@ -49,6 +50,10 @@ Per document of the study, with the rest of the repository locked:
 - no path into the study, absolute or `../engine`, reaches the DOCX or the PDF
 
 `make bib` and `make docx-live` are not run, because both talk to Zotero and the result would depend on whether it is running on the machine. `refresh-bib.sh` takes the collection and the output file as arguments and touches nothing else, and `docx-live` goes through the same driver as `docx`.
+
+## Results that must stop the build
+
+A number that cannot be traced to the results file must stop the build. A paper that builds cannot show that, so `results-cases/` holds documents built to fail. Each folder holds a document next to a shared `results/` folder, laid out as a study repository is, and declares its file as `../results/…`. A folder with a `fails-with` file must fail, and the build's output must contain every line of that file; each line names a key and its line in `main.md`. A folder without one must build. `make check` runs them after the papers and before the study.
 
 ## Running
 
@@ -80,5 +85,11 @@ The checks are worth having only if they fail when they should. Each one was con
 | the driver dropping `--metadata-file` | the study's own-title check |
 | the driver dropping `--reference-doc` | the study's reference-document check |
 | the driver putting the document's folder into the DOCX's `subject` | the study's path check |
+| dropping `fill-results` from the pipeline | results printed, and every case in `results-cases/` |
+| rounding half up instead of as `printf` | results printed |
+| a hyphen-minus for negative values, or no thousands separator | results printed |
+| accepting a missing or malformed `digits`, a key that resolves to nothing, a value that is not a number, or a file that is not JSON | the matching case in `results-cases/` |
+| reading the results file when no span needs it | `results-cases/no-spans-file-absent` |
+| resolving `results-file` against the working directory instead of `paper.yml`'s folder | `results-cases/` |
 
 Do the same for anything you add. A check that has never failed has not been tested.

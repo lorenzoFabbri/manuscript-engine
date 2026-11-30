@@ -188,7 +188,36 @@ build_input_args() {
         --resource-path "$paper_root"
         --from markdown+smart+tex_math_dollars+yaml_metadata_block
     )
+    results_args
+    args+=("${RESULTS_ARGS[@]+"${RESULTS_ARGS[@]}"}")
     INPUT_ARGS=("${args[@]}")
+}
+
+# fill-results.lua needs the results file as a path it can open, and the big
+# mark exactly as written. Both are read here rather than by the filter:
+# metadata from paper.yml reaches a filter parsed as Markdown, which turns `--`
+# in a path into an en dash and empties a mark that is only whitespace, while
+# --metadata hands it a plain string. The path is relative to the folder that
+# holds paper.yml, and is resolved but not checked: the filter reads the file
+# only when the document has a number to fill.
+results_args() {
+    RESULTS_ARGS=()
+    [[ -n "$METADATA_FILE" ]] && [[ -f "$METADATA_FILE" ]] || return 0
+    local file mark meta_dir
+    if ! file=$(yq -r '.build["results-file"] // ""' "$METADATA_FILE" 2>&1) \
+        || ! mark=$(yq -r '.build["results-big-mark"] // ""' "$METADATA_FILE" 2>&1); then
+        echo "[driver] ERROR: cannot read build.results-file from $METADATA_FILE" >&2
+        echo "[driver]        ${file}${mark-}" >&2
+        exit 3
+    fi
+    if [[ -n "$file" ]]; then
+        meta_dir="$(cd "$(dirname "$METADATA_FILE")" && pwd)"
+        [[ "$file" == /* ]] || file="$meta_dir/$file"
+        RESULTS_ARGS+=(--metadata "engine-results-file=$file")
+        echo "[driver] results → $file"
+    fi
+    [[ -n "$mark" ]] && RESULTS_ARGS+=(--metadata "engine-results-big-mark=$mark")
+    return 0
 }
 
 # Zotero's word-processor plugin reads document preferences from a Word custom

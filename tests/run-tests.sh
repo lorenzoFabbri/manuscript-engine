@@ -160,6 +160,56 @@ for paper in "$PAPERS_DIR"/*/; do
     [[ -d "$paper" ]] && [[ -f "$paper/main.md" ]] && run_paper "${paper%/}"
 done
 
+# A number that cannot be traced to the results file must stop the build, so
+# each case under results-cases/ is a document that must fail, with a
+# `fails-with` file whose every line the build's output has to contain, or,
+# without one, a document that must build. Each sits beside results/, as a
+# document does in a study repository, and declares its file as ../results/.
+run_results_case() {
+    local case_dir="$1"
+    local name log out status=0
+    name="results-cases/$(basename "$case_dir")"
+    log=$(mktemp)
+    out=$(mktemp -d)
+
+    "$DRIVER" --input "$case_dir/main.md" --metadata-file "$case_dir/paper.yml" \
+        --pipeline "$PIPELINE_YML" --format docx --bib-mode static \
+        --out-main "$out/main.docx" --out-supplement "$out/supplement.docx" \
+        > "$log" 2>&1 || status=$?
+
+    local ok=1
+    if [[ -f "$case_dir/fails-with" ]]; then
+        if [[ $status -eq 0 ]]; then
+            echo "[tests] FAIL $name — built, and should have stopped"
+            ok=0
+        else
+            while IFS= read -r expected; do
+                [[ -z "$expected" ]] && continue
+                if ! grep -qF -- "$expected" "$log"; then
+                    echo "[tests] FAIL $name — the build stopped without saying: $expected"
+                    ok=0
+                fi
+            done < "$case_dir/fails-with"
+        fi
+    elif [[ $status -ne 0 ]]; then
+        echo "[tests] FAIL $name — did not build"
+        ok=0
+    fi
+
+    if [[ $ok -eq 1 ]]; then
+        echo "[tests] PASS $name"
+        pass=$((pass + 1))
+    else
+        indent < "$log"
+        fail=$((fail + 1)); failed_names+=("$name")
+    fi
+    rm -rf "$log" "$out"
+}
+
+for case_dir in "$ENGINE_ROOT/tests/results-cases"/*/; do
+    [[ -f "$case_dir/main.md" ]] && run_results_case "${case_dir%/}"
+done
+
 # Each paper above is the root of its own folder. A study repository puts
 # several documents beside one engine instead; check-study.sh builds that
 # layout and fails on any build that reaches outside its document's folder.

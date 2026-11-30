@@ -40,6 +40,17 @@ filters:
       Render the byline, affiliation list, equal-contribution note,
       correspondence line and ORCID block.
 
+  # Numbers next, so every filter below sees a filled value exactly as if the
+  # author had typed it: a co-author comment that quotes one, a caption that
+  # holds one, the split that keeps one.
+
+  - name: fill-results
+    path: filters/fill-results.lua
+    description: >
+      Replace each [key]{.result digits=N} span with the value the study's
+      results file holds under that key, rounded as R's formatC does, and stop
+      the build when a key resolves to nothing.
+
   # Tables and supplementary items are numbered before pandoc-crossref runs, so
   # that it only has main-body figures, sections and equations left to handle.
 

@@ -1,0 +1,10 @@
+{
+  "primary": {
+    "rr": 0.87136,
+    "label": "0.87",
+    "not_estimated": null,
+    "unboxed": [0.8],
+    "subgroups": {"women": 0.91},
+    "converged": true
+  }
+}

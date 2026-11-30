@@ -1,5 +1,5 @@
 ::: {.style-abstract}
-Un résumé court, avec des caractères accentués — é, à, ç, ü — et un peu de 日本語 pour vérifier l'encodage.
+Un résumé court, avec des caractères accentués — é, à, ç, ü — et un peu de 日本語 pour vérifier l'encodage. Le risque relatif était de [primary.rr]{.result digits=2} (intervalle de confiance à 95 % [primary.ci_low]{.result digits=2} à [primary.ci_high]{.result digits=2}).
 :::
 
 # Introduction {.checklist-consort-6a}
@@ -12,9 +12,11 @@ $$
 Y_{ij} = \beta_0 + \beta_1 X_{ij} + u_j + \varepsilon_{ij}
 $$
 
+Numbers come from the results file. The cohort held [cohort.n]{.result digits=0} people and [cohort.events]{.result digits=0} events, the log risk ratio was [primary.log_rr]{.result digits=3}, a value stored as an exact tie prints [rounding.tie]{.result digits=2} and one stored just below a tie prints [rounding.binary]{.result digits=2}, as R prints them, and a negative value that rounds to zero keeps its sign: [rounding.negative_zero]{.result digits=2}.
+
 A footnote hangs here.[^method] A link points at [the specification](https://example.org/spec), and inline code reads `lme4::lmer`.
 
-[^method]: The footnote itself cites something [@curie1903] and contains *emphasis*.
+[^method]: The footnote itself cites something [@curie1903] and contains *emphasis* and a number to three places, [primary.rr]{.result digits=3}.
 
 [The outcomes were fixed before enrolment began]{.checklist-consort-6b}, and this paragraph answers a checklist item through a span at its start.
 
@@ -29,7 +31,7 @@ summary(fit)
 A div whose style name has two words, which becomes the Word style "Body Text".
 :::
 
-A note to a co-author with both attributes: [check this figure]{.coauthor-comment author="ÉdC" date="2026-08-12"}. And one with neither: [check this too]{.coauthor-comment}.
+A note to a co-author with both attributes: [check this figure]{.coauthor-comment author="ÉdC" date="2026-08-12"}. And one with neither: [check this too]{.coauthor-comment}. And one that quotes a number: [is [primary.rr]{.result digits=1} plausible?]{.coauthor-comment author="SK"}.
 
 # Methods
 
@@ -39,7 +41,7 @@ See @tbl:only and @fig:plain.
 Une légende de tableau avec de l'*emphase*, du **gras**, des maths $\sigma^2$, et une citation [@noether1918, p. 7].
 :::
 
-![Une légende de figure avec *emphase* et maths $\alpha$.](figures/plain.png){#fig:plain}
+![Une légende de figure avec *emphase* et maths $\alpha$, et la borne supérieure [primary.ci_high]{.result digits=3}.](figures/plain.png){#fig:plain}
 
 An unlabelled figure, which the manuscript does not number:
 
@@ -52,7 +54,7 @@ Prose in a wrapper that also holds the supplement boundary.
 
 # Supplementary Material {#sec:supp}
 
-Supplementary prose inside the same wrapper.
+Supplementary prose inside the same wrapper, with an E-value of [sensitivity.e_value]{.result digits=2}.
 :::
 
 ## Supplementary figures

@@ -7,7 +7,7 @@
 
 ORCID: Émilie du Châtelet [0000-0002-1825-0097](https://orcid.org/0000-0002-1825-0097); Sofia Kovalevskaya [0000-0001-9999-000X](https://orcid.org/0000-0001-9999-000X); Ada Lovelace [0000-0003-9999-0000](https://orcid.org/0000-0003-9999-0000)
 
-Un résumé court, avec des caractères accentués --- é, à, ç, ü --- et un peu de 日本語 pour vérifier l'encodage.
+Un résumé court, avec des caractères accentués --- é, à, ç, ü --- et un peu de 日本語 pour vérifier l'encodage. Le risque relatif était de 0.87 (intervalle de confiance à 95 % 0.80 à 0.95).
 
 # Introduction
 
@@ -16,6 +16,8 @@ An in-text citation reads (1) and carries no brackets. A locator reads (2), and 
 Inline maths such as $\beta_{1} = 0.42$ sits in ordinary prose, and display maths stands alone:
 
 $$Y_{ij} = \beta_{0} + \beta_{1}X_{ij} + u_{j} + \varepsilon_{ij}$$
+
+Numbers come from the results file. The cohort held 1 234 567 people and 4 318 events, the log risk ratio was −0.138, a value stored as an exact tie prints 0.12 and one stored just below a tie prints 2.67, as R prints them, and a negative value that rounds to zero keeps its sign: −0.00.
 
 A footnote hangs here.[^1] A link points at [the specification](https://example.org/spec), and inline code reads `lme4::lmer`.
 
@@ -28,7 +30,7 @@ A block of code:
 
 A div whose style name has two words, which becomes the Word style "Body Text".
 
-A note to a co-author with both attributes: [\[ÉdC: check this figure (2026-08-12)\]]{.mark}. And one with neither: [\[?: check this too ()\]]{.mark}.
+A note to a co-author with both attributes: [\[ÉdC: check this figure (2026-08-12)\]]{.mark}. And one with neither: [\[?: check this too ()\]]{.mark}. And one that quotes a number: [\[SK: is 0.9 plausible? ()\]]{.mark}.
 
 # Methods
 
@@ -36,7 +38,7 @@ See Table 1 and Figure 1.
 
 **Table 1.** Une légende de tableau avec de l'*emphase*, du **gras**, des maths $\sigma^{2}$, et une citation (2).
 
-![**Figure 1.** Une légende de figure avec *emphase* et maths $\alpha$.](media/rId19.png){width="0.16666666666666666in" height="0.1527777777777778in"}
+![**Figure 1.** Une légende de figure avec *emphase* et maths $\alpha$, et la borne supérieure 0.954.](media/rId19.png){width="0.16666666666666666in" height="0.1527777777777778in"}
 
 An unlabelled figure, which the manuscript does not number:
 
@@ -54,4 +56,4 @@ Prose in a wrapper that also holds the supplement boundary.
 
 4\. Germain S. Sur le problème de la rotation d'un corps solide. Acta Mathematica. 1889.
 
-[^1]: The footnote itself cites something (3) and contains *emphasis*.
+[^1]: The footnote itself cites something (3) and contains *emphasis* and a number to three places, 0.871.

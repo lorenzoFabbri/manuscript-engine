@@ -1,0 +1,3 @@
+title: A results file that does not exist
+build:
+  results-file: ../results/absent.json

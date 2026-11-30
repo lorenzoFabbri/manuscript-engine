@@ -1,6 +1,6 @@
 # Supplementary Material
 
-Supplementary prose inside the same wrapper.
+Supplementary prose inside the same wrapper, with an E-value of 1.54.
 
 ## Supplementary figures
 

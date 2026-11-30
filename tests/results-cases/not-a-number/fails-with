@@ -1,0 +1,5 @@
+line 3: primary.label is a string ("0.87"), not a number
+line 5: primary.not_estimated is null, not a number
+line 7: primary.unboxed is a list, not a number; R writes a single number as a one-element list unless write_json() is given auto_unbox = TRUE
+line 9: primary.subgroups is an object, not a number
+line 11: primary.converged is a boolean, not a number

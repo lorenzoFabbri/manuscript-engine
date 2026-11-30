@@ -1,0 +1,2 @@
+line 3: primary.hr resolves to nothing: primary has no member hr
+line 5: primary.rr.lower resolves to nothing: primary.rr is a number, so it has no member lower

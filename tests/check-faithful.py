@@ -32,6 +32,12 @@ ADDED_MARKERS = (
     "ORCID:",
 )
 
+# [primary.rr]{.result digits=2}: the key, then the attribute block.
+RESULT_SPAN = re.compile(r"\[([^\[\]]*)\]\{([^}]*\.result\b[^}]*)\}")
+
+# Caption text that may hold a bracketed span, such as a result, one level deep.
+CAPTION = r"(?:[^\[\]]|\[[^\[\]]*\])*"
+
 
 class Report:
     def __init__(self, paper: str) -> None:
@@ -140,6 +146,9 @@ def strip_syntax(markdown: str) -> str:
     out = re.sub(r"^:::+.*$", " ", out, flags=re.MULTILINE)  # div fences
     # Footnote labels become numbers in the output; the note's prose does not,
     # and is still checked.
+    # A result span's key becomes the number it points at, which
+    # check_results looks for.
+    out = RESULT_SPAN.sub(" ", out)
     out = re.sub(r"^\[\^[^\]]+\]:", " ", out, flags=re.MULTILINE)
     out = re.sub(r"\[\^[^\]]+\]", " ", out)
     out = re.sub(r"\[-?@[^\]]*\]", " ", out)  # bracketed citations
@@ -261,7 +270,8 @@ def captions_from_source(paper: Path) -> list[str]:
     """The caption text of every labelled figure and table, from the source."""
     text = (paper / "main.md").read_text()
     captions = [
-        m.group(1) for m in re.finditer(r"!\[([^\]]*)\]\([^)]*\)\{#(?:fig|tbl):", text)
+        m.group(1)
+        for m in re.finditer(rf"!\[({CAPTION})\]\([^)]*\)\{{#(?:fig|tbl):", text)
     ]
     for m in re.finditer(
         r"^::: \{#(?:fig|tbl):[^}]*\}\s*$(.*?)^:::\s*$",
@@ -404,7 +414,7 @@ def check_no_leakage(report: Report, built: Path) -> None:
 
 # `![caption](path){#fig:label}` — the syntax the manuscript uses to declare a
 # numbered figure.
-LABELLED_FIGURE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)\{#(fig:[^}\s]+)[^}]*\}")
+LABELLED_FIGURE = re.compile(rf"!\[{CAPTION}\]\(([^)]+)\)\{{#(fig:[^}}\s]+)[^}}]*\}}")
 
 
 def figures_from_source(paper: Path) -> tuple[list[str], list[str]]:
@@ -485,6 +495,63 @@ def check_bundle(report: Report, paper: Path, facts: dict) -> None:
     )
 
 
+def expected_results(paper: Path, source: str) -> list[str]:
+    """Each result span in `source`, written as the build should write it.
+
+    Formatted by Python rather than by the filter, so the check is a second
+    implementation of the rule and not the filter asked about itself. Python's
+    fixed-point formatting rounds the stored double to the nearest decimal, as
+    C's printf, and therefore R's formatC and sprintf, do.
+    """
+    spans = RESULT_SPAN.findall(source)
+    if not spans:
+        return []
+    out = subprocess.run(
+        ["yq", "-o=json", ".build", str(paper / "paper.yml")],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    build = json.loads(out.stdout) or {}
+    results = json.loads((paper / build["results-file"]).read_text())
+    mark = build.get("results-big-mark") or ""
+
+    written = []
+    for key, attributes in spans:
+        value = results
+        for segment in key.split("."):
+            value = value[segment]
+        digits = int(re.search(r"digits=\"?(\d+)", attributes).group(1))
+        text = f"{value:,.{digits}f}".replace(",", mark).replace("-", "−")
+        written.append(text)
+    return written
+
+
+def check_results(
+    report: Report, paper: Path, built: Path, label: str, source: str
+) -> None:
+    """Every number `source` points at reaches the document, as R prints it."""
+    wanted = expected_results(paper, source)
+    if not wanted:
+        return
+    if built.suffix == ".pdf":
+        # pdftotext writes every space as an ASCII one, so the big mark itself
+        # is checked in the DOCX, and only its position here.
+        text = re.sub(r"[^\S\n]", " ", pdf_text(built))
+        wanted = [re.sub(r"\s", " ", w) for w in wanted]
+    else:
+        text = pandoc_text(built)
+
+    missing = [
+        w for w in wanted if not re.search(rf"(?<![\d.]){re.escape(w)}(?![\d])", text)
+    ]
+    report.check(
+        not missing,
+        f"{label} prints every result the manuscript points at",
+        f"absent: {missing[:5]}",
+    )
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         sys.stderr.write("usage: check-faithful.py <paper-dir>\n")
@@ -509,6 +576,8 @@ def main() -> None:
     check_checklist_anchors(report, paper, main_docx)
     check_no_leakage(report, main_docx)
     check_bundle(report, paper, facts)
+    main_src, supp_src = split_source(paper)
+    check_results(report, paper, main_docx, "main", main_src)
 
     supplement = build / "supplement.docx"
     declares_supplement = "{#sec:supp" in (paper / "main.md").read_text()
@@ -517,10 +586,12 @@ def main() -> None:
         check_no_unresolved(report, supplement, "supplement")
         check_no_source_syntax(report, supplement, "supplement")
         check_numbering(report, supplement, facts, "supplement")
+        check_results(report, paper, supplement, "supplement", supp_src)
 
     pdf = build / "main.pdf"
     if pdf.exists():
         check_no_unresolved(report, pdf, "pdf")
+        check_results(report, paper, pdf, "pdf", main_src + supp_src)
 
     print(
         f"[faithful] {report.paper}: {report.checks - len(report.failures)}/{report.checks} passed"

@@ -1,0 +1,3 @@
+title: A results file that is not JSON
+build:
+  results-file: ../results/broken.json

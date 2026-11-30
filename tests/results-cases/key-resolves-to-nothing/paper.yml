@@ -1,0 +1,3 @@
+title: A key that resolves to nothing
+build:
+  results-file: ../results/results.json

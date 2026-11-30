@@ -1,0 +1,3 @@
+title: A declared results file, not yet written, and no result spans
+build:
+  results-file: ../results/absent.json

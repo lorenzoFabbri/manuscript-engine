@@ -30,5 +30,9 @@ build:
   csl: vancouver
   typst-theme: default
   zotero-collection: ""
+  results-file: results/results.json
+  # A narrow no-break space, as French sets thousands, so a mark that is
+  # neither ASCII nor visible has to survive from here to the PDF.
+  results-big-mark: " "
   limits:
     abstract: 200

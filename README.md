@@ -37,6 +37,34 @@ The engine relies on one thing only: that it runs with the document folder as th
 
 Tags are never moved or deleted, because a paper's pin has to stay reachable from a ref this repository advertises. A pinned commit that stops being reachable is a paper nobody can clone.
 
+## Numbers from the analysis
+
+A number the study reports is written in the manuscript as a pointer into the analysis's output, with the number of decimal places to print, and the build writes the value:
+
+```markdown
+The risk ratio was [primary.rr]{.result digits=2} (95% confidence interval [primary.ci_low]{.result digits=2} to [primary.ci_high]{.result digits=2}).
+```
+
+The analysis writes its results, after disclosure control, as one JSON object of unrounded numbers. A key is a dotted path into nested objects, so `primary.rr` reads 0.87136 from `{"primary": {"rr": 0.87136}}`; a name that itself contains a dot cannot be reached, so the analysis nests or uses underscores. From R, `jsonlite::write_json(results, path, auto_unbox = TRUE, digits = NA)` writes such a file. Without `auto_unbox` every number becomes a one-element list, which the build rejects, and without `digits = NA` jsonlite rounds every value to four decimal places before the engine sees it.
+
+`paper.yml` names the file, relative to the folder `paper.yml` is in, which in a study repository is usually beside the documents:
+
+```yaml
+build:
+  results-file: ../results/results.json
+  results-big-mark: ","      # optional; without it, no thousands separator
+```
+
+`digits` counts decimal places, and the value is rounded as C's `printf("%.*f")` rounds it. R's `formatC(x, format = "f", digits = d)` and `sprintf("%.2f", x)` call the same function, so a table the analysis formats with either prints the same digits as the text. The rule rounds the value stored in the double, not the decimal the analysis printed: 2.675 prints 2.67, because the stored double lies just below 2.675, and 0.125, which is stored exactly, prints 0.12, the tie going to the even digit. `formatC` without `format = "f"` counts significant digits instead, and does not match.
+
+A negative value is written with the minus sign, U+2212, rather than the hyphen R writes, so the DOCX, the PDF and the bundle, which packages the DOCX, all carry the same character. A value that rounds to zero keeps its sign, −0.00, as R prints it. A table formatted in R carries the hyphen unless the analysis replaces it.
+
+`results-big-mark` groups the integer part in threes, as `formatC(big.mark = )` does, so 1234567 prints 1,234,567 with `","`. It is declared once per document because it is the journal's house style rather than a property of any one number; set it to the same string the analysis passes to `big.mark`, and a narrow no-break space, `" "`, works as well as a comma.
+
+In the DOCX a co-author sees the number as ordinary text, with nothing marking it as filled, because the journal receives the same file. A number corrected in Word therefore changes nothing in the source: the correction belongs in the analysis.
+
+The build stops when a key resolves to nothing in the file, when `digits` is missing or is not a whole number from 0 to 99, when the value is not a number (a string, `null`, a list or an object), when the file cannot be read or is not a JSON object, and when the manuscript holds result spans but `paper.yml` declares no file. Every problem in the document is reported before the build stops, each with its line in `main.md`, found by searching for the span as written; a span broken across two lines is reported without one. A document that declares a file but holds no result span builds whether or not the file exists yet, so a protocol or an early draft can carry the declaration before the analysis has run.
+
 ## What is here
 
 | | |
@@ -46,7 +74,7 @@ Tags are never moved or deleted, because a paper's pin has to stay reachable fro
 | `filters/` | one job each. `filters/README.md` explains each, and how to add one. |
 | `styles/` | CSL files, and `submission-rules/` — one profile per journal |
 | `templates/` | the Typst theme, and where a Word reference-doc goes if you add one |
-| `tests/` | five complete papers, a golden diff, and checks against the source; a study of two documents built from an engine one level up |
+| `tests/` | five complete papers, a golden diff, and checks against the source; a study of two documents built from an engine one level up; documents that must stop on a number they cannot trace |
 | `rename_for_submission.py` | packages the journal bundle behind a paper's `make submit` |
 | `refresh-bib.sh` | rebuilds `references.bib` from a Zotero collection, behind a paper's `make bib` |
 | `crossref.yml` | pandoc-crossref's caption settings, which it reads only from a metadata file |
@@ -57,11 +85,11 @@ Each directory documents itself: `filters/README.md`, `styles/README.md`, `style
 ## Developing it
 
 ```sh
-make check    # build all five test papers and the study, diff the papers, and check them against their sources
+make check    # build the five test papers, the results cases and the study; diff the papers and check them against their sources
 make lint     # shellcheck, ruff, yamllint
 ```
 
-`make check` takes about fifteen seconds and builds twenty-one documents, a DOCX pair and a PDF for each of the five papers and the two study documents, plus a submission bundle for each that names a journal and has figures. `CLAUDE.md` holds the rules that are easy to break by accident, and how to cut a release.
+`make check` takes about twenty seconds and builds twenty-one documents, a DOCX pair and a PDF for each of the five papers and the two study documents, plus a submission bundle for each that names a journal and has figures. It also builds the eight documents under `tests/results-cases/` to DOCX: seven must stop with the message their case states, and one must build. `CLAUDE.md` holds the rules that are easy to break by accident, and how to cut a release.
 
 ## Requirements
 
