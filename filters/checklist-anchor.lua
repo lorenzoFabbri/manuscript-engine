@@ -40,6 +40,11 @@
   the bookmark after the identifier verbatim, and a second one of the same name
   would be a duplicate.
 
+  A class names one place. Word keeps only one of two bookmarks with the same
+  name, so a class on two blocks would leave a checklist pointing at
+  whichever Word kept; the build stops instead, naming the class and the
+  lines that carry it.
+
   This filter only tags. Whether the checklist is complete, and whether the
   anchored text actually answers the item, are questions for a person.
 ]]
@@ -105,11 +110,64 @@ local function anchor(el)
   return el
 end
 
-function Header(el) return anchor(el) end
+--- The lines of the manuscript where a class is written, found by searching,
+--- since pandoc's Markdown reader keeps no source positions.
+local function lines_of(class)
+  local lines = {}
+  local name = PANDOC_STATE.input_files[1]
+  local file = name and io.open(name, "r")
+  if not file then return lines end
+  local n = 0
+  for line in file:lines() do
+    n = n + 1
+    local at = line:find("." .. class, 1, true)
+    while at do
+      if not line:sub(at + #class + 1, at + #class + 1):match("[%w_-]") then
+        table.insert(lines, n)
+        break
+      end
+      at = line:find("." .. class, at + 1, true)
+    end
+  end
+  file:close()
+  return lines
+end
 
-function Div(el) return anchor(el) end
+--- Stop the build when one checklist class tags two blocks.
+local function check_unique(doc)
+  local count, order = {}, {}
+  local function note(class)
+    if class == nil then return end
+    if count[class] == nil then table.insert(order, class) end
+    count[class] = (count[class] or 0) + 1
+  end
+  doc:walk({
+    Header = function(el) note(find_checklist_class(el.classes)) end,
+    Div = function(el) note(find_checklist_class(el.classes)) end,
+    Para = function(el)
+      local first = el.content[1]
+      if first and first.t == "Span" then note(find_checklist_class(first.classes)) end
+    end,
+  })
+  local twice = {}
+  for _, class in ipairs(order) do
+    if count[class] > 1 then table.insert(twice, class) end
+  end
+  if #twice == 0 then return nil end
 
-function Para(el)
+  local name = PANDOC_STATE.input_files[1] or "the manuscript"
+  for _, class in ipairs(twice) do
+    local lines = lines_of(class)
+    local where = #lines == 0 and "" or
+      ((#lines == 1 and "line " or "lines ") .. table.concat(lines, ", ") .. ": ")
+    io.stderr:write("[checklists] ERROR " .. name .. ", " .. where .. "." .. class .. " tags " ..
+      count[class] .. " blocks, and Word keeps only one bookmark of a name\n")
+  end
+  io.stderr:write("[checklists]        Keep each class on the one block a checklist should send the reader to.\n")
+  os.exit(5, true)
+end
+
+local function Para(el)
   -- A paragraph carries attributes through a bracketed span at its start,
   -- which is the only way to tag one in Markdown. The anchor is lifted onto a
   -- Div so it is a block-level target in every output format.
@@ -124,3 +182,12 @@ function Para(el)
   add_bookmark(div, tag)
   return div
 end
+
+return {
+  { Pandoc = check_unique },
+  {
+    Header = function(el) return anchor(el) end,
+    Div = function(el) return anchor(el) end,
+    Para = Para,
+  },
+}
