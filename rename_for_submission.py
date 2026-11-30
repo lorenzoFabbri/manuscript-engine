@@ -255,8 +255,10 @@ def read_limits(build: dict, problems: list[str]) -> dict:
     return readable
 
 
-def read_checklists(build: dict, rules: JournalRules, problems: list[str]) -> list[str]:
-    """The reporting checklists this paper sends.
+def read_checklists(
+    build: dict, rules: JournalRules, problems: list[str]
+) -> tuple[list[str], str]:
+    """The reporting checklists this paper sends, and where the list came from.
 
     A journal's profile names the checklists its usual article needs, but which
     apply depends on the study's design: IJE wants STROBE for an observational
@@ -265,8 +267,9 @@ def read_checklists(build: dict, rules: JournalRules, problems: list[str]) -> li
     the profile's.
     """
     own = build.get("checklists")
+    from_profile = f"checklist_required in the {rules.journal_key} profile"
     if own is None:
-        return list(rules.checklist_required)
+        return list(rules.checklist_required), from_profile
     if isinstance(own, str):
         own = [own]
     if not isinstance(own, list) or not all(isinstance(s, str) for s in own):
@@ -274,14 +277,14 @@ def read_checklists(build: dict, rules: JournalRules, problems: list[str]) -> li
             "build.checklists in paper.yml must be a list of checklist names, such "
             "as [strobe, record]."
         )
-        return []
+        return [], "build.checklists in paper.yml"
     if sorted(own) != sorted(rules.checklist_required):
         profile = ", ".join(rules.checklist_required) or "none"
         sys.stderr.write(
             f"[packager] checklists from paper.yml: {', '.join(own) or 'none'} "
             f"(the {rules.journal_key} profile names {profile})\n"
         )
-    return [s.lower() for s in own]
+    return [s.lower() for s in own], "build.checklists in paper.yml"
 
 
 def check_limits(stats: dict, limits: dict) -> list[str]:
@@ -572,8 +575,16 @@ def plan_cover_letter(paper_root: Path, plan: Plan) -> str | None:
     return None
 
 
-def plan_checklists(paper_root: Path, plan: Plan, wanted: list[str]) -> list[str]:
+def plan_checklists(
+    paper_root: Path, plan: Plan, named: tuple[list[str], str]
+) -> list[str]:
+    """Plan each checklist the paper sends; one without its file is a problem.
+
+    The problem names where the list came from, paper.yml or the profile,
+    since that is where the author either adds the file or changes the list.
+    """
     rules = plan.rules
+    wanted, source = named
     planned = []
     for std in wanted:
         for ext in ("pdf", "docx", "md"):
@@ -588,8 +599,8 @@ def plan_checklists(paper_root: Path, plan: Plan, wanted: list[str]) -> list[str
                 break
         else:
             plan.problem(
-                f"{rules.display_name} requires the {std.upper()} checklist; expected "
-                f"checklists/{std}.(pdf|docx|md)."
+                f"{source} names the {std.upper()} checklist, and checklists/ holds no "
+                f"{std}.pdf, {std}.docx or {std}.md."
             )
     return planned
 

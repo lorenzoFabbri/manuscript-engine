@@ -1395,8 +1395,17 @@ def check_packager_stops(report: Report, paper: Path) -> None:
         (
             "a checklist named in paper.yml with no file",
             5,
-            "requires the STROBE checklist",
+            "build.checklists in paper.yml names the STROBE checklist",
             {"edits": ('.build.checklists = ["strobe"]',)},
+        ),
+        (
+            "a checklist the profile requires with no file",
+            5,
+            "checklist_required in the needs profile names the CONSORT checklist",
+            {
+                "journal": "needs",
+                "profile": profile_text("needs", "checklist_required: [consort]\n"),
+            },
         ),
         (
             "build.checklists that is not a list",
@@ -1474,7 +1483,7 @@ def check_packager_stops(report: Report, paper: Path) -> None:
         wanted = [
             "figures/b.png referenced but missing",
             "tables/ must hold t2.docx",
-            "requires the STROBE checklist",
+            "names the STROBE checklist",
             "main text is",
             "4 problem(s), so nothing was packaged",
         ]

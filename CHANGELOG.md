@@ -6,6 +6,7 @@ Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. 
 
 ## Unreleased
 
+- When a checklist has no file, `make submit` says whether `build.checklists` in `paper.yml` or the journal's profile asked for it. It said only that the journal required it, so an author who had named the checklist in `paper.yml` was sent to look at the journal's rules.
 - `make submit` with a `build.limits` block whose every value is empty or `~` warns that the block sets no limit. It said there was no `build.limits` in `paper.yml`, so an author looking at the block was told it was not there.
 - `make submit` checks everything before it copies anything and reports every problem it finds in one run, then stops with exit 5 and writes no bundle. It stopped at the first problem, so a paper with a missing table, a missing checklist and a limit exceeded took three runs to hear of all three, and each kind stopped with its own code: 4, 6 or 9. A profile with a `bundle_format` the packager does not know now stops it with exit 3 before anything is checked. `styles/submission-rules/README.md` lists the exit codes.
 - A figure or table number typed into the prose, such as "Table 3", "Figure S2" or "Tables 2 and 3", is warned about with its line and the label to write, such as `@tbl:sensitivity`, in `make docx`, `make pdf` and `make docx-live`. A typed number stays as written when the item moves, so it went stale without a word. The build warns rather than stops, since "Table 2 of Smith et al." means another paper's table.
