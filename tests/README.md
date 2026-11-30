@@ -47,6 +47,7 @@ Per paper, against the source rather than a recording:
 - **the bundle numbers figures as the manuscript does**, compared by content
 - **figures in a format the journal's own page accepts are packaged without a warning**, for the journals listed with a quotation from their page in `check-faithful.py`; `causal-cohort` submits PNG figures to IJE
 - **the bundle carries every checklist the paper names**, from `build.checklists` in `paper.yml` or, without it, from the profile; `causal-cohort` names STROBE and RECORD
+- **packaging for a profile that awaits a check against its page says so**: `ije`, listed in `check-faithful.py`, must print the unverified warning
 - **every result the manuscript points at is printed** in the DOCX, the supplement and the PDF. The check formats each value from the results file in Python, a second implementation of the rounding rule, so the filter is not asked about itself.
 
 Per document of the study, with the rest of the repository locked:

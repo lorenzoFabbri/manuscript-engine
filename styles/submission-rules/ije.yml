@@ -2,8 +2,8 @@ journal_key: ije
 display_name: International Journal of Epidemiology
 figure_rules:
   max_figures: 8             # tables and figures share one limit of 8
-  # "in an image format such as eps or high-resolution tiff, png or jpg
-  # files. Please do not submit figures in PDF, docx or pptx format."
+  # The page: "Please do not submit figures in PDF, docx or pptx format",
+  # asking for an image format such as eps, tiff, png or jpg instead.
   format: [eps, tiff, tif, png, jpg, jpeg]
 
 table_rules:
@@ -22,14 +22,13 @@ bundle_format: zip
 checklist_required:
   - strobe
 
-verified: true
-checked: "2026-11-30"
+verified: false
+checked: "2026-08-12"
 source_url: "https://academic.oup.com/ije/pages/General_Instructions"
 
 special_requirements: |
+  Unverified. The figure format asked for PDF, which the page refuses; it was corrected from that one sentence, and nothing else here has been read against the page since 2026-08-12. The page refuses scripted requests: open it in a browser and check every value before submitting.
   Tables and figures share a single limit of 8 items; the packager checks each against 8 separately, so confirm the combined count by hand.
   A separate Key Messages section of 3 bullet points is required.
-  STROBE is required for observational studies, and RECORD as well where they use routinely collected health data; PRISMA is encouraged for systematic reviews and meta-analyses of trials, MOOSE for meta-analyses of observational studies. A paper whose design needs another list than STROBE alone names it in its own paper.yml, as build.checklists: [strobe, record].
+  STROBE is required for observational studies, RECORD for routinely-collected health data, PRISMA for systematic reviews and meta-analyses. A paper names the list its design needs in its own paper.yml, as build.checklists: [strobe, record].
   References follow Oxford SCIMED style.
-  Figures go as eps, tiff, png or jpg, at least 300 dpi and 300 mm (3600 pixels) wide; the page refuses PDF, docx and pptx figures. Tables go in editable Word or Excel format, not PDF.
-  The page refuses scripted requests, so on 30 November 2026 it was read through a fetching tool that returned its sentences quoted; open it in a browser before submitting.

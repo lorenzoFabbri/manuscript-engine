@@ -78,7 +78,7 @@ build:
 
 Two profiles — `ajph` and `statistics-in-medicine` — were read from an archived copy of a page that refuses automated requests. They are `verified: true` because the text was the publisher's own, and each says so in `special_requirements`, because an archive can be behind the live page.
 
-Four profiles here are unverified: `cebp`, `nature-medicine`, `nejm-perspective` and `research-synthesis-methods`. In each case the publisher's page refuses automated requests. Open the `source_url` in a browser and fill in the values before submitting.
+Five profiles here are unverified: `cebp`, `nature-medicine`, `nejm-perspective`, `research-synthesis-methods` and `ije`. For the first four, the publisher's page refuses automated requests. `ije` was marked verified, but one sentence of its page showed its figure format was wrong; the format was corrected from that sentence, and its other values have not been checked against the page since. Open the `source_url` in a browser and fill in the values before submitting.
 
 `checked` is the date the values were last read. Journals change limits without notice; a profile checked long ago deserves a look before a first submission.
 

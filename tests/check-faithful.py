@@ -718,6 +718,14 @@ def check_bundle(report: Report, paper: Path, facts: dict) -> None:
         f"missing: {absent}",
     )
 
+    # A profile not checked against its page must say so when it is used.
+    if journal in AWAITING_RECHECK:
+        report.check(
+            "is not marked verified" in result.stderr,
+            f"packaging for {journal}, whose profile awaits a check, says so",
+            result.stderr.strip()[:300],
+        )
+
     # Figure formats a journal's own page names as accepted, quoted here
     # independently of its profile, for the journals the test papers submit to.
     accepted = PAGE_FIGURE_FORMATS.get(journal)
@@ -734,11 +742,15 @@ def check_bundle(report: Report, paper: Path, facts: dict) -> None:
             )
 
 
-# IJE, https://academic.oup.com/ije/pages/General_Instructions: "Each figure
-# should be submitted separately from the text in an image format such as eps
-# or high-resolution tiff, png or jpg files. Please do not submit figures in
-# PDF, docx or pptx format."
+# IJE, https://academic.oup.com/ije/pages/General_Instructions: "Please do not
+# submit figures in PDF, docx or pptx format", asking for an image format such
+# as eps, tiff, png or jpg.
 PAGE_FIGURE_FORMATS = {"ije": {"eps", "tiff", "png", "jpg"}}
+
+# Profiles found wrong against their page and corrected from one sentence of
+# it, whose other values nobody has read again: until someone does, packaging
+# for them must warn.
+AWAITING_RECHECK = {"ije"}
 
 
 def expected_results(paper: Path, source: str) -> list[str]:

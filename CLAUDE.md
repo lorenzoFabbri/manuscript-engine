@@ -59,7 +59,7 @@ make check   # build every test paper, diff it, and check it against its source
 
 A profile holds what the journal wants a file to be called and what it requires alongside the manuscript. Word and reference limits do not belong here: they live in the paper's own `paper.yml` under `build.limits`, because a limit read from a publisher's page goes stale, and limits kept in the engine would all go stale together where the author about to submit cannot see them. The checklists a profile requires are its usual article's; a paper whose design needs others names them under `build.checklists` in its `paper.yml`, which replaces the profile's list, so no paper has to edit a profile. An unrecognised key in a profile is an error, not an ignored line.
 
-Every profile carries `verified` and `source_url`, and a `checked` date once someone has read the publisher's page. Never write a value you have not read in the publisher's own text; where that text came from an archived copy, say so in `special_requirements`. `verified: false` with empty values is correct and useful; a plausible guess is neither. Four profiles are currently unverified because the publishers block automated requests.
+Every profile carries `verified` and `source_url`, and a `checked` date once someone has read the publisher's page. Never write a value you have not read in the publisher's own text; where that text came from an archived copy, say so in `special_requirements`. `verified: false` with empty values is correct and useful; a plausible guess is neither. Five profiles are currently unverified because the publishers block automated requests; `styles/submission-rules/README.md` names them.
 
 ## Cutting a release
 
