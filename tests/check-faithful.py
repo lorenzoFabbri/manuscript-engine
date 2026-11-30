@@ -359,6 +359,24 @@ def check_affiliations(report: Report, paper: Path, built: Path, label: str) -> 
     )
 
 
+def check_no_bare_marks(report: Report, built: Path, label: str) -> None:
+    """No line of the byline is an affiliation mark with nothing after it.
+
+    A paper just cloned has an institute with an empty name, which must print
+    neither its line nor its mark.
+    """
+    bare = [
+        line
+        for line in pandoc_text(built).splitlines()
+        if re.fullmatch(r"\s*[¹²³⁴⁵⁶⁷⁸⁹⁰,*✉]+\s*", line)
+    ]
+    report.check(
+        not bare,
+        f"{label} prints no affiliation mark without its affiliation",
+        f"lines: {bare[:3]}",
+    )
+
+
 def check_author_property(report: Report, paper: Path, built: Path, label: str) -> None:
     """Word's Author property holds the authors' names and nothing else.
 
@@ -837,6 +855,7 @@ def main() -> None:
     check_no_leakage(report, main_docx)
     check_affiliations(report, paper, main_docx, "main")
     check_author_property(report, paper, main_docx, "main")
+    check_no_bare_marks(report, main_docx, "main")
     check_bundle(report, paper, facts)
     main_src, supp_src = split_source(paper)
     check_results(report, paper, main_docx, "main", main_src)

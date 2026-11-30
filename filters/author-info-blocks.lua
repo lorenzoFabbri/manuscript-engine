@@ -105,13 +105,35 @@ end
 
 --- Generate a block list all affiliations, marked with arabic numbers.
 local function create_affiliations_blocks(affiliations)
-    local affil_lines = List:new(affiliations):map(function(affil, i)
-        local num_inlines = List:new{
-            pandoc.Superscript {pandoc.Str(tostring(i))}, pandoc.Space()
-        }
-        return num_inlines .. affil.name
-    end)
+    -- An institute without a name yet, as in a paper just cloned, gets no
+    -- line; the others keep their numbers, so each mark still matches.
+    local affil_lines = List:new{}
+    for i, affil in ipairs(affiliations or {}) do
+        if present(affil.name) then
+            affil_lines:insert(List:new{
+                pandoc.Superscript {pandoc.Str(tostring(i))}, pandoc.Space()
+            } .. affil.name)
+        end
+    end
+    if #affil_lines == 0 then return nil end
     return {pandoc.Para(intercalate(affil_lines, {pandoc.LineBreak()}))}
+end
+
+-- Drop each author's mark for an institute that has no name, so no byline
+-- points at a line that is not there.
+local function drop_unnamed_institutes(authors, affiliations)
+    local named = {}
+    for i, affil in ipairs(affiliations or {}) do
+        named[i] = present(affil.name)
+    end
+    for _, author in ipairs(authors) do
+        local kept = List:new{}
+        for _, idx in ipairs(author.institute or {}) do
+            local n = tonumber(type(idx) == 'table' and stringify(idx) or idx)
+            if n == nil or named[n] then kept:insert(idx) end
+        end
+        author.institute = kept
+    end
 end
 
 --- Generate a block element containing the correspondence information
@@ -197,6 +219,8 @@ return {
             local mark = function(mark_name)
                 return default_marks[mark_name]
             end
+
+            drop_unnamed_institutes(doc.meta.author, doc.meta.institute)
 
             body:extend(
                 create_equal_contributors_block(doc.meta.author, mark) or {})
