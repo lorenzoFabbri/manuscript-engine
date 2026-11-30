@@ -6,6 +6,7 @@ Releases are tagged from 2.3.0 onwards. The entries below that predate the split
 
 ## Unreleased
 
+- The study check's search for a path in a built document reads the whole document. It stopped at the first match, and under `pipefail` the closed pipe killed the program writing the document, so a path found early in a long one was reported as no path.
 - `LICENSE` holds the MIT licence alone, so GitHub recognises it. The paragraph appended to it about third-party components repeated what `README.md` and `filters/README.md` record.
 - `make submit` names each image set in the text rather than as a figure, such as `![](img/logo.png)` within a paragraph, as one it does not package. It already said so for an unlabelled figure; an image in the text was left out of the bundle without a word.
 - A profile with `bundle_format: tar` packages to `submission-<journal>.tar.gz`, and one with `none` to a folder `submission-<journal>`. Both kept the `.zip` that `make submit` asks for, writing `submission-<journal>.zip.tar.gz` and a folder named `submission-<journal>.zip`. No shipped profile names either form.

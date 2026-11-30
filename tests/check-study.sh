@@ -106,6 +106,23 @@ lock() {
 # The text of a built DOCX's XML parts, where a title or a path would show.
 docx_xml() { unzip -p "$1" '*.xml' 2>/dev/null; }
 
+# Whether the text on stdin names the study or the engine beside it. grep
+# reads to the end rather than stopping at the first match, as -q would:
+# under pipefail the writer, killed by the closed pipe, would turn a path
+# found early in a long document into no path at all.
+records_path() { grep -F -e "$STUDY" -e "../engine" >/dev/null; }
+
+# A path at the start of a document longer than a pipe's buffer must still be
+# found.
+probe="$tmp/probe.docx"
+python3 - "$probe" "$STUDY" <<'PY'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w") as zf:
+    zf.writestr("docProps/core.xml", f"<subject>{sys.argv[2]}</subject>\n")
+    zf.writestr("word/document.xml", "<w:t>filler</w:t>\n" * 100000)
+PY
+docx_xml "$probe" | records_path || fail "the path check misses a path early in a long document"
+
 for doc in "${documents[@]}"; do
     targets=(docx pdf)
     journal=$(yq -r '.build.journal // ""' "$STUDY/$doc/paper.yml")
@@ -152,11 +169,11 @@ for doc in "${documents[@]}"; do
 
     # Where the study sits on this machine must not travel with the document.
     for out in "$build/main.docx" "$build/supplement.docx"; do
-        if docx_xml "$out" | grep -qF -e "$STUDY" -e "../engine"; then
+        if docx_xml "$out" | records_path; then
             fail "$doc: $(basename "$out") records a path into the study"
         fi
     done
-    if [[ -f "$build/main.pdf" ]] && pdftotext "$build/main.pdf" - 2>/dev/null | grep -qF -e "$STUDY" -e "../engine"; then
+    if [[ -f "$build/main.pdf" ]] && pdftotext "$build/main.pdf" - 2>/dev/null | records_path; then
         fail "$doc: main.pdf records a path into the study"
     fi
 done

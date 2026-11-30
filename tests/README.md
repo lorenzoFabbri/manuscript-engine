@@ -69,7 +69,7 @@ Per document of the study, with the rest of the repository locked:
 - nothing outside the document changed, compared by checksum, which catches a write the permissions did not stop, as when the suite runs as root
 - the document carries its own title and not its neighbour's
 - only the document with a `reference-doc.docx` is styled by it
-- no path into the study, absolute or `../engine`, reaches the DOCX or the PDF
+- no path into the study, absolute or `../engine`, reaches the DOCX or the PDF, and the check finds a path at the start of a document longer than a pipe's buffer
 
 From the study's root, through `study.mk`:
 
@@ -176,6 +176,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | `help:` instead of `help::` in `document.mk` or `study.mk` | the study's `help::` check |
 | `study.mk` finding no documents, or `make clean` at the root cleaning none | the study's root checks |
 | a document's or the root's Makefile without its guard | the study's empty-engine check |
+| `grep -q` in the study's path check, which under `pipefail` misses a path found early in a long document | the path check's probe |
 | dropping `fill-results` from the pipeline | results printed, and every case in `results-cases/` |
 | rounding half up instead of as `printf` | results printed |
 | a hyphen-minus for negative values, or no thousands separator | results printed |
