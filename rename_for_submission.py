@@ -391,6 +391,19 @@ def collect_figures(
         )
 
     numbered = [f for f in (stats.get("figures") or []) if f.get("labelled")]
+    packaged = {f["src"] for f in numbered}
+    loose = list(
+        dict.fromkeys(
+            i["src"] for i in (stats.get("images") or []) if i["src"] not in packaged
+        )
+    )
+    if loose:
+        sys.stderr.write(
+            f"[packager] WARN: {len(loose)} image(s) sit in the text rather than in a "
+            f"figure, so the manuscript does not number them and they are not "
+            f"packaged: {', '.join(loose)}\n"
+        )
+
     main_figures = [f["src"] for f in numbered if not f["supplement"]]
     supp_figures = [f["src"] for f in numbered if f["supplement"]]
     if not main_figures and not supp_figures:

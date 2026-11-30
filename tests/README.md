@@ -51,6 +51,7 @@ Per paper, against the source rather than a recording:
 - **nothing leaks from the main DOCX** — no build settings in its document properties, no `/Users/` or `/home/` path in any of its XML parts
 - **the bundle numbers figures and tables as the manuscript does**, compared by content, and each keeps its own file's extension; `causal-cohort` has a table written as `.xlsx`
 - **figures in a format the journal's own page accepts are packaged without a warning**, for the journals listed with a quotation from their page in `check-faithful.py`, and **no figure is warned about when the profile states no format**; `causal-cohort` submits PNG figures to IJE, `systematic-review` to a profile that states none
+- **every image the bundle leaves out is named in a warning**: each image in `main.md` that is not a labelled figure, which on `kitchen-sink` are an unlabelled figure and an image set in the text
 - **packaging with a profile that names no files says the names are the engine's**
 - **a file the profile names keeps its own extension**: a `cover-letter.pdf` stays a `.pdf` under a profile that names `cover-letter.docx`, and `main_docx: Main` gives `Main.docx`; checked on a copy of `editorial` with a profile written into a copy of the packager
 - **two files given one name stop packaging**, with exit 3 and both files named: a checklist name without `{std}`, for a copy of `editorial` that sends two checklists
@@ -148,6 +149,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | the packager finding a table only by the profile's extension | the bundle, on `causal-cohort` |
 | packaging with the engine's names without saying so | the engine's-names check |
 | the packager copying an unlabelled figure as well | the bundle, on `kitchen-sink` |
+| the packager leaving out an image set in the text without a word | the left-out image check, on `kitchen-sink` |
 | the packager taking a profile's whole file name, extension and all | the extension check, on `editorial` |
 | the packager copying a file over one already packaged under that name | the one-name check, on `editorial` |
 | the packager reading only the limit keys it knows, or comparing a limit that is not a number | the unreadable-limit checks, on `editorial` |

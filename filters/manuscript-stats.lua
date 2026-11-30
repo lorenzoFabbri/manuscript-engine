@@ -7,14 +7,17 @@ Writes a JSON summary to the path given in the `stats_out` metadata key:
     "main_text_words": N,
     "references": ["key", …],
     "figures": [{"src": "figures/flow.png", "supplement": false, "labelled": true}, …],
+    "images":  [{"src": "img/logo.png", "supplement": false}, …],
     "tables":  [{"id": "baseline", "supplement": false, "inline": false}, …],
     "supplement": false }
 
 Tables are listed in the one sequence the manuscript numbers them in: a
 placeholder div, whose file the packager copies, and a table written in the
 manuscript, marked inline, which the packager counts but has no file to copy.
-`supplement` says whether the manuscript has a supplement, a heading labelled
-{#sec:supp}; the driver builds a supplementary DOCX either way.
+`images` lists the images set in the text rather than as a figure, which the
+manuscript does not number and the packager does not copy. `supplement` says
+whether the manuscript has a supplement, a heading labelled {#sec:supp}; the
+driver builds a supplementary DOCX either way.
 
 Measured from the parsed document rather than from the Markdown source, so a
 cross-reference label cannot be counted as a citation and a figure's position
@@ -30,6 +33,7 @@ local stats = {
     references = {},
     figures = {},
     tables = {},
+    images = {},
     supplement = false,
 }
 
@@ -60,6 +64,16 @@ local function measure_block(block, ctx)
         Image = function(img)
             img.caption = {}
             return img
+        end,
+    })
+    -- An image outside a figure is not numbered, so the packager leaves it
+    -- out; it is recorded so the author is told. Top-down, so a figure's own
+    -- image is skipped with the figure.
+    counted:walk({
+        traverse = "topdown",
+        Figure = function() return nil, false end,
+        Image = function(img)
+            table.insert(stats.images, { src = img.src, supplement = ctx.supplement })
         end,
     })
     counted:walk({

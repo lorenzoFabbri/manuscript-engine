@@ -6,6 +6,7 @@ Releases are tagged from 2.3.0 onwards. The entries below that predate the split
 
 ## Unreleased
 
+- `make submit` names each image set in the text rather than as a figure, such as `![](img/logo.png)` within a paragraph, as one it does not package. It already said so for an unlabelled figure; an image in the text was left out of the bundle without a word.
 - A profile with `bundle_format: tar` packages to `submission-<journal>.tar.gz`, and one with `none` to a folder `submission-<journal>`. Both kept the `.zip` that `make submit` asks for, writing `submission-<journal>.zip.tar.gz` and a folder named `submission-<journal>.zip`. No shipped profile names either form.
 - `make submit` stops on a limit under `build.limits` it cannot read, naming it: a key other than `abstract`, `main_text` and `references`, such as `main-text`, or a value that is not a whole number, such as `"4,000"`. The first was skipped without a word, so a paper over the limit was packaged, and the second ended in a Python traceback.
 - `make submit` stops, naming both files, when a profile's names would give two files one name, as a checklist name without `{std}` does for a paper with two checklists. The second file was copied over the first, so the journal received one checklist and the summary listed the same name twice.

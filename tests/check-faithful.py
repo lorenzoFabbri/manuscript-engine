@@ -732,6 +732,9 @@ def check_no_leakage(report: Report, built: Path) -> None:
 # numbered figure.
 LABELLED_FIGURE = re.compile(rf"!\[{CAPTION}\]\(([^)]+)\)\{{#(fig:[^}}\s]+)[^}}]*\}}")
 
+# Any image, labelled or not: `![caption](path)`.
+IMAGE = re.compile(rf"!\[{CAPTION}\]\(([^)\s]+)")
+
 
 def figures_from_source(paper: Path) -> tuple[list[str], list[str]]:
     """Labelled figure paths in document order: main text, then supplement.
@@ -845,6 +848,21 @@ def check_bundle(report: Report, paper: Path, facts: dict) -> None:
         not problems,
         "the bundle numbers figures and tables as the manuscript does",
         "; ".join(problems),
+    )
+
+    # Only a labelled figure is packaged, so every other image in the source,
+    # an unlabelled figure or one set in the text, must be named in a warning.
+    images = IMAGE.finditer((paper / "main.md").read_text())
+    left_out = [
+        src
+        for src in dict.fromkeys(unquote(m.group(1)) for m in images)
+        if src not in main_figures + supp_figures
+    ]
+    warnings = "\n".join(line for line in result.stderr.splitlines() if "WARN" in line)
+    report.check(
+        all(src in warnings for src in left_out),
+        "every image the bundle leaves out is named in a warning",
+        f"left out: {left_out}\n{warnings}",
     )
 
     # The checklists paper.yml names, or without that list the profile's,
