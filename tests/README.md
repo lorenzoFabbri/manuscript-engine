@@ -63,6 +63,10 @@ Per paper, against the source rather than a recording:
 - over a limit, packaging stops and points at `build.limits` in `paper.yml`, the one way past it `make submit` has, on a copy of the paper with its main-text limit set to one word
 - the bundle carries every checklist the paper names, from `build.checklists` in `paper.yml` or, without it, from the profile; `causal-cohort` names STROBE and RECORD
 - packaging for a profile that awaits a check against its page says so: `ije`, listed in `check-faithful.py`, must print the unverified warning
+- packaging stops, with its exit code and message and with no bundle written, on each of these, each a copy of `editorial` with figures and table placeholders appended where the case needs them: two figures under a profile's `max_figures: 1` and two tables under `max_tables: 1` (exit 5), a declared table or figure with no file (exit 5), a checklist `paper.yml` names with no file and a `build.checklists` that is not a list (exit 6), a profile key the packager does not know, a profile without `display_name`, a journal with no profile, and a `paper.yml` fenced with `---` (exit 3)
+- a checklist named as a string, `checklists: strobe`, is packaged as a list of one
+- packaging warns, and still packages, for a figure in a format the profile does not name, a file in `tables/` no placeholder declares, a `paper.yml` without `build.limits`, a paper without a cover letter, and prints the profile's `special_requirements` before submitting
+- the abstract and reference limits compare the counts the source gives: the abstract's words as `paper.yml` writes them, and the distinct keys `main.md` cites. At that count `editorial` is packaged, and one below it packaging stops with exit 9 naming the count
 - every result the manuscript points at is printed in the DOCX, the supplement and the PDF. The check formats each value from the results file in Python, a second implementation of the rounding rule, so the filter is not asked about itself.
 
 Per document of the study, with the rest of the repository locked:
@@ -176,6 +180,11 @@ The checks are worth having only if they fail when they should. Each one was con
 | the packager shipping `supplement.docx` for a paper without a supplement | the supplement check, on `editorial` |
 | telling the author to re-run with `--ignore-limits` | the over-a-limit check |
 | the packager reading only the profile's checklists | the bundle's checklists, on `causal-cohort` |
+| the packager ignoring `max_figures` or `max_tables`, or skipping a table or figure whose file is missing | the packaging stops, on `editorial` |
+| the packager skipping a checklist with no file, taking a `build.checklists` that is not a list, or refusing one given as a string | the packaging stops and the string check, on `editorial` |
+| the packager ignoring an unknown profile key, reading a profile without `display_name`, or ending in a traceback on a fenced `paper.yml` | the packaging stops, on `editorial` |
+| dropping any of the packager's warnings, or the profile's `special_requirements` | the warnings check, on `editorial` |
+| counting the abstract or the references one off | the limit-boundary checks, on `editorial` |
 | the packager reading `paper.yml` from the folder above the document | the study's lock |
 | the driver writing a log beside the document's folder | the study's lock, and its snapshot when the lock is removed |
 | the driver writing a file into the engine | the study's lock |

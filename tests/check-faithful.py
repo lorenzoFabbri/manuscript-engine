@@ -1163,6 +1163,221 @@ def check_packager_rules(report: Report, paper: Path) -> None:
         )
 
 
+def profile_text(key: str, body: str = "") -> str:
+    """A throwaway journal profile holding `body` beside the two keys required."""
+    return f"journal_key: {key}\ndisplay_name: {key.title()}\n{body}"
+
+
+def check_packager_stops(report: Report, paper: Path) -> None:
+    """Packaging stops where a bundle would otherwise reach the journal wrong.
+
+    Each case packages a copy of the shortest paper with one thing wrong and
+    asserts the exit code, the message and that no bundle was written; the
+    last packages one with everything the packager warns about.
+    """
+    if paper.name != RULES_PAPER:
+        return
+    source = (paper / "main.md").read_text()
+    # Two figures and two table placeholders, appended to the copy's text.
+    art = {
+        "main.md": (
+            source
+            + "\n![First.](figures/a.png){#fig:a}\n\n![Second.](figures/b.png){#fig:b}\n"
+            + "\n::: {#tbl:t1}\nFirst table.\n:::\n\n::: {#tbl:t2}\nSecond table.\n:::\n"
+        ).encode(),
+        "figures/a.png": b"a",
+        "figures/b.png": b"b",
+        "tables/t1.docx": b"t1",
+        "tables/t2.docx": b"t2",
+    }
+
+    def without(*names: str) -> dict[str, bytes]:
+        return {k: v for k, v in art.items() if k not in names}
+
+    fenced = b"---\n" + (paper / "paper.yml").read_bytes() + b"---\n"
+    cases: list[tuple[str, int, str, dict]] = [
+        (
+            "two figures over a cap of one",
+            5,
+            "2 figures exceeds the Caps limit of 1",
+            {
+                "journal": "caps",
+                "profile": profile_text("caps", "figure_rules:\n  max_figures: 1\n"),
+                "files": art,
+            },
+        ),
+        (
+            "two tables over a cap of one",
+            5,
+            "2 tables exceeds the Caps limit of 1",
+            {
+                "journal": "caps",
+                "profile": profile_text("caps", "table_rules:\n  max_tables: 1\n"),
+                "files": art,
+            },
+        ),
+        (
+            "a declared table with no file",
+            5,
+            "tables/ must hold one t2.<ext>; it holds no file",
+            {"files": without("tables/t2.docx")},
+        ),
+        (
+            "a figure whose file is missing",
+            5,
+            "figures/b.png referenced but missing",
+            {"files": without("figures/b.png")},
+        ),
+        (
+            "a checklist named in paper.yml with no file",
+            6,
+            "requires the STROBE checklist",
+            {"edits": ('.build.checklists = ["strobe"]',)},
+        ),
+        (
+            "build.checklists that is not a list",
+            6,
+            "build.checklists in paper.yml must be a list",
+            {"edits": ('.build.checklists = {"strobe": 1}',)},
+        ),
+        (
+            "a profile key the packager does not know",
+            3,
+            "unrecognised keys: max_words",
+            {
+                "journal": "unknown",
+                "profile": profile_text("unknown", "max_words: 10\n"),
+            },
+        ),
+        (
+            "a profile without display_name",
+            3,
+            "has no display_name",
+            {"journal": "nameless", "profile": "journal_key: nameless\n"},
+        ),
+        (
+            "a journal with no profile",
+            3,
+            "no rules for journal",
+            {"journal": "nosuch"},
+        ),
+        (
+            "a paper.yml fenced with ---",
+            3,
+            "holds more than one YAML document",
+            {"files": {"paper.yml": fenced}},
+        ),
+    ]
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        for name, code, says, case in cases:
+            result, out = package_copy(
+                paper,
+                work,
+                case.get("journal", "lancet-comment"),
+                profile=case.get("profile"),
+                edits=case.get("edits", ()),
+                files=case.get("files"),
+            )
+            report.check(
+                result.returncode == code
+                and says in result.stderr
+                and "Traceback" not in result.stderr
+                and not out.exists(),
+                f"packaging stops on {name}, with exit {code}",
+                f"exit {result.returncode}\n{result.stderr[-300:]}",
+            )
+
+        # A checklist named as a string rather than a list is sent.
+        result, out = package_copy(
+            paper,
+            work,
+            "lancet-comment",
+            edits=('.build.checklists = "strobe"',),
+            files={"checklists/strobe.md": b"strobe"},
+        )
+        report.check(
+            bundle_files(out).get("strobe-checklist.md") == b"strobe",
+            "a checklist named as a string in paper.yml is packaged",
+            f"exit {result.returncode}; bundle holds {sorted(bundle_files(out))}",
+        )
+
+        # Every warning at once: a figure in a format the profile refuses, a
+        # table file no placeholder declares, no build.limits, no cover letter,
+        # and the profile's requirements printed before submitting.
+        result, out = package_copy(
+            paper,
+            work,
+            "warns",
+            profile=profile_text(
+                "warns",
+                "figure_rules:\n  format: tiff\n"
+                "special_requirements: Upload the signed authorship form.\n",
+            ),
+            edits=("del(.build.limits)",),
+            files={**art, "tables/spare.docx": b"spare"},
+        )
+        wanted = [
+            "a.png is .png; Warns asks for .tiff",
+            "b.png is .png; Warns asks for .tiff",
+            "not packaged: spare.docx",
+            "no build.limits in paper.yml",
+            "no cover-letter.* at the paper root",
+            "before you submit:\n  Upload the signed authorship form.",
+        ]
+        report.check(
+            result.returncode == 0
+            and out.exists()
+            and all(w in result.stderr for w in wanted),
+            "packaging warns about each thing it does not stop on",
+            "missing: "
+            + "; ".join(w for w in wanted if w not in result.stderr)
+            + f"\nexit {result.returncode}",
+        )
+
+        # The counts a limit is compared with, taken from the source: the
+        # abstract's words as paper.yml writes them, and the distinct keys the
+        # manuscript cites. At its own count the paper fits; one below, it
+        # must stop and say which limit it is over.
+        meta = json.loads(
+            subprocess.run(
+                ["yq", "-o=json", ".", str(paper / "paper.yml")],
+                capture_output=True,
+                text=True,
+                check=True,
+            ).stdout
+        )
+        keys = {
+            k
+            for k in re.findall(r"(?<![\w])@([A-Za-z][\w:-]*)", source)
+            if not re.match(r"(?:fig|tbl|sec|eq|lst):", k, re.IGNORECASE)
+        }
+        for limit, count, says in (
+            ("abstract", len(str(meta["abstract"]).split()), "abstract is {n} words"),
+            ("references", len(keys), "{n} references cited"),
+        ):
+            fits, _ = package_copy(
+                paper,
+                work,
+                "lancet-comment",
+                edits=(f'.build.limits = {{"{limit}": {count}}}',),
+            )
+            over, _ = package_copy(
+                paper,
+                work,
+                "lancet-comment",
+                edits=(f'.build.limits = {{"{limit}": {count - 1}}}',),
+            )
+            report.check(
+                fits.returncode == 0
+                and over.returncode == 9
+                and says.format(n=count) in over.stderr,
+                f"the {limit} limit stops packaging one below the source's count, {count}",
+                f"at {count}: exit {fits.returncode}; at {count - 1}: exit "
+                f"{over.returncode}\n{over.stderr[-300:]}",
+            )
+
+
 def expected_results(paper: Path, source: str) -> tuple[list[str], list[str]]:
     """Each result span in `source`, written as the build should write it.
 
@@ -1276,6 +1491,7 @@ def main() -> None:
     check_no_bare_marks(report, main_docx, "main")
     check_bundle(report, paper, facts)
     check_packager_rules(report, paper)
+    check_packager_stops(report, paper)
     main_src, supp_src = split_source(paper)
     check_results(report, paper, main_docx, "main", main_src)
 
