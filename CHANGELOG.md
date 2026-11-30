@@ -4,7 +4,9 @@ Changes to the engine. A paper carries this file at `engine/CHANGELOG.md`; it is
 
 Releases are tagged from 2.3.0 onwards. The entries below that predate the split, when this repository was the paper template rather than the engine, have no tag and nothing pins them.
 
-## Unreleased
+## 3.6.0
+
+The build targets of a document, and of a study's root, move into the engine. A document's output does not change: paper-template, study-template's three documents and the study repository's three build the same DOCX, PDF and bundle with the new Makefiles as with the copied ones, apart from the DOCX's creation time.
 
 - **A document's build targets live in the engine.** `document.mk` holds the targets every paper and study document had in a Makefile copied from paper-template, so a fix to them reached a paper only by hand. A document's Makefile now names the engine and includes it, and moving the pin moves the targets:
 
