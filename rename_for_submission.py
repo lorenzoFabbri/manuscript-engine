@@ -1,21 +1,25 @@
 #!/usr/bin/env python3
 """Package a built manuscript for submission to a named journal.
 
-Renames the build artefacts to the filenames the journal asks for, gathers the
-figures, tables and checklists, and emits a bundle.
+Copies the built DOCX, the figures, the tables, the cover letter and the
+checklists into one bundle, under the names the journal's profile gives or,
+where it gives none, the engine's own.
 
 Usage:
     rename_for_submission.py --paper-root <dir> --journal <key> --out <path>
 
-Two sources, each holding what it is placed to know. The journal profile in
-styles/submission-rules/<journal>.yml holds what the journal wants a
-file to be called and what it requires alongside the manuscript. The limits
-live in the paper's own paper.yml under build.limits, because a word limit
-copied from a publisher's page goes stale and the author submitting the paper
-is the one who can tell whether it is still right.
+The packager reads two files. The journal's profile,
+styles/submission-rules/<journal>.yml, holds what the journal's page states
+about the files: their names, formats and caps, and the checklists it
+requires. The paper's own paper.yml holds the word and reference limits under
+build.limits, and may name its own checklists; the README beside the profiles
+says why the limits live there.
 
-Everything the manuscript is measured against is checked before a single file
-is copied, and every violation is reported at once.
+The limits are read and checked before any file is copied: the limits that
+cannot be read are reported together, and so are those exceeded. The figure
+and table caps, a missing figure, table or checklist file, and two files given
+one name stop packaging at the first one found, part way through copying into
+a temporary folder, so no bundle is written.
 """
 
 from __future__ import annotations
