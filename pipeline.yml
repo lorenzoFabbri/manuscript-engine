@@ -51,6 +51,15 @@ filters:
       results file holds under that key, rounded as R's formatC does, and stop
       the build on any number it cannot trace to the file.
 
+  # Mistakes in the source that pandoc would only warn about stop the build
+  # here, before anything is written, in every build alike.
+
+  - name: image-files
+    path: filters/image-files.lua
+    description: >
+      Stop the build on an image whose file is not there, naming its path and
+      its line in main.md, where the DOCX writer would print the caption alone.
+
   # Tables and supplementary items are numbered before pandoc-crossref runs, so
   # that it only has main-body figures, sections and equations left to handle.
 

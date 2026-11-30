@@ -69,6 +69,8 @@ A mistake in `main.md` that pandoc would carry into the document with no more th
 
 A citation of a work the bibliography lacks stops the build with exit 6, naming the key. citeproc prints such a citation as the bare key, "(smith2020)". In `make docx` and `make pdf` the bibliography is `references.bib`; in `make docx-live` it is your Zotero library, where a key that matches two items stops the build too.
 
+An image whose file is not there stops the build with exit 5, naming the path as written. The DOCX would otherwise print the caption with no picture, and Typst stops on a line of the intermediate `.typ`. A path is read from the folder `main.md` is in.
+
 ## Live citations in Word
 
 `make docx-live` writes each citation as a Zotero field and names the citation style in the document's preferences, the custom property `ZOTERO_PREF_1` that Zotero's Word plugin reads on the first Refresh. The style is named by the id its CSL file in `styles/` declares, which need not match the file's name: `vancouver.csl` is `http://www.zotero.org/styles/nlm-citation-sequence`, and `ama.csl` is `http://www.zotero.org/styles/american-medical-association`.

@@ -222,7 +222,9 @@ fi
 # in both; one that must build builds both.
 #
 # The cases under citation-cases/ are built the same way, with the style their
-# paper.yml names and their own references.bib.
+# paper.yml names and their own references.bib, and so are those under
+# source-cases/, which hold mistakes in the source that pandoc would only warn
+# about.
 run_case() {
     local case_dir="$1"
     local name log out status csl=""
@@ -291,7 +293,8 @@ run_case() {
     rm -rf "$log" "$out"
 }
 
-for case_dir in "$ENGINE_ROOT/tests/results-cases"/*/ "$ENGINE_ROOT/tests/citation-cases"/*/; do
+for case_dir in "$ENGINE_ROOT/tests/results-cases"/*/ "$ENGINE_ROOT/tests/citation-cases"/*/ \
+    "$ENGINE_ROOT/tests/source-cases"/*/; do
     [[ -f "$case_dir/main.md" ]] && run_case "${case_dir%/}"
 done
 

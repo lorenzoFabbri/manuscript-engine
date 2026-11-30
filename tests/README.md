@@ -1,6 +1,6 @@
 # tests/
 
-The suite has six parts, and `make check` runs them all in about 50 seconds. The complete papers under `papers/` are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Eleven documents under `results-cases/` test numbers that cannot be traced: ten must stop and one must build. Three under `citation-cases/` test citations: an in-text citation must stop the build under a numeric style and build under an author-date style, and a citation of a work `references.bib` lacks must stop it. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, with a stand-in answering in Zotero's place. `check-driver.sh` calls the driver with one thing wrong at a time and asserts how it stops.
+The suite has six parts, and `make check` runs them all in about 50 seconds. The complete papers under `papers/` are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Eleven documents under `results-cases/` test numbers that cannot be traced: ten must stop and one must build. Three under `citation-cases/` test citations: an in-text citation must stop the build under a numeric style and build under an author-date style, and a citation of a work `references.bib` lacks must stop it. The documents under `source-cases/` each hold a mistake in the source that must stop the build. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, with a stand-in answering in Zotero's place. `check-driver.sh` calls the driver with one thing wrong at a time and asserts how it stops.
 
 ## Why two ways
 
@@ -108,6 +108,10 @@ A number that cannot be traced to the results file must stop the build. A paper 
 ## Citations that must stop the build
 
 `citation-cases/` holds documents built the same way, each with the style its `paper.yml` names and its own `references.bib`. `narrative-numeric` writes in-text citations under Vancouver, which prints each as its number alone, so it must stop and name each key with its line, including a key that ends a sentence; a key cited only in brackets on another line must not be named. `narrative-author-date` writes the same citations under APA, where the style prints the author, and must build. `key-not-in-bibliography` cites three works its `references.bib` lacks, in brackets, in the text and at the end of a sentence, one of them on two lines, and must stop naming each with its lines; an email address holding one of the keys, and a key the file has, must not be named.
+
+## Mistakes in the source that must stop the build
+
+`source-cases/` holds documents built the same way, each with a mistake pandoc would carry into the document with no more than a warning. `image-missing` shows a figure whose file is there, a figure whose file is not, and an image set in the text inside a div whose folder does not exist; it must stop naming the two missing paths with their lines.
 
 ## The driver's refusals
 
@@ -226,6 +230,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | the driver's probe, or a `curl` in `refresh-bib.sh`, without `--noproxy '*'` | every live-citation build, and the steps for `refresh-bib.sh` in `check-live.sh` |
 | leaving citeproc's "citation … not found" as a warning, so the document prints the bare key | `citation-cases/key-not-in-bibliography`, as a DOCX and as a PDF |
 | the live build listing the keys Zotero lacks without the lines that cite them | the live-citation build's unresolved step |
+| dropping `image-files` from the pipeline, so the DOCX prints a caption where the image's file is missing | `source-cases/image-missing` |
 | `check-faithful.py` reading `digits` from a result span without asking whether it has one | the checker's own check, on a copy of `kitchen-sink` |
 | a value the Python here may not have, such as a regex match that can be `None`, used as if it were there | `make lint`, whose pyright step checks `tests/` and the packager |
 | a bare `mktemp` in the driver, which macOS answers with a file under `/var/folders` whatever `TMPDIR` says | the suite's stand-in `mktemp`, on every paper, case, study document and live build |

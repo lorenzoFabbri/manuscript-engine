@@ -6,6 +6,7 @@ Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. 
 
 ## Unreleased
 
+- An image whose file is not there stops `make docx`, `make pdf` and `make docx-live` with exit 5, naming its path and its line in `main.md`. The DOCX printed the caption with no picture and the build succeeded, and the PDF stopped on a line of the intermediate `.typ`.
 - A citation of a work `references.bib` lacks stops `make docx` and `make pdf` with exit 6, naming each key with the lines that cite it. citeproc printed the bare key, "(smith2020)", and the build carried on with a warning. `make docx-live`, which already stopped on a key Zotero lacks or holds twice, now names those keys in the same terms and with their lines.
 - `make docx-live` and `make bib` ask Zotero on `127.0.0.1` directly when `http_proxy` names a proxy. Pandoc sent the live build's request for citations through the proxy whatever `no_proxy` said, and curl did the same for the probe and the collection export unless `no_proxy` listed `127.0.0.1`, so behind a proxy the citekeys left the machine and the build stopped as though Zotero were not running. `zotero.lua` now asks through curl, as the probe does.
 - A build stopped by a number it cannot trace, or by an in-text citation under a numeric style, prints the problems and stops there. Each stop ended with pandoc's "Error running filter" and a Lua stack traceback naming lines of the engine, which told the author nothing they could act on.
