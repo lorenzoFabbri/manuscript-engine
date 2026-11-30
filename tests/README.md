@@ -1,6 +1,6 @@
 # tests/
 
-The suite has five parts. Five complete papers are built by the same driver a real build uses, then checked two ways. A study of two documents is built from an engine one level up and checked for any build that reaches outside its document. Eight documents under `results-cases/` test numbers that cannot be traced: seven must stop and one must build. Two under `citation-cases/` test in-text citations: under a numeric style the build must stop, under an author-date style it must build. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, with a stand-in answering in Zotero's place.
+The suite has five parts. Five complete papers are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Eight documents under `results-cases/` test numbers that cannot be traced: seven must stop and one must build. Two under `citation-cases/` test in-text citations: under a numeric style the build must stop, under an author-date style it must build. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, with a stand-in answering in Zotero's place.
 
 ## Why two ways
 
@@ -20,7 +20,7 @@ Each of `papers/<name>/` is a paper: `paper.yml`, `main.md` and `references.bib`
 | `skeleton` | what a paper is the moment it is cloned: headings, the supplement marker, no citations, an empty bibliography, no figures or tables. The state every paper passes through, and the one a fixture is least likely to have. |
 | `kitchen-sink` | everything hostile at once — maths inline and display, footnotes, links, code, accented and non-Latin text, a citation with a locator, a mixed cross-reference and citation group, a group of three consecutive section references and a reference to a supplementary heading, an unlabelled figure, an image with no caption, a div spanning the supplement boundary, co-author comments with and without attributes, a two-word style name, a checklist anchor on a paragraph, three authors with ORCIDs in both accepted forms, and numbers filled from `results/results.json` in the abstract, a footnote, a caption, a co-author comment and the supplement, among them a negative value, an exact tie and a narrow no-break space as the thousands separator |
 
-`study/` holds the parts of a study repository, one that keeps several documents beside a single engine: two documents, `manuscript/` and `protocol/`, and `document.mk`, which `check-study.sh` copies into each as its Makefile. The script assembles them in a temporary directory whose name contains a space, with a copy of the engine at its root as `engine/`, and builds each document from the root with `make -C <document>` for `docx`, `pdf` and, when its `paper.yml` names a journal, `submit`. While one document builds, the script removes permissions so that the build cannot read the other document or the files at the root, cannot list or write the root, and cannot write the engine. The root holds a `paper.yml`, a `references.bib` and a `README.md`, so a build that looks for any of them above its own folder fails. The protocol alone has a `reference-doc.docx`, which the script generates with a font name of its own, so a check can tell which documents were styled by it.
+`study/` holds the parts of a study repository, one that keeps several documents beside a single engine: two documents, `manuscript/` and `protocol/`; `document.mk`, which `check-study.sh` copies into each as its Makefile; and `root.mk`, which it copies to the root as the study's Makefile. Both are the Makefiles a study carries, word for word. The script assembles them in a temporary directory whose name contains a space, with a copy of the engine at its root as `engine/`, and builds each document from the root with `make -C <document>` for `docx`, `pdf` and, when its `paper.yml` names a journal, `submit`. While one document builds, the script removes permissions so that the build cannot read the other document or the files at the root, cannot list or write the root, and cannot write the engine. The root holds a `paper.yml`, a `references.bib` and a `README.md`, so a build that looks for any of them above its own folder fails. The protocol alone has a `reference-doc.docx`, which the script generates with a font name of its own, so a check can tell which documents were styled by it.
 
 Figures are small generated PNGs, each with different bytes, so a check can ask whether `Figure1` is the figure the manuscript calls Figure 1 rather than merely whether a file of that name exists.
 
@@ -59,11 +59,18 @@ Per document of the study, with the rest of the repository locked:
 - only the document with a `reference-doc.docx` is styled by it
 - no path into the study, absolute or `../engine`, reaches the DOCX or the PDF
 
+From the study's root, through `study.mk`:
+
+- `make clean` removes every document's `build/`, and `make docs` builds each document's DOCX and PDF again
+- `make help` lists exactly the folders that hold a `paper.yml`, and nothing at the root or inside the engine
+- a `help::` rule added after the include extends the list in a document's Makefile and in the root's
+- with the engine an empty folder, as a clone without `--recurse-submodules` leaves it, `make` in a document and at the root stops and says to run `git submodule update --init`
+
 `make bib` is not run, because it talks to Zotero and the result would depend on whether it is running on the machine. `refresh-bib.sh` takes the collection and the output file as arguments and touches nothing else.
 
 ## The live-citation lane
 
-`make docx-live` asks Better BibTeX for each citation, so a real build depends on Zotero and on its library. What the driver writes around the fields does not, and `check-live.sh` builds it without Zotero. The document under `live/` holds three Zotero fields as raw OpenXML in one paragraph and cites nothing, so `zotero.lua` has nothing to ask, and the driver's one probe, made with `curl`, is answered by a stand-in placed first on `PATH`. Nothing opens a connection. The document is built once per style in `../styles/`, and each build is checked for three things:
+`make docx-live` asks Better BibTeX for each citation, so a real build depends on Zotero and on its library. What the driver writes around the fields does not, and `check-live.sh` builds it without Zotero, through `make docx-live` on a copy of the document whose `paper.yml` names each style in turn. The document under `live/` holds three Zotero fields as raw OpenXML in one paragraph and cites nothing, so `zotero.lua` has nothing to ask, and the driver's one probe, made with `curl`, is answered by a stand-in placed first on `PATH`. Nothing opens a connection. The document is built once per style in `../styles/`, and each build is checked for three things:
 
 - **`ZOTERO_PREF_1` names the style by the id its CSL file declares**, read from the file with an XML parser. Zotero fetches a style it does not have from zotero.org on the first Refresh, so a guessed id would format the document in whatever that address serves.
 - **the build log counts every field**, three, though pandoc writes all three on one line of `document.xml`
@@ -122,6 +129,9 @@ The checks are worth having only if they fail when they should. Each one was con
 | the driver dropping `--metadata-file` | the study's own-title check |
 | the driver dropping `--reference-doc` | the study's reference-document check |
 | the driver putting the document's folder into the DOCX's `subject` | the study's path check |
+| `help:` instead of `help::` in `document.mk` or `study.mk` | the study's `help::` check |
+| `study.mk` finding no documents, or `make clean` at the root cleaning none | the study's root checks |
+| a document's or the root's Makefile without its guard | the study's empty-engine check |
 | dropping `fill-results` from the pipeline | results printed, and every case in `results-cases/` |
 | rounding half up instead of as `printf` | results printed |
 | a hyphen-minus for negative values, or no thousands separator | results printed |

@@ -24,16 +24,12 @@ check:
 check-regenerate:
 	@"$(ENGINE)/tests/run-tests.sh" --regenerate
 
+# Relative, since make splits an include on whitespace and the working
+# directory is the engine's whenever this file is read.
+include linters.mk
+
 # Scripts are named rather than globbed: the set is fixed, and a glob would
 # silently lint nothing if one were renamed.
-#
-# Every linter is pinned. Unpinned, `uvx ruff` resolves to whatever is newest,
-# so the same tree passes on one machine and fails on another as default rule
-# sets grow — the answer has to depend on the code alone.
-SHELLCHECK := shellcheck-py==0.11.0.1
-RUFF := ruff@0.16.2
-YAMLLINT := yamllint@1.38.0
-
 lint:
 	@uvx --quiet --from "$(SHELLCHECK)" shellcheck --shell=bash \
 		"$(ENGINE)/refresh-bib.sh" "$(ENGINE)/run-pipeline.sh" \

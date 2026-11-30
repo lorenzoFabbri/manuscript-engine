@@ -18,6 +18,7 @@ Every dependency is a binary on `PATH`, never a library inside an interpreter. T
 
 | Path | What it holds |
 |---|---|
+| `document.mk`, `study.mk` | the build targets a document's Makefile, and a study root's, include; `linters.mk` pins the linters both they and the engine's `Makefile` run |
 | `pipeline.yml` | filter order, as data. The driver reads it; a new filter is inserted where it must run, never after `main-supplement-split`. |
 | `run-pipeline.sh` | invokes pandoc, once per output, twice for DOCX |
 | `filters/` | one job each. `README.md` there explains each and how to add one. |
@@ -40,7 +41,9 @@ Two rules about filters fail silently when broken. A filter never rebuilds a cap
 
 Changing a filter means regenerating the recorded renderings, `tests/papers/*/expected-main.md` and `expected-supplement.md`, in the same commit with `make check-regenerate`, then reading the diff. A change in that diff you cannot explain is a regression.
 
-The tests build every paper with `run-pipeline.sh` and `pipeline.yml`, the driver and filter order a real build uses, so what is tested is what ships. A harness that assembled its own filter list would test a combination no build performs; keep the tests on the driver.
+The tests build every paper through `document.mk`, and so with `run-pipeline.sh` and `pipeline.yml`, the targets, driver and filter order a real build uses, so what is tested is what ships. A harness that assembled its own filter list would test a combination no build performs; keep the tests on `document.mk`. The cases under `tests/results-cases/` and `tests/citation-cases/` call the driver directly, since they test what the filters stop on and carry no `references.bib`.
+
+`document.mk` and `study.mk` are an interface as well as code. Papers and studies include them by name, set `ENGINE` and nothing else, use `ROOT`, `ENGINE_DIR`, `SHELLCHECK` and `YAMLLINT` in targets of their own, and append to `help::`. Renaming any of these breaks every document that moves its pin, so it is a major version.
 
 Alongside the recorded renderings, `tests/check-faithful.py` compares each built document against the manuscript it came from. Those checks take their expectations from the source, so regenerating a rendering cannot make a bug into the expectation. Add a check the same way the existing ones were built: reintroduce the bug it is for, and confirm it fails.
 

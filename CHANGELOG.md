@@ -4,6 +4,23 @@ Changes to the engine. A paper carries this file at `engine/CHANGELOG.md`; it is
 
 Releases are tagged from 2.3.0 onwards. The entries below that predate the split, when this repository was the paper template rather than the engine, have no tag and nothing pins them.
 
+## Unreleased
+
+- **A document's build targets live in the engine.** `document.mk` holds the targets every paper and study document had in a Makefile copied from paper-template, so a fix to them reached a paper only by hand. A document's Makefile now names the engine and includes it, and moving the pin moves the targets:
+
+  ```make
+  ENGINE := engine
+  ifeq ($(wildcard $(ENGINE)/document.mk),)
+  $(error $(ENGINE)/ is empty: the engine is a git submodule. Run: git submodule update --init)
+  endif
+  include $(ENGINE)/document.mk
+  ```
+
+  with `ENGINE := ../engine` in a study's document folder. The targets behave as paper-template 1.2.0's did. `help` is a double-colon rule, so a Makefile appends its own lines with `help::`, and `have-yq` is declared phony. The empty-submodule check moved from an `engine-present` target into the Makefile itself, as the guard above.
+- **A study's root builds every document through `study.mk`.** A study's root Makefile includes it the same way, and it treats each folder directly under the root that holds a `paper.yml` as a document, where study-template's root Makefile listed them by hand: `make docs`, `make <folder>`, `make lint`, `make clean` and `make check`.
+- The linter versions are pinned once, in `linters.mk`, which `document.mk` and the engine's own `Makefile` both include, so a paper lints with the versions the engine is tested against.
+- `make check` builds every test paper through `document.mk`, the live-citation document through `make docx-live`, and the test study from its root through `study.mk` as well as document by document, where the harness called the driver itself. The recorded renderings are unchanged. `README.md` describes both Makefiles.
+
 ## 3.5.0
 
 Defects found by the first real use of the engine, in Word with Zotero and in a study repository. Several change what a built document says, and one stops a build that used to finish: an in-text `@key` under a numeric style.

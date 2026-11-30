@@ -57,6 +57,7 @@ for dir in "$FIXTURE"/*/; do
     cp "$FIXTURE/document.mk" "$STUDY/$doc/Makefile"
     documents+=("$doc")
 done
+cp "$FIXTURE/root.mk" "$STUDY/Makefile"
 
 # Files a careless engine might reach for at the root of a repository.
 echo "not a manuscript" > "$STUDY/README.md"
@@ -160,10 +161,58 @@ for doc in "${documents[@]}"; do
     fi
 done
 
+# The root's Makefile, through study.mk, finds every folder that holds a
+# paper.yml and cleans and builds each, without a list of documents to keep.
+root_log=$(mktemp)
+if ! (cd "$STUDY" && make --no-print-directory clean) > "$root_log" 2>&1; then
+    fail "root: make clean failed"$'\n'"$(tail -15 "$root_log" | sed 's/^/         /')"
+fi
+for doc in "${documents[@]}"; do
+    [[ -e "$STUDY/$doc/build" ]] && fail "root: make clean left $doc/build"
+done
+if ! (cd "$STUDY" && make --no-print-directory docs) > "$root_log" 2>&1; then
+    fail "root: make docs failed"$'\n'"$(tail -15 "$root_log" | sed 's/^/         /')"
+fi
+help=$(cd "$STUDY" && make --no-print-directory help 2>&1)
+grep -qxF "make docs    build the DOCX and the PDF of every document: ${documents[*]}" <<< "$help" \
+    || fail "root: make help does not list exactly the folders that hold a paper.yml: $help"
+for doc in "${documents[@]}"; do
+    for out in main.docx main.pdf; do
+        [[ -f "$STUDY/$doc/build/$out" ]] || fail "root: make docs did not write $doc/build/$out"
+    done
+    grep -qw -- "$doc" <<< "$help" || fail "root: make help does not name $doc"
+done
+rm -f "$root_log"
+
+# A Makefile may add its own lines to `help` after the include, as a template
+# adds the target that initialises it, and keeps the engine's.
+for where in "$STUDY/${documents[0]}" "$STUDY"; do
+    printf 'help::\n\t@echo "make own-target  added after the include"\n' >> "$where/Makefile"
+    help=$(make --no-print-directory -C "$where" help 2>&1)
+    if ! grep -qF "make own-target" <<< "$help" || ! grep -qF "make clean" <<< "$help"; then
+        fail "help: a help:: rule after the include does not extend the engine's list in ${where#"$tmp"/}: $help"
+    fi
+done
+
+# An engine submodule that was never checked out is an empty folder. The
+# document's Makefile and the root's must then say how to fetch it, since the
+# engine cannot report its own absence.
+bare="$tmp/bare"
+mkdir -p "$bare/engine" "$bare/doc"
+cp "$FIXTURE/document.mk" "$bare/doc/Makefile"
+cp "$FIXTURE/root.mk" "$bare/Makefile"
+for where in "$bare/doc" "$bare"; do
+    if out=$(make --no-print-directory -C "$where" help 2>&1); then
+        fail "empty engine: make in ${where#"$tmp"/} succeeded"
+    elif ! grep -qF "git submodule update --init" <<< "$out"; then
+        fail "empty engine: make in ${where#"$tmp"/} does not say to fetch the submodule: $out"
+    fi
+done
+
 if [[ ${#failures[@]} -gt 0 ]]; then
     echo "[tests] FAIL study — documents built beside a shared engine"
     for f in "${failures[@]}"; do echo "       $f"; done
     exit 1
 fi
-echo "[tests] PASS study (${documents[*]}, engine one level up)"
+echo "[tests] PASS study (${documents[*]}, engine one level up, built alone and from the root)"
 exit 0

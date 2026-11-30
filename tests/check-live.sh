@@ -9,7 +9,7 @@
 # leaves zotero.lua nothing to ask, and the one probe the driver makes, with
 # curl, is answered by a stand-in on PATH. Nothing here opens a connection.
 #
-# The document is built once per style shipped in styles/.
+# The document is built once per style shipped in styles/, through document.mk.
 #
 # Usage: check-live.sh
 # Exit codes: 0 passed, 1 a failure, 2 the harness could not run.
@@ -63,16 +63,19 @@ styles=()
 for csl in "$ENGINE_ROOT"/styles/*.csl; do
     name=$(basename "$csl" .csl)
     styles+=("$name")
-    out="$tmp/$name"
-    mkdir "$out"
+    # Built through `make docx-live`, as a paper builds it, from a copy of the
+    # fixture whose paper.yml names this style. The engine is reached through a
+    # link beside the copy, because make cannot include a path with a space.
+    doc="$tmp/$name"
+    mkdir "$doc"
+    cp "$FIXTURE/main.md" "$FIXTURE/paper.yml" "$doc/"
+    yq -i ".build.csl = \"$name\"" "$doc/paper.yml"
+    ln -s "$ENGINE_ROOT" "$doc/engine"
+    out="$doc/build"
 
-    if ! PATH="$tmp/bin:$PATH" "$ENGINE_ROOT/run-pipeline.sh" \
-        --input "$FIXTURE/main.md" --metadata-file "$FIXTURE/paper.yml" \
-        --pipeline "$ENGINE_ROOT/pipeline.yml" --format docx --bib-mode live \
-        --csl-name "$name" --csl "$csl" \
-        --out-main "$out/main.docx" --out-supplement "$out/supplement.docx" \
-        > "$out/log" 2>&1; then
-        fail "$name: the live build failed: $(tail -3 "$out/log" | tr '\n' ' ')"
+    if ! PATH="$tmp/bin:$PATH" make --no-print-directory -C "$doc" \
+        -f "$ENGINE_ROOT/document.mk" ENGINE=engine docx-live > "$doc/log" 2>&1; then
+        fail "$name: the live build failed: $(tail -3 "$doc/log" | tr '\n' ' ')"
         continue
     fi
 
@@ -91,8 +94,8 @@ for csl in "$ENGINE_ROOT"/styles/*.csl; do
     # Pandoc writes a paragraph's fields on one line of document.xml, so the
     # expected count comes from the fixture, never from lines of the output.
     fields=$(python3 -c 'import sys; print(open(sys.argv[1]).read().count("ADDIN ZOTERO_ITEM"))' "$FIXTURE/main.md")
-    if ! grep -qF "[driver] $fields Zotero fields in main.docx" "$out/log"; then
-        fail "$name: the log does not count $fields Zotero fields: $(grep 'Zotero fields in main' "$out/log")"
+    if ! grep -qF "[driver] $fields Zotero fields in main.docx" "$doc/log"; then
+        fail "$name: the log does not count $fields Zotero fields: $(grep 'Zotero fields in main' "$doc/log")"
     fi
 
     # The reference list is a Zotero field too, written where {#refs} stands,

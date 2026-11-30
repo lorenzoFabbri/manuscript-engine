@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # run-tests.sh — build every test paper, then check it two ways.
 #
-# Each paper under papers/ is built by the driver the Makefile uses, so what is
-# tested is what ships: the same filter order, the same `target:` handling, the
-# same citeproc pass, the same metadata stripping. An earlier version of this
-# script assembled the filter list itself and tested a combination no build
-# performed, which is how a documented feature came to have no coverage at all.
+# Each paper under papers/ is built through document.mk, the targets a paper's
+# own Makefile includes, so what is tested is what ships: the same settings read
+# from paper.yml, the same driver, the same filter order, the same citeproc
+# pass, the same metadata stripping. A harness that assembled the filter list
+# itself would test a combination no build performs.
 #
 # Then, per paper:
 #   - a golden diff, against a committed rendering of the built DOCX. Cheap, and
@@ -57,28 +57,13 @@ failed_names=()
 
 indent() { while IFS= read -r line; do echo "       $line"; done; }
 
+# Each paper is built through document.mk, the file a paper's own Makefile
+# includes, with ENGINE pointing from the paper's folder back to this engine.
 build_paper() {
     local paper="$1" log="$2"
-    local csl=""
-    csl=$(yq -r '.build.csl // ""' "$paper/paper.yml" 2>/dev/null)
-
     rm -rf "$paper/build"
-    mkdir -p "$paper/build"
-
-    local opts=()
-    [[ -n "$csl" ]] && opts+=(--csl-name "$csl" --csl "$ENGINE_ROOT/styles/$csl.csl")
-
-    "$DRIVER" --input "$paper/main.md" --metadata-file "$paper/paper.yml" \
-        --pipeline "$PIPELINE_YML" --format docx --bib-mode static \
-        "${opts[@]+"${opts[@]}"}" --bibliography "$paper/references.bib" \
-        --out-main "$paper/build/main.docx" \
-        --out-supplement "$paper/build/supplement.docx" > "$log" 2>&1 || return 1
-
-    "$DRIVER" --input "$paper/main.md" --metadata-file "$paper/paper.yml" \
-        --pipeline "$PIPELINE_YML" --format typst --bib-mode static \
-        --theme default "${opts[@]+"${opts[@]}"}" \
-        --bibliography "$paper/references.bib" \
-        --out "$paper/build/main.pdf" >> "$log" 2>&1 || return 1
+    make --no-print-directory -C "$paper" -f "$ENGINE_ROOT/document.mk" \
+        ENGINE=../../.. docx pdf > "$log" 2>&1
 }
 
 run_paper() {

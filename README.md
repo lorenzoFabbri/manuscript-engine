@@ -33,7 +33,25 @@ What a rebuild cannot promise is that a *different* pandoc gives the same bytes.
 
 A study repository holds one folder per document, such as `protocol/`, `analysis-plan/` and `manuscript/`, each with its own `paper.yml`, `main.md`, `references.bib`, `figures/` and `tables/`, and one engine submodule at its root, `engine/`. Every document therefore builds against the same pinned commit. A document is built from the study root with `make -C protocol docx`, and every other target the same way, and its outputs go to its own `build/`.
 
-The engine relies on one thing only: that it runs with the document folder as the working directory, which `make -C` arranges. Each script finds its own files from where it sits, and every path into the document reaches it as an argument, so the engine can sit inside the document folder, as it does in a single paper, or one level above it, as it does in a study, and the document folder need not be the top of the git repository. The document's Makefile names the engine in one variable, `ENGINE`, which is `engine` for a paper at the root of its repository and `../engine` for a document in a study, and reaches every engine file as `$(ENGINE)/…`. `tests/study/document.mk` is the smallest Makefile that does this, and `make check` builds two documents with it from an engine one level up.
+The engine relies on one thing only: that it runs with the document folder as the working directory, which `make -C` arranges. Each script finds its own files from where it sits, and every path into the document reaches it as an argument, so the engine can sit inside the document folder, as it does in a single paper, or one level above it, as it does in a study, and the document folder need not be the top of the git repository.
+
+## A document's Makefile
+
+The build targets live in the engine, in `document.mk`, so moving a document's pin moves its build logic with it and a fix reaches every document that moves. A document's Makefile names the engine and includes that file:
+
+```make
+ENGINE := engine
+ifeq ($(wildcard $(ENGINE)/document.mk),)
+$(error $(ENGINE)/ is empty: the engine is a git submodule. Run: git submodule update --init)
+endif
+include $(ENGINE)/document.mk
+```
+
+`ENGINE` is `engine` for a paper at the root of its repository and `../engine` for a document in a study. It must hold no space, since make splits an `include` on whitespace; the folders above the document may. The guard is in the document's own Makefile because an engine that was never checked out cannot report its own absence. `make help` lists the targets: `docx`, `docx-live`, `pdf`, `bib`, `submit`, `check`, `lint` and `clean`. A Makefile may add its own targets after the include, and a `help::` rule there appends to the list.
+
+The root of a study includes `study.mk` the same way, with `ENGINE := engine` and `study.mk` in place of `document.mk`. It treats every folder directly under the root that holds a `paper.yml` as a document, so there is no list of documents to keep: `make docs` builds the DOCX and the PDF of each, `make <folder>` one of them, `make lint` and `make clean` run in each, and `make check` runs the engine's suite once. A document folder's name must hold no space.
+
+`tests/study/document.mk` and `tests/study/root.mk` are those two Makefiles as a study carries them, and `make check` builds every test paper through `document.mk` and the test study from its root through `study.mk`.
 
 Tags are never moved or deleted, because a paper's pin has to stay reachable from a ref this repository advertises. A pinned commit that stops being reachable is a paper nobody can clone.
 
@@ -96,6 +114,9 @@ The build stops when a key resolves to nothing in the file, when `digits` is mis
 | `rename_for_submission.py` | packages the journal bundle behind a paper's `make submit` |
 | `refresh-bib.sh` | rebuilds `references.bib` from a Zotero collection, behind a paper's `make bib` |
 | `crossref.yml` | pandoc-crossref's caption settings, which it reads only from a metadata file |
+| `document.mk` | the build targets a document's Makefile includes |
+| `study.mk` | the targets a study's root Makefile includes, which build every document |
+| `linters.mk` | the pinned linter versions, shared by `document.mk` and the engine's own `Makefile` |
 | `Makefile` | `check`, `check-regenerate` and `lint`, for working on the engine itself |
 
 Each directory documents itself: `filters/README.md`, `styles/README.md`, `styles/submission-rules/README.md`, `templates/README.md`, `tests/README.md`.
@@ -107,7 +128,7 @@ make check    # build the five test papers, the results cases and the study; dif
 make lint     # shellcheck, ruff, yamllint
 ```
 
-`make check` takes about twenty seconds and builds twenty-one documents, a DOCX pair and a PDF for each of the five papers and the two study documents, plus a submission bundle for each that names a journal and has figures. It also builds the eight documents under `tests/results-cases/` to DOCX: seven must stop with the message their case states, and one must build; and the two under `tests/citation-cases/`, of which the one with in-text citations under Vancouver must stop. Last, it builds the live-citation DOCX of `tests/live/` once per style in `styles/`, with a stand-in answering for Zotero, and checks the style its preferences name against the style's CSL file. `CLAUDE.md` holds the rules that are easy to break by accident, and how to cut a release.
+`make check` takes about thirty seconds. It builds a DOCX pair and a PDF for each of the five papers through `document.mk`, and for each of the two study documents twice, once on its own and once from the study's root, plus a submission bundle for each that names a journal and has figures. It also builds the eight documents under `tests/results-cases/` to DOCX: seven must stop with the message their case states, and one must build; and the two under `tests/citation-cases/`, of which the one with in-text citations under Vancouver must stop. Last, it builds the live-citation DOCX of `tests/live/` once per style in `styles/`, with a stand-in answering for Zotero, and checks the style its preferences name against the style's CSL file. `CLAUDE.md` holds the rules that are easy to break by accident, and how to cut a release.
 
 ## Requirements
 
