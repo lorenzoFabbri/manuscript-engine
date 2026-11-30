@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # run-tests.sh — the engine's test suite: the papers, the results and citation
-# cases, the study and the live-citation document.
+# cases, the study, the live-citation document and the driver's refusals.
 #
 # Each paper under papers/ is built through document.mk, the targets a paper's
 # own Makefile includes, so what is tested is what ships: the same settings read
@@ -294,6 +294,14 @@ if "$ENGINE_ROOT/tests/check-live.sh"; then
     pass=$((pass + 1))
 else
     fail=$((fail + 1)); failed_names+=("live")
+fi
+
+# The driver's refusals, each on a one-line document with one thing wrong,
+# which no paper that builds can show.
+if "$ENGINE_ROOT/tests/check-driver.sh"; then
+    pass=$((pass + 1))
+else
+    fail=$((fail + 1)); failed_names+=("driver")
 fi
 
 echo ""

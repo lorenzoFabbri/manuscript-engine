@@ -6,6 +6,7 @@ Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. 
 
 ## Unreleased
 
+- The driver reads the whole of `yq --version` when it checks for mikefarah's `yq`. It stopped reading at the first match, and under `pipefail` an answer longer than a pipe's buffer could then kill `yq` and stop the build with "a different yq is on PATH". `make check` now calls the driver with a stand-in `yq` of each kind.
 - The build, `make bib` and `make check` create their temporary files under `$TMPDIR`, or `/tmp` without one, on macOS as on Linux. macOS's `mktemp` ignores `TMPDIR` when given no template and wrote under `/var/folders`, so in a sandbox that allows writing only to `$TMPDIR` every build failed. `make check` also stops with exit 2 when it cannot create a temporary file, where it reported every paper as a failed build.
 - `make lint` runs pyright 1.1.414 over the packager and `tests/`, so a value the code may not have, such as a regex match that can be `None`, fails the lint rather than a build. The two such places left in the checker now say what they do without one.
 - `make check` reports a test paper's result span without `digits`, or one whose key names no number, as a failed check. The checker ended in a Python traceback there, which hid every check after it.

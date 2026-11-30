@@ -102,7 +102,7 @@ collect_filters() {
     # Two unrelated programs are called yq. This wants mikefarah's Go one; the
     # `yq` in Debian and Ubuntu is kislyuk's jq wrapper, which quotes scalars,
     # so the select() below becomes a jq syntax error with no hint of the cause.
-    if ! yq --version 2>&1 | grep -q 'mikefarah'; then
+    if ! yq --version 2>&1 | grep 'mikefarah' >/dev/null; then
         echo "[driver] ERROR: this needs mikefarah/yq v4, and a different yq is on PATH:" >&2
         echo "[driver]        $(yq --version 2>&1 | head -1)" >&2
         echo "[driver]        Debian and Ubuntu ship kislyuk/yq under the same name." >&2

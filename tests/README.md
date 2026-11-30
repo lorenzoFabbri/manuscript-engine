@@ -1,6 +1,6 @@
 # tests/
 
-The suite has five parts, and `make check` runs them all in about 45 seconds. The complete papers under `papers/` are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Nine documents under `results-cases/` test numbers that cannot be traced: eight must stop and one must build. Two under `citation-cases/` test in-text citations: under a numeric style the build must stop, under an author-date style it must build. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, with a stand-in answering in Zotero's place.
+The suite has six parts, and `make check` runs them all in about 50 seconds. The complete papers under `papers/` are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Nine documents under `results-cases/` test numbers that cannot be traced: eight must stop and one must build. Two under `citation-cases/` test in-text citations: under a numeric style the build must stop, under an author-date style it must build. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, with a stand-in answering in Zotero's place. `check-driver.sh` calls the driver with one thing wrong at a time and asserts how it stops.
 
 ## Why two ways
 
@@ -102,10 +102,14 @@ A number that cannot be traced to the results file must stop the build. A paper 
 
 `citation-cases/` holds documents built the same way, each with the style its `paper.yml` names and its own `references.bib`. `narrative-numeric` writes in-text citations under Vancouver, which prints each as its number alone, so it must stop and name each key with its line, including a key that ends a sentence; a key cited only in brackets on another line must not be named. `narrative-author-date` writes the same citations under APA, where the style prints the author, and must build.
 
+## The driver's refusals
+
+`check-driver.sh` calls `run-pipeline.sh` on a document of one sentence with one thing wrong, and asserts the exit code and the message. A `yq` that answers `--version` as kislyuk's does, `yq 3.4.3`, must stop the build with exit 3 and name mikefarah's. A mikefarah `yq` whose answer runs past a pipe's buffer must be accepted: the probe that reads it must read to the end, because under `pipefail` a reader that stops at the first match leaves the writer on a closed pipe, and its death fails the probe. Both are stand-ins first on `PATH` that hand every other call to the real `yq`.
+
 ## Running
 
 ```sh
-make check              # run all five parts
+make check              # run all six parts
 make check-regenerate   # record the renderings again, then read the diff
 ```
 
@@ -191,5 +195,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | `check-faithful.py` reading `digits` from a result span without asking whether it has one | the checker's own check, on a copy of `kitchen-sink` |
 | a value the Python here may not have, such as a regex match that can be `None`, used as if it were there | `make lint`, whose pyright step checks `tests/` and the packager |
 | a bare `mktemp` in the driver, which macOS answers with a file under `/var/folders` whatever `TMPDIR` says | the suite's stand-in `mktemp`, on every paper, case, study document and live build |
+| the driver's `yq` probe reading with `grep -q`, which under `pipefail` fails on a long answer | the long-version step in `check-driver.sh` |
+| the driver taking any `yq` | the kislyuk step in `check-driver.sh` |
 
 Do the same for anything you add. A check that has never failed has not been tested.
