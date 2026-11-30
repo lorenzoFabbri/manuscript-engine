@@ -237,6 +237,29 @@ sys.exit(0 if ok else 1)
     fail "lookup: main.docx lacks the two fields for the item Zotero returned, or the in-text author"
 fi
 
+# A key Zotero does not have, or has twice, stops the build with exit 6 and is
+# named with the lines that cite it, as the static build names a key that
+# references.bib lacks.
+doc="$tmp/unresolved"
+mkdir "$doc"
+cp "$tmp/lookup/paper.yml" "$doc/"
+printf '%s\n' "Found [@lovelace1843] and missing [@nosuch2020]." "" \
+    "Held twice [@twice2020], and missing again, as @nosuch2020 showed." > "$doc/main.md"
+ln -s "$ENGINE_ROOT" "$doc/engine"
+PATH="$tmp/bin:$PATH" make --no-print-directory -C "$doc" \
+    -f "$ENGINE_ROOT/document.mk" ENGINE=engine docx-live > "$doc/log" 2>&1
+status=$?
+if [[ $status -eq 0 ]]; then
+    fail "unresolved keys: the live build succeeded"
+elif ! grep -qE 'make(\[[0-9]+\])?: \*\*\* \[docx-live\] Error 6' "$doc/log"; then
+    fail "unresolved keys: the live build did not stop with exit 6: $(tail -2 "$doc/log" | tr '\n' ' ')"
+fi
+for said in "lines 1, 3: @nosuch2020 is not in your Zotero library" \
+    "line 3: @twice2020 names more than one item in your Zotero library"; do
+    grep -qF "$said" "$doc/log" || fail "unresolved keys: the live build did not say: $said"
+done
+grep -qF "@lovelace1843" "$doc/log" && fail "unresolved keys: the live build names @lovelace1843, which Zotero has"
+
 # refresh-bib.sh, behind `make bib`, against a stand-in for Better BibTeX:
 # a curl that answers the probe with $PROBE_BODY and the collection request
 # with $EXPORT_BODY and status $EXPORT_STATUS, by default one BibTeX entry and

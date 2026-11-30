@@ -324,6 +324,34 @@ build_cite_args() {
     CITE_ARGS=("${args[@]}")
 }
 
+# The lines of the manuscript that cite a key, as "line 3: " or "lines 3, 9: ",
+# or nothing when the key cannot be found as written. Pandoc's Markdown
+# reader keeps no source positions, so the key is searched for: after an @
+# that does not continue a word, and ending where pandoc ends a key, at a
+# character that cannot continue one, or at punctuation not followed by a
+# letter, digit or underscore, so `@smith2020.` is the key smith2020.
+lines_citing() {
+    local pattern lines
+    pattern=$(printf '%s' "$1" | sed 's/[][\.*^$+?(){}|]/\\&/g')
+    lines=$(grep -nE "(^|[^[:alnum:]_])@${pattern}(\$|[^[:alnum:]_:.#\$%&+?<>~/-]|[:.#\$%&+?<>~/-](\$|[^[:alnum:]_]))" "$INPUT" \
+        | cut -d: -f1 | paste -sd, - | sed 's/,/, /g' || true)
+    if [[ "$lines" == *,* ]]; then
+        printf 'lines %s: ' "$lines"
+    elif [[ -n "$lines" ]]; then
+        printf 'line %s: ' "$lines"
+    fi
+}
+
+# One line per key, each "<key> <what is wrong with it>", reported with
+# the lines that cite it, in the form the filters report a problem in.
+report_keys() {
+    local key why
+    while read -r key why; do
+        [[ -n "$key" ]] || continue
+        echo "[citations] ERROR $INPUT, $(lines_citing "$key")@$key $why" >&2
+    done < <(printf '%s\n' "$1" | awk '!seen[$0]++')
+}
+
 # zotero.lua leaves a citation as plain text when its key is not in the
 # library, and says so only on stdout. Unnoticed, that ships a manuscript whose
 # citations look finished and are inert, which is the one outcome the live-citation
@@ -343,10 +371,15 @@ verify_live_citations() {
         exit 6
     fi
 
-    if grep -qE 'not found|not in Zotero|duplicates found' "$log"; then
-        echo "[driver] ERROR: citation keys unresolved against your Zotero library:" >&2
-        grep -E 'not found|not in Zotero|duplicates found' "$log" \
-            | while IFS= read -r line; do echo "[driver]        $line" >&2; done
+    local unresolved
+    unresolved=$(sed -n \
+        -e 's/^@\(.*\): not found$/\1 is not in your Zotero library/p' \
+        -e 's/^@\(.*\) not in Zotero$/\1 is not in your Zotero library/p' \
+        -e 's/^@\(.*\): duplicates found$/\1 names more than one item in your Zotero library/p' \
+        "$log")
+    if [[ -n "$unresolved" ]]; then
+        report_keys "$unresolved"
+        echo "[citations]        Add each to Zotero, or correct the key; Word cannot refresh a citation Zotero does not know." >&2
         exit 6
     fi
 
@@ -403,6 +436,21 @@ run_pandoc() {
         grep 'Undefined cross-reference' "$log" | sort -u \
             | while IFS= read -r line; do echo "[driver]        $line" >&2; done
         exit 7
+    fi
+
+    # citeproc prints a key it has no entry for as the key itself, "(smith)",
+    # and only warns. The live build stops on a key Zotero lacks, below, and
+    # this stops the static build on one references.bib lacks, in the same
+    # terms and with the same exit.
+    if [[ "$BIB_MODE" != "live" ]]; then
+        local missing bib="the bibliography; the build was given none"
+        [[ -n "$BIBLIOGRAPHY" ]] && bib=$(basename "$BIBLIOGRAPHY")
+        missing=$(sed -n "s/^\[WARNING\] Citeproc: citation \(.*\) not found$/\1 is not in $bib/p" "$log")
+        if [[ -n "$missing" ]]; then
+            report_keys "$missing"
+            echo "[citations]        Add each to $bib, from Zotero with 'make bib', or correct the key." >&2
+            exit 6
+        fi
     fi
 
     if [[ "$BIB_MODE" == "live" ]] && [[ "$FORMAT" == "docx" ]]; then

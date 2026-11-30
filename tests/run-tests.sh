@@ -218,12 +218,14 @@ fi
 # `exits-with` file holding the exit code it must stop with, or, without
 # them, a document that must build. Each sits beside results/, as a
 # document does in a study repository, and declares its file as ../results/.
+# A case that must stop is built as a DOCX and as a PDF, and must stop alike
+# in both; one that must build builds both.
 #
 # The cases under citation-cases/ are built the same way, with the style their
 # paper.yml names and their own references.bib.
 run_case() {
     local case_dir="$1"
-    local name log out status=0 csl=""
+    local name log out status csl=""
     name="$(basename "$(dirname "$case_dir")")/$(basename "$case_dir")"
     log=$(mktemp "${TMPDIR:-/tmp}/engine-log.XXXXXX") || { echo "[tests] ERROR: cannot create a temporary file" >&2; exit 2; }
     out=$(mktemp -d "${TMPDIR:-/tmp}/engine-case.XXXXXX") || { echo "[tests] ERROR: cannot create a temporary file" >&2; exit 2; }
@@ -233,47 +235,51 @@ run_case() {
     [[ -n "$csl" ]] && opts+=(--csl-name "$csl" --csl "$ENGINE_ROOT/styles/$csl.csl")
     [[ -f "$case_dir/references.bib" ]] && opts+=(--bibliography "$case_dir/references.bib")
 
-    "$DRIVER" --input "$case_dir/main.md" --metadata-file "$case_dir/paper.yml" \
-        --pipeline "$PIPELINE_YML" --format docx --bib-mode static \
-        "${opts[@]+"${opts[@]}"}" \
-        --out-main "$out/main.docx" --out-supplement "$out/supplement.docx" \
-        > "$log" 2>&1 || status=$?
+    # The PDF goes into a folder outside the document, as the driver allows a
+    # caller to ask.
+    build_case() {
+        local outputs=(--out-main "$out/main.docx" --out-supplement "$out/supplement.docx")
+        [[ "$1" == typst ]] && outputs=(--out "$out/main.pdf")
+        "$DRIVER" --input "$case_dir/main.md" --metadata-file "$case_dir/paper.yml" \
+            --pipeline "$PIPELINE_YML" --format "$1" --bib-mode static \
+            "${opts[@]+"${opts[@]}"}" "${outputs[@]}"
+    }
 
-    local ok=1 want=""
+    local ok=1 want="" format
     [[ -f "$case_dir/exits-with" ]] && want=$(tr -d '[:space:]' < "$case_dir/exits-with")
-    if [[ -f "$case_dir/fails-with" ]]; then
-        if [[ $status -eq 0 ]]; then
-            echo "[tests] FAIL $name — built, and should have stopped"
-            ok=0
-        elif [[ "$status" != "$want" ]]; then
-            echo "[tests] FAIL $name — stopped with exit $status, where exits-with says ${want:-nothing}"
-            ok=0
-        else
-            while IFS= read -r expected; do
-                [[ -z "$expected" ]] && continue
-                if ! grep -qF -- "$expected" "$log"; then
-                    echo "[tests] FAIL $name — the build stopped without saying: $expected"
+    for format in docx typst; do
+        status=0
+        echo "--- $format" >> "$log"
+        build_case "$format" > "$log.$format" 2>&1 || status=$?
+        cat "$log.$format" >> "$log"
+        if [[ -f "$case_dir/fails-with" ]]; then
+            if [[ $status -eq 0 ]]; then
+                echo "[tests] FAIL $name ($format) — built, and should have stopped"
+                ok=0
+            elif [[ "$status" != "$want" ]]; then
+                echo "[tests] FAIL $name ($format) — stopped with exit $status, where exits-with says ${want:-nothing}"
+                ok=0
+            else
+                while IFS= read -r expected; do
+                    [[ -z "$expected" ]] && continue
+                    if ! grep -qF -- "$expected" "$log.$format"; then
+                        echo "[tests] FAIL $name ($format) — the build stopped without saying: $expected"
+                        ok=0
+                    fi
+                done < "$case_dir/fails-with"
+                # The author is told what to fix; a Lua stack traceback after
+                # it names lines of the engine, which they cannot act on.
+                if grep -q 'stack traceback' "$log.$format"; then
+                    echo "[tests] FAIL $name ($format) — the build stopped with a Lua stack traceback"
                     ok=0
                 fi
-            done < "$case_dir/fails-with"
-            # The author is told what to fix; a Lua stack traceback after it
-            # names lines of the engine, which they cannot act on.
-            if grep -q 'stack traceback' "$log"; then
-                echo "[tests] FAIL $name — the build stopped with a Lua stack traceback"
-                ok=0
             fi
+        elif [[ $status -ne 0 ]]; then
+            echo "[tests] FAIL $name ($format) — did not build"
+            ok=0
         fi
-    elif [[ $status -ne 0 ]]; then
-        echo "[tests] FAIL $name — did not build"
-        ok=0
-    # A case that builds also builds its PDF, into a folder outside the
-    # document, as the driver allows a caller to ask.
-    elif ! "$DRIVER" --input "$case_dir/main.md" --metadata-file "$case_dir/paper.yml" \
-        --pipeline "$PIPELINE_YML" --format typst --bib-mode static \
-        "${opts[@]+"${opts[@]}"}" --out "$out/main.pdf" >> "$log" 2>&1; then
-        echo "[tests] FAIL $name — the PDF did not build outside the document's folder"
-        ok=0
-    fi
+        rm -f "$log.$format"
+    done
 
     if [[ $ok -eq 1 ]]; then
         echo "[tests] PASS $name"

@@ -63,6 +63,12 @@ Dickerman et al. [@dickerman2020] applied the idea.
 
 and bracket the key, `[@dickerman2020]`, where the sentence needs only the number. The build stops on an in-text `@key` under a style whose Citation Style Language (CSL) file declares `citation-format="numeric"`, in `make docx`, `make pdf` and `make docx-live` alike, and names each key with its line, so a sentence that stops one of the three builds stops the other two.
 
+## What stops the build
+
+A mistake in `main.md` that pandoc would carry into the document with no more than a warning stops `make docx`, `make pdf` and `make docx-live` alike. Each problem is named with its line in `main.md` where the line can be found, and every problem of the kind is reported before the build stops.
+
+A citation of a work the bibliography lacks stops the build with exit 6, naming the key. citeproc prints such a citation as the bare key, "(smith2020)". In `make docx` and `make pdf` the bibliography is `references.bib`; in `make docx-live` it is your Zotero library, where a key that matches two items stops the build too.
+
 ## Live citations in Word
 
 `make docx-live` writes each citation as a Zotero field and names the citation style in the document's preferences, the custom property `ZOTERO_PREF_1` that Zotero's Word plugin reads on the first Refresh. The style is named by the id its CSL file in `styles/` declares, which need not match the file's name: `vancouver.csl` is `http://www.zotero.org/styles/nlm-citation-sequence`, and `ama.csl` is `http://www.zotero.org/styles/american-medical-association`.
