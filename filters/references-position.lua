@@ -5,10 +5,10 @@
   not say where it goes.
 
   `::: {#refs}` is where citeproc writes the reference list. Without one,
-  citeproc appends the list to the end of whatever document it is given. The
-  main DOCX has lost its supplement by then, so the list closed the main text;
-  the PDF holds both halves, so the same list came after the supplement, with
-  no heading. This filter writes the heading and the div immediately before
+  citeproc appends the list to the end of whatever document it is given. In
+  the main DOCX the supplement is already gone, so the list would close the
+  main text; the PDF holds both halves, so there the list would follow the
+  supplement, with no heading. This filter writes the heading and the div immediately before
   the supplement heading, or at the end of a document that has none, so both
   outputs place it alike. A manuscript with its own `{#refs}` div is left
   alone.

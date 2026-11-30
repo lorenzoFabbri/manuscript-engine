@@ -242,8 +242,8 @@ def reference_section(text: str) -> str:
     """The reference list alone.
 
     Searched rather than the whole document, because an author of the paper may
-    share a surname with an author of a cited work — which is exactly how this
-    check first passed while a citation was being deleted.
+    share a surname with an author of a cited work, and a match in the byline
+    would hide a citation missing from the list.
     """
     match = re.search(r"^\s*References\s*$", text, flags=re.MULTILINE)
     return text[match.end() :] if match else text
