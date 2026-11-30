@@ -126,6 +126,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | the packager asking for PDF figures when a profile states no format | the figure-format check, on `systematic-review` |
 | the packager finding a table only by the profile's extension | the bundle, on `causal-cohort` |
 | packaging with the engine's names without saying so | the engine's-names check |
+| the packager copying an unlabelled figure as well | the bundle, on `kitchen-sink` |
 | telling the author to re-run with `--ignore-limits` | the over-a-limit check |
 | the packager reading only the profile's checklists | the bundle's checklists, on `causal-cohort` |
 | the packager reading `paper.yml` from the folder above the document | the study's lock |

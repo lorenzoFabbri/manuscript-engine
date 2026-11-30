@@ -705,7 +705,7 @@ def check_bundle(report: Report, paper: Path, facts: dict) -> None:
                     continue
                 if bundle.read(packaged[0]) != (paper / src).read_bytes():
                     problems.append(f"{prefix}{index} is not {src}")
-        extra = len([n for n in names if re.match(r"Figure S?\d+\.", n)]) - (
+        extra = len([n for n in names if re.match(r"FigureS?\d+\.", n)]) - (
             len(main_figures) + len(supp_figures)
         )
         main_tables, supp_tables = tables_from_source(paper)
