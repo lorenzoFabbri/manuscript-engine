@@ -381,13 +381,17 @@ verify_live_citations() {
 # Pandoc writes the document to --output, so its stdout carries only filter
 # diagnostics. In the live lane those are the difference between a usable
 # handoff document and a broken one, so they are captured rather than printed.
+# The log is removed on exit, so every way the build stops, including those
+# inside verify_live_citations, removes it.
+PANDOC_LOG=""
+trap 'rm -f "$PANDOC_LOG"' EXIT
 run_pandoc() {
     local out="$1"; shift
     local log
     log=$(mktemp)
+    PANDOC_LOG="$log"
     if ! pandoc "$@" --output "$out" > "$log" 2>&1; then
         cat "$log" >&2
-        rm -f "$log"
         exit 5
     fi
     cat "$log"
@@ -399,7 +403,6 @@ run_pandoc() {
         echo "[driver] ERROR: unresolved cross-references in $(basename "$out"):" >&2
         grep 'Undefined cross-reference' "$log" | sort -u \
             | while IFS= read -r line; do echo "[driver]        $line" >&2; done
-        rm -f "$log"
         exit 7
     fi
 

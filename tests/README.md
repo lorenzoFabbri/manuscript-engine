@@ -82,7 +82,7 @@ From the study's root, through `study.mk`:
 - **the build log counts every field**, three, though pandoc writes all three on one line of `document.xml`
 - **the `{#refs}` div becomes a Zotero bibliography field**, one Bibliography paragraph with the code the Word plugin writes, so the first Refresh fills the reference list
 
-Two more builds follow. One uses a copy of a style whose id holds a double quote, which must reach `ZOTERO_PREF_1` escaped under any bash. The other leaves `build.csl` empty, and the advice `make docx-live` prints after it must name `apa.csl`, the style the driver falls back to.
+Three more builds follow. One uses a copy of a style whose id holds a double quote, which must reach `ZOTERO_PREF_1` escaped under any bash. One holds a citation escaped in the source, which reaches the DOCX as text Word cannot refresh, so the driver must stop with exit 6 and leave none of the temporary files it made, recorded by a stand-in `mktemp`. The last leaves `build.csl` empty, and the advice `make docx-live` prints after it must name `apa.csl`, the style the driver falls back to.
 
 ## Results that must stop the build
 
@@ -149,6 +149,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | naming the live document's style `http://www.zotero.org/styles/` followed by the file's name | the live lane's style id |
 | leaving the `{#refs}` div empty in the live DOCX, as upstream `zotero.lua` does | the live lane's bibliography field |
 | counting Zotero fields with `grep -c`, which counts lines | the live lane's field count |
+| the driver removing its pandoc log only when it reaches the end of `run_pandoc` | the live lane's stopped build |
 | `make docx-live` naming `styles/.csl` when `build.csl` is empty | the live lane's no-style build |
 | escaping the style id with `${1//\"/&quot;}`, which bash 5.2 writes as `"quot;` | the live lane's quoted-id build, under bash 5.2 as CI runs it; bash 3.2 writes `&quot;` either way |
 | the driver dropping `--metadata-file` | the study's own-title check |

@@ -9,7 +9,8 @@
 # leaves zotero.lua nothing to ask, and the one probe the driver makes, with
 # curl, is answered by a stand-in on PATH. Nothing here opens a connection.
 #
-# The document is built once per style shipped in styles/, through document.mk.
+# The document is built once per style shipped in styles/, through document.mk,
+# and then by the steps below the loop, each of which says what it holds.
 #
 # Usage: check-live.sh
 # Exit codes: 0 passed, 1 a failure, 2 the harness could not run.
@@ -130,6 +131,36 @@ if ! PATH="$tmp/bin:$PATH" "$ENGINE_ROOT/run-pipeline.sh" --input "$FIXTURE/main
 elif [[ "$(pref_style_id "$doc/main.docx" 2>&1)" != "$quoted" ]]; then
     fail "quoted id: ZOTERO_PREF_1 names $(pref_style_id "$doc/main.docx" 2>&1 | tail -1), not $quoted"
 fi
+
+# A build the live lane stops leaves none of its temporary files behind. A
+# citation escaped in the source reaches the DOCX as citation syntax, which
+# Word cannot refresh, so the driver stops with exit 6 without asking Zotero.
+# A stand-in mktemp records every file the driver creates.
+doc="$tmp/unconverted"
+mkdir -p "$doc/bin"
+real_mktemp=$(command -v mktemp)
+cat > "$doc/bin/mktemp" <<STUB
+#!/bin/sh
+made=\$("$real_mktemp" "\$@") || exit \$?
+echo "\$made" >> "$doc/made"
+echo "\$made"
+STUB
+chmod +x "$doc/bin/mktemp"
+printf 'A citation escaped in the source, \\[\\@abcdef\\], reaches Word as text.\n' > "$doc/main.md"
+PATH="$doc/bin:$tmp/bin:$PATH" "$ENGINE_ROOT/run-pipeline.sh" --input "$doc/main.md" \
+    --pipeline "$ENGINE_ROOT/pipeline.yml" --format docx --bib-mode live \
+    --out-main "$doc/main.docx" --out-supplement "$doc/supplement.docx" > "$doc/log" 2>&1
+status=$?
+left=()
+while IFS= read -r made; do
+    [[ -e "$made" ]] && left+=("$made")
+done < <(cat "$doc/made" 2>/dev/null)
+if [[ $status -ne 6 ]]; then
+    fail "unconverted citation: the live build exited $status, not 6: $(tail -2 "$doc/log" | tr '\n' ' ')"
+elif [[ ${#left[@]} -gt 0 ]]; then
+    fail "unconverted citation: the stopped build left ${left[*]}"
+fi
+rm -f "${left[@]+"${left[@]}"}"
 
 # Without build.csl the driver builds in APA, so the advice printed after the
 # build names APA's file.
