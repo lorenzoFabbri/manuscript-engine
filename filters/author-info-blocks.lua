@@ -190,6 +190,15 @@ return {
             body:extend(create_correspondence_blocks(doc.meta.author, mark) or
                             {})
             body:extend(create_orcid_blocks(doc.meta.author) or {})
+
+            -- The byline's marks point into these blocks, and a DOCX build
+            -- writes the byline into the supplement too, so they are wrapped
+            -- in a div that main-supplement-split keeps in both documents.
+            -- Only for DOCX: the PDF holds both halves in one file, and Typst
+            -- would set the div as a block of its own.
+            if FORMAT == 'docx' and #body > 0 then
+                body = List:new{pandoc.Div(body, pandoc.Attr('', {'byline'}))}
+            end
             body:extend(doc.blocks)
 
             -- Overwrite authors with formatted values. We use a single, formatted

@@ -15,7 +15,7 @@ Two rules follow from that, and both have been broken here before. A filter neve
 | `checklist-anchor.lua` | Gives headings and blocks tagged with a reporting-checklist class a stable anchor; in a DOCX it is a Word bookmark named after the class, such as `checklist-strobe-2`. Any standard works: the class shape identifies it, so nothing has to be registered first. |
 | `coauthor-comments.lua` | Renders a note to a co-author as an annotation in whichever format is built, so it can never read as the manuscript's own prose. |
 | `docx-styles.lua` | DOCX only: maps a `style-` div onto the matching Word paragraph style. |
-| `main-supplement-split.lua` | DOCX only. Runs last of the filters in `pipeline.yml`, keeping either the main text or the supplement; the citation filters and `strip-metadata.lua` run after it. The PDF is built without it and holds both halves. |
+| `main-supplement-split.lua` | DOCX only. Runs last of the filters in `pipeline.yml`, keeping either the main text or the supplement, and the `byline` div in both; the citation filters and `strip-metadata.lua` run after it. The PDF is built without it and holds both halves. |
 | `strip-metadata.lua` | Runs after the citation filters, dropping everything that is not document metadata so build settings and local paths do not reach the journal as Word custom properties. |
 | `manuscript-stats.lua` | Not in the pipeline. Measures the parsed manuscript for the submission packager: words, distinct citations, and figures and table placeholders in document order. |
 | `zotero.lua` | Live-citation lane only: replaces citations with Zotero Word fields. |
@@ -41,6 +41,7 @@ All three have been reformatted to the layout used here, so a refresh is a re-ap
 `author-info-blocks.lua`:
 - renders the `orcid` author key, which upstream ignores
 - leaves a document with no authors alone instead of failing on it
+- in a DOCX, wraps the affiliation, equal-contribution, correspondence and ORCID lines in a div with the class `byline`, which `main-supplement-split.lua` keeps in both documents, because the byline and its marks are in both
 
 `zotero.lua`:
 - the upstream check for a newer revision of itself, made over the network on every run, is removed, along with the version banner it printed to stdout

@@ -303,6 +303,27 @@ def check_section_references(report: Report, paper: Path, built: list[Path]) -> 
     )
 
 
+def check_affiliations(report: Report, paper: Path, built: Path, label: str) -> None:
+    """Each document whose byline carries affiliation marks lists the affiliations."""
+    out = subprocess.run(
+        ["yq", "-r", ".institute[].name", str(paper / "paper.yml")],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    names = [n.strip() for n in out.stdout.splitlines() if n.strip()]
+    if out.returncode != 0 or not names:
+        return
+    # Pandoc's smart punctuation curls the apostrophe the source wrote.
+    text = pandoc_text(built).replace("’", "'")
+    missing = [n for n in names if n not in text]
+    report.check(
+        not missing,
+        f"{label} lists the affiliations its byline marks",
+        f"missing: {missing}",
+    )
+
+
 def captions_from_source(paper: Path) -> list[str]:
     """The caption text of every labelled figure and table, from the source."""
     text = (paper / "main.md").read_text()
@@ -612,6 +633,7 @@ def main() -> None:
     check_caption_formatting(report, paper, main_docx)
     check_checklist_anchors(report, paper, main_docx)
     check_no_leakage(report, main_docx)
+    check_affiliations(report, paper, main_docx, "main")
     check_bundle(report, paper, facts)
     main_src, supp_src = split_source(paper)
     check_results(report, paper, main_docx, "main", main_src)
@@ -623,6 +645,7 @@ def main() -> None:
         check_no_unresolved(report, supplement, "supplement")
         check_no_source_syntax(report, supplement, "supplement")
         check_numbering(report, supplement, facts, "supplement")
+        check_affiliations(report, paper, supplement, "supplement")
         check_results(report, paper, supplement, "supplement", supp_src)
 
     pdf = build / "main.pdf"

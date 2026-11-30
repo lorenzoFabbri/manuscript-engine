@@ -1,3 +1,13 @@
+^\*^ These authors contributed equally to this work.
+
+^1^ Department of Analytical Engines, Example University\
+^2^ Institute of Difference Engines\
+^3^ Centre for Population Health, Example Institute
+
+^✉^ Correspondence: [Ada Lovelace \<ada@example.org\>](mailto:ada@example.org)
+
+ORCID: Ada Lovelace [0000-0002-1825-0097](https://orcid.org/0000-0002-1825-0097); Charles Babbage [0000-0001-9999-000X](https://orcid.org/0000-0001-9999-000X); Grace Hopper [0000-0003-9999-0000](https://orcid.org/0000-0003-9999-0000)
+
 # Supplementary Material
 
 ## Supplementary methods
@@ -10,4 +20,4 @@ The weight model included age, sex, smoking status, occupational exposure, area-
 
 ## Supplementary figures
 
-![**Figure S1.** Quantitative bias analysis for an unmeasured confounder across plausible bias parameters.](media/rId14.png){width="0.1388888888888889in" height="0.125in"}
+![**Figure S1.** Quantitative bias analysis for an unmeasured confounder across plausible bias parameters.](media/rId18.png){width="0.1388888888888889in" height="0.125in"}

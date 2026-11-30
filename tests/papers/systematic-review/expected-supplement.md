@@ -1,3 +1,9 @@
+^1^ Centre for Evidence Synthesis, Example University
+
+^✉^ Correspondence: [Grace Hopper \<grace@example.org\>](mailto:grace@example.org)
+
+ORCID: Grace Hopper [0000-0003-9999-0000](https://orcid.org/0000-0003-9999-0000)
+
 # Supplementary Material
 
 ## Supplementary methods

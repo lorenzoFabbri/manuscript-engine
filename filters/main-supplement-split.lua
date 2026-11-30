@@ -35,7 +35,12 @@ local function keep(blocks, state)
         local wanted = state.in_supplement and include_supplement
             or (not state.in_supplement and include_main)
 
-        if block.t == "Div" then
+        if block.t == "Div" and block.classes:includes("byline") then
+            -- The affiliations, correspondence and ORCID lines that
+            -- author-info-blocks wrote. Both documents carry the byline
+            -- whose marks point into them, so both keep them.
+            kept:insert(block)
+        elseif block.t == "Div" then
             local was_empty = #block.content == 0
             local inner = keep(block.content, state)
             if #inner > 0 then
