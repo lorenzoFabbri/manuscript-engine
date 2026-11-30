@@ -32,7 +32,7 @@ Two rules about filters fail silently when broken. A filter never rebuilds a cap
 
 Changing a filter means regenerating the recorded renderings, `tests/papers/*/expected-main.md` and `expected-supplement.md`, in the same commit with `make check-regenerate`, then reading the diff. A change in that diff you cannot explain is a regression.
 
-The tests build every paper through `document.mk`, and so with `run-pipeline.sh` and `pipeline.yml`, the targets, driver and filter order a real build uses, so what is tested is what ships. A harness that assembled its own filter list would test a combination no build performs; keep the tests on `document.mk`. The cases under `tests/results-cases/` and `tests/citation-cases/` call the driver directly, since they test what the filters stop on and carry no `references.bib`.
+The tests build every paper through `document.mk`, and so with `run-pipeline.sh` and `pipeline.yml`, the targets, driver and filter order a real build uses, so what is tested is what ships. A harness that assembled its own filter list would test a combination no build performs; keep the tests on `document.mk`. The cases under `tests/results-cases/` and `tests/citation-cases/` call the driver directly, since they test what the filters stop on, and the results cases carry no `references.bib`, which `document.mk` requires.
 
 `document.mk` and `study.mk` are an interface as well as code. Papers and studies include them by name, set `ENGINE` and nothing else, use `ROOT`, `ENGINE_DIR`, `SHELLCHECK` and `YAMLLINT` in targets of their own, and append to `help::`. Renaming any of these breaks every document that moves its pin, so it is a major version.
 
