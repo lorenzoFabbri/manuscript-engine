@@ -32,13 +32,13 @@ Baseline characteristics of the analytic sample appear in @tbl:baseline, and the
 Baseline characteristics of the analytic sample, overall and by quartile of baseline exposure.
 :::
 
-![Directed acyclic graph for the assumed causal structure, including the time-varying confounder affected by prior exposure.](figures/dag.png){#fig:dag}
+![Directed acyclic graph for the assumed causal structure, including the time-varying confounder affected by prior exposure.](figures/dag.tif){#fig:dag}
 
 ## Exposure assessment
 
 Annual mean concentrations were assigned to each participant's residential address using a land-use regression model with satellite-derived aerosol optical depth as a predictor. The model was validated against a network of 128 monitoring stations, with cross-validated agreement shown in @fig:calibration.
 
-![Cross-validated agreement between modelled and measured concentrations.](figures/calibration.png){#fig:calibration}
+![Cross-validated agreement between modelled and measured concentrations.](figures/calibration.pdf){#fig:calibration}
 
 Where a participant moved, exposure was recomputed from the date of the move, so that the exposure history reflected residential mobility rather than assuming a fixed address.
 

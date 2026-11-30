@@ -1006,6 +1006,48 @@ def check_tables_in_place(report: Report, paper: Path, built: Path, label: str) 
     )
 
 
+# A figure the author may keep in a format Word or Typst cannot show, which
+# the build shows through the PNG beside it.
+STAND_IN_FORMATS = {".pdf", ".eps", ".tif", ".tiff"}
+
+
+def check_figure_stand_ins(report: Report, paper: Path, main_docx: Path) -> None:
+    """A figure given as PDF, EPS or TIFF with a PNG beside it shows the PNG.
+
+    Compared by content in the DOCX, whose media must hold the PNG and not
+    the original, and by path in the .typ the PDF is compiled from.
+    """
+    main_figures, supp_figures = figures_from_source(paper)
+    given = [
+        f
+        for f in main_figures + supp_figures
+        if Path(f).suffix.lower() in STAND_IN_FORMATS
+        and (paper / Path(f).with_suffix(".png")).is_file()
+    ]
+    if not given:
+        return
+    with zipfile.ZipFile(main_docx) as archive:
+        media = [
+            archive.read(n) for n in archive.namelist() if n.startswith("word/media/")
+        ]
+    typ = paper / "build" / "main.typ"
+    typst = typ.read_text() if typ.is_file() else ""
+    problems = []
+    for f in given:
+        png = Path(f).with_suffix(".png")
+        if f in main_figures and (paper / png).read_bytes() not in media:
+            problems.append(f"the DOCX lacks {png}")
+        if f in main_figures and (paper / f).read_bytes() in media:
+            problems.append(f"the DOCX embeds {f}")
+        if f'image("{png}"' not in typst:
+            problems.append(f"the .typ does not show {png}")
+    report.check(
+        not problems,
+        "a figure given as PDF, EPS or TIFF shows the PNG beside it",
+        "; ".join(problems),
+    )
+
+
 def check_bundle(report: Report, paper: Path) -> None:
     """The submission bundle carries the manuscript's own numbering.
 
@@ -1911,6 +1953,7 @@ def main() -> None:
     check_caption_formatting(report, paper, main_docx)
     check_caption_styles(report, main_docx, "main")
     check_tables_in_place(report, paper, main_docx, "main")
+    check_figure_stand_ins(report, paper, main_docx)
     check_figures_after_word(report, main_docx, "main")
     check_checklist_anchors(report, paper, main_docx)
     check_no_leakage(report, main_docx)

@@ -95,6 +95,10 @@ Baseline characteristics of the analytic sample.
 
 The placeholder names its file, `tables/baseline.docx`, a Word table written from R. `make docx` and `make pdf` set the table's content under its caption, so co-authors read every table in place; save the table without a caption of its own, since the caption is the placeholder's. A placeholder whose file is not there yet is warned about, naming the file to add, and printed as its caption alone. A table written in the manuscript, `: Caption {#tbl:label}`, needs no file, and is numbered in one sequence with the placeholders.
 
+## Figures in a journal's format
+
+A journal may ask for figures as EPS, PDF or TIFF. Keep that file as the figure, `![…](figures/dag.tif){#fig:dag}`, and save a PNG of it beside it under the same name, `figures/dag.png`. Word may not display a PDF or an EPS, and Typst reads neither an EPS nor a TIFF, so `make docx` and `make pdf` show the PNG. Without a PNG beside it the build warns, naming the PNG to add; the DOCX keeps the original, and the PDF prints a line naming the PNG in place of an EPS or a TIFF.
+
 ## What stops the build
 
 A mistake in `main.md` that pandoc would carry into the document with no more than a warning stops `make docx`, `make pdf` and `make docx-live` alike. Each problem is named with its line in `main.md` where the line can be found, and every problem of the kind is reported before the build stops.

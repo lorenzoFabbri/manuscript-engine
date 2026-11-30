@@ -6,6 +6,7 @@ Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. 
 
 ## Unreleased
 
+- A figure supplied as PDF, EPS or TIFF is shown in `make docx` and `make pdf` through the PNG of the same name beside it, `figures/dag.png` for `figures/dag.tif`. Word may not display a PDF or an EPS, and Typst stopped the PDF with "unknown image format" on an EPS or a TIFF. Without a PNG beside it the build warns, naming the PNG to add, and the PDF prints a line naming it in place of an EPS or a TIFF.
 - `make docx` and `make pdf` show every table in place: each placeholder, `::: {#tbl:baseline}`, is followed by the table in `tables/baseline.docx`, under the caption the manuscript gives it. Co-authors read the captions alone and had to open each table's file beside the manuscript. A placeholder whose file is not there yet is warned about, naming the file, and any other file for a placeholder, such as `tables/baseline.xlsx`, stops the build with exit 5, naming it.
 - `make submit` stops while a note to a co-author remains in `main.md` or `paper.yml`, listing each note with its line in `main.md`. The DOCX shows a note as highlighted text, so the journal received every note left in the manuscript. There is no override; resolve the note and delete it.
 - When a checklist has no file, `make submit` says whether `build.checklists` in `paper.yml` or the journal's profile asked for it. It said only that the journal required it, so an author who had named the checklist in `paper.yml` was sent to look at the journal's rules.

@@ -61,6 +61,13 @@ filters:
       Stop the build on an image whose file is not there, naming its path and
       its line in main.md, where the DOCX writer would print the caption alone.
 
+  - name: figure-formats
+    path: filters/figure-formats.lua
+    description: >
+      Show a figure supplied as PDF, EPS or TIFF through the PNG beside it,
+      which Word and Typst can both display; warn, naming the PNG, when there
+      is none, and keep an EPS or a TIFF Typst cannot read out of the PDF.
+
   - name: supplement-marker
     path: filters/supplement-marker.lua
     description: >
