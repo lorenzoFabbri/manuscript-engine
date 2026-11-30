@@ -1,6 +1,6 @@
 # tests/
 
-Five complete papers, built by the same driver a real build uses, then checked two ways; and a study of two documents, built from an engine one level up and checked for any build that reaches outside its document; and eight documents under `results-cases/`, seven that must stop on a number they cannot trace and one that must build.
+The suite has five parts. Five complete papers are built by the same driver a real build uses, then checked two ways. A study of two documents is built from an engine one level up and checked for any build that reaches outside its document. Eight documents under `results-cases/` test numbers that cannot be traced: seven must stop and one must build. Two under `citation-cases/` test in-text citations: under a numeric style the build must stop, under an author-date style it must build. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, with a stand-in answering in Zotero's place.
 
 ## Why two ways
 
