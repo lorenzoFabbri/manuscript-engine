@@ -30,38 +30,38 @@ The files under `tables/` are not documents: each holds its own file name. The p
 
 Per paper, against the source rather than a recording:
 
-- **no prose is lost** — every content word of the manuscript reaches the document that should hold it
-- **no unresolved cross-reference** survives, in the DOCX, the supplement or the PDF
-- **the PDF asks for no font the machine lacks**, which Typst would warn about and replace, read from the build log
-- **no source syntax** survives: no `[@key]`, no bare `@key`
-- **a group that opens with a citation still opens with it** when it also refers to a table or figure
-- **a reference prints its word once**: `Tables [-@tbl:x]` must not read "Tables Table 1", in the DOCX pair or the PDF
-- **every cited work appears in the reference list**, matched by its author from `references.bib`, searched in the reference section alone
-- **numbering is gapless and in document order**, separately for the main text and the supplement, read from the captions so a number printed twice is seen twice, and counting placeholders and tables written in the manuscript as one sequence
-- **captions keep their inline formatting**
-- **a figure reads back with one caption after Word saves the file**: the check moves every bookmark that sits between paragraphs into the next paragraph, as Word does on saving, and reads the copy back with pandoc
-- **without a `{#refs}` div, the bibliography closes the main text** under a References heading, in the main DOCX and, before the supplement heading, in the PDF
-- **captions take Word's caption styles**: every paragraph that opens with a figure label is "Image Caption" and every one that opens with a table label "Table Caption"
-- **a section reference prints the heading's title**: each referenced title appears once for its heading and once more per reference across the DOCX pair, and no output prints a section number, since no heading carries one
-- **checklist anchors reach the document** as Word bookmarks named after the class, each named once, with an id no other bookmark shares; and every anchor a file in `checklists/` cites exists
-- **each DOCX lists the affiliations its byline marks**, every institute name in `paper.yml`, in the supplement as in the main document
-- **each DOCX's Author property holds the authors' names alone**, with none of the byline's marks, joined as in prose: "A and B", and "A, B, and C"
-- **no affiliation mark is printed without its affiliation**, which `skeleton`, whose institute has an empty name, would otherwise show
-- **the settings `paper.yml` gives the writers reach the output**: `abstract-title` and `toc-title` in the DOCX, `header-includes` and the outline in the `.typ` the PDF is compiled from
-- **nothing leaks from the main DOCX** — no build settings in its document properties, no `/Users/` or `/home/` path in any of its XML parts
-- **the bundle numbers figures and tables as the manuscript does**, compared by content, and each keeps its own file's extension; `causal-cohort` has a table written as `.xlsx`
-- **figures in a format the journal's own page accepts are packaged without a warning**, for the journals listed with a quotation from their page in `check-faithful.py`, and **no figure is warned about when the profile states no format**; `causal-cohort` submits PNG figures to IJE, `systematic-review` to a profile that states none
-- **every image the bundle leaves out is named in a warning**: each image in `main.md` that is not a labelled figure, which on `kitchen-sink` are an unlabelled figure and an image set in the text
-- **packaging with a profile that names no files says the names are the engine's**
-- **a file the profile names keeps its own extension**: a `cover-letter.pdf` stays a `.pdf` under a profile that names `cover-letter.docx`, and `main_docx: Main` gives `Main.docx`; checked on a copy of `editorial` with a profile written into a copy of the packager
-- **two files given one name stop packaging**, with exit 3 and both files named: a checklist name without `{std}`, for a copy of `editorial` that sends two checklists
-- **a limit the packager cannot read stops packaging and is named**, with exit 9 and no traceback: `main-text` for `main_text`, and `"4,000"`; on copies of `editorial`
-- **a tar bundle is written as `submission-<journal>.tar.gz` and a folder as `submission-<journal>`**, though `make submit` asks for a `.zip`; on copies of `editorial` with throwaway profiles
-- **a paper without a supplement is packaged without a supplementary file**, though the driver builds one for every paper; checked once, on a copy of `editorial`, packaged through a copy of the packager
-- **over a limit, packaging stops and points at `build.limits` in `paper.yml`**, the one way past it `make submit` has, on a copy of the paper with its main-text limit set to one word
-- **the bundle carries every checklist the paper names**, from `build.checklists` in `paper.yml` or, without it, from the profile; `causal-cohort` names STROBE and RECORD
-- **packaging for a profile that awaits a check against its page says so**: `ije`, listed in `check-faithful.py`, must print the unverified warning
-- **every result the manuscript points at is printed** in the DOCX, the supplement and the PDF. The check formats each value from the results file in Python, a second implementation of the rounding rule, so the filter is not asked about itself.
+- no prose is lost: every content word of the manuscript reaches the document that should hold it
+- no unresolved cross-reference survives, in the DOCX, the supplement or the PDF
+- the PDF asks for no font the machine lacks, which Typst would warn about and replace, read from the build log
+- no source syntax survives: no `[@key]`, no bare `@key`
+- a group that opens with a citation still opens with it when it also refers to a table or figure
+- a reference prints its word once: `Tables [-@tbl:x]` must not read "Tables Table 1", in the DOCX pair or the PDF
+- every cited work appears in the reference list, matched by its author from `references.bib`, searched in the reference section alone
+- numbering is gapless and in document order, separately for the main text and the supplement, read from the captions so a number printed twice is seen twice, and counting placeholders and tables written in the manuscript as one sequence
+- captions keep their inline formatting
+- a figure reads back with one caption after Word saves the file: the check moves every bookmark that sits between paragraphs into the next paragraph, as Word does on saving, and reads the copy back with pandoc
+- without a `{#refs}` div, the bibliography closes the main text under a References heading, in the main DOCX and, before the supplement heading, in the PDF
+- captions take Word's caption styles: every paragraph that opens with a figure label is "Image Caption" and every one that opens with a table label "Table Caption"
+- a section reference prints the heading's title: each referenced title appears once for its heading and once more per reference across the DOCX pair, and no output prints a section number, since no heading carries one
+- checklist anchors reach the document as Word bookmarks named after the class, each named once, with an id no other bookmark shares; and every anchor a file in `checklists/` cites exists
+- each DOCX lists the affiliations its byline marks, every institute name in `paper.yml`, in the supplement as in the main document
+- each DOCX's Author property holds the authors' names alone, with none of the byline's marks, joined as in prose: "A and B", and "A, B, and C"
+- no affiliation mark is printed without its affiliation, which `skeleton`, whose institute has an empty name, would otherwise show
+- the settings `paper.yml` gives the writers reach the output: `abstract-title` and `toc-title` in the DOCX, `header-includes` and the outline in the `.typ` the PDF is compiled from
+- nothing leaks from the main DOCX: no build settings in its document properties, no `/Users/` or `/home/` path in any of its XML parts
+- the bundle numbers figures and tables as the manuscript does, compared by content, and each keeps its own file's extension; `causal-cohort` has a table written as `.xlsx`
+- figures in a format the journal's own page accepts are packaged without a warning, for the journals listed with a quotation from their page in `check-faithful.py`, and no figure is warned about when the profile states no format; `causal-cohort` submits PNG figures to IJE, `systematic-review` to a profile that states none
+- every image the bundle leaves out is named in a warning: each image in `main.md` that is not a labelled figure, which on `kitchen-sink` are an unlabelled figure and an image set in the text
+- packaging with a profile that names no files says the names are the engine's
+- a file the profile names keeps its own extension: a `cover-letter.pdf` stays a `.pdf` under a profile that names `cover-letter.docx`, and `main_docx: Main` gives `Main.docx`; checked on a copy of `editorial` with a profile written into a copy of the packager
+- two files given one name stop packaging, with exit 3 and both files named: a checklist name without `{std}`, for a copy of `editorial` that sends two checklists
+- a limit the packager cannot read stops packaging and is named, with exit 9 and no traceback: `main-text` for `main_text`, and `"4,000"`; on copies of `editorial`
+- a tar bundle is written as `submission-<journal>.tar.gz` and a folder as `submission-<journal>`, though `make submit` asks for a `.zip`; on copies of `editorial` with throwaway profiles
+- a paper without a supplement is packaged without a supplementary file, though the driver builds one for every paper; checked once, on a copy of `editorial`, packaged through a copy of the packager
+- over a limit, packaging stops and points at `build.limits` in `paper.yml`, the one way past it `make submit` has, on a copy of the paper with its main-text limit set to one word
+- the bundle carries every checklist the paper names, from `build.checklists` in `paper.yml` or, without it, from the profile; `causal-cohort` names STROBE and RECORD
+- packaging for a profile that awaits a check against its page says so: `ije`, listed in `check-faithful.py`, must print the unverified warning
+- every result the manuscript points at is printed in the DOCX, the supplement and the PDF. The check formats each value from the results file in Python, a second implementation of the rounding rule, so the filter is not asked about itself.
 
 Per document of the study, with the rest of the repository locked:
 
@@ -84,9 +84,9 @@ From the study's root, through `study.mk`:
 
 `make docx-live` asks Better BibTeX for each citation, so a real build depends on Zotero and on its library. What the driver writes around the fields does not, and `check-live.sh` builds it without Zotero, through `make docx-live` on a copy of the document whose `paper.yml` names each style in turn. The document under `live/` holds three Zotero fields as raw OpenXML in one paragraph and cites nothing, so `zotero.lua` has nothing to ask, and the driver's one probe, made with `curl`, is answered by a stand-in placed first on `PATH`. Nothing opens a connection. The document is built once per style in `../styles/`, and each build is checked for three things:
 
-- **`ZOTERO_PREF_1` names the style by the id its CSL file declares**, read from the file with an XML parser. Zotero fetches a style it does not have from zotero.org on the first Refresh, so a guessed id would format the document in whatever that address serves.
-- **the build log counts every field**, three, though pandoc writes all three on one line of `document.xml`
-- **the `{#refs}` div becomes a Zotero bibliography field**, one Bibliography paragraph with the code the Word plugin writes, so the first Refresh fills the reference list
+- `ZOTERO_PREF_1` names the style by the id its CSL file declares, read from the file with an XML parser. Zotero fetches a style it does not have from zotero.org on the first Refresh, so a guessed id would format the document in whatever that address serves.
+- the build log counts every field, three, though pandoc writes all three on one line of `document.xml`
+- the `{#refs}` div becomes a Zotero bibliography field, one Bibliography paragraph with the code the Word plugin writes, so the first Refresh fills the reference list
 
 Three more builds follow. One uses a copy of a style whose id holds a double quote, which must reach `ZOTERO_PREF_1` escaped under any bash. One holds a citation escaped in the source, which reaches the DOCX as text Word cannot refresh, so the driver must stop with exit 6 and leave none of the temporary files it made, recorded by a stand-in `mktemp`. The last leaves `build.csl` empty, and the advice `make docx-live` prints after it must name `apa.csl`, the style the driver falls back to.
 

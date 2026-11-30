@@ -10,7 +10,7 @@ Pandoc's `--reference-doc` decides which Word styles the DOCX writer applies —
 2. `templates/reference-doc.docx` in the engine, if you want one shared across papers. Commit it to the engine repository and release it, then move each paper's pin; a file added inside a paper's `engine/` checkout is not recorded by the pin. A reference-doc for one paper goes beside its `paper.yml`.
 3. Pandoc's built-in styles.
 
-No reference-doc is committed, so a fresh clone builds on pandoc's defaults. They are perfectly readable; a reference-doc is for when a journal supplies a template or you want the output to match house style.
+No reference-doc is committed, so a fresh clone builds on pandoc's defaults. A reference-doc is for when a journal supplies a template or you want the output to match house style.
 
 To make one, start from pandoc's own and edit it in Word:
 

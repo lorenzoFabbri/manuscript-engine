@@ -1,6 +1,6 @@
 # submission-rules/
 
-One file per journal, read by `rename_for_submission.py` when a paper runs `make submit`. It says what the journal wants each file **called** and what it requires alongside the manuscript; the packager renames the build artefacts accordingly. Limits are not here — see below.
+One file per journal, read by `rename_for_submission.py` when a paper runs `make submit`. The packager renames the build artefacts as the profile says.
 
 Select a journal in `paper.yml`:
 
@@ -11,7 +11,7 @@ build:
 
 ## What lives here, and what does not
 
-A profile holds what the journal wants a file to be **called**, and what it requires **alongside** the manuscript. It does not hold word or reference limits.
+A profile holds what the journal wants a file to be called, and what it requires alongside the manuscript. It does not hold word or reference limits.
 
 Limits live in the paper's own `paper.yml`, under `build.limits`:
 
@@ -26,7 +26,7 @@ build:
 
 These three are the limits read, each a whole number written without separators, or `~` for none. Any other key under `limits`, such as `main-text`, and any other value, such as `"4,000"`, stops `make submit` with the key named, since a limit skipped would let a paper over it through.
 
-They are there rather than here because a limit read from a publisher's page goes stale, the whole corpus would expire on the same day it was written, and the person who can tell whether a number is still right is the one about to submit. A profile that claimed a limit would be believed; `paper.yml` is read by the author every time they pick a journal.
+They are there rather than here because a limit read from a publisher's page goes stale, limits kept in the engine would all go stale together, and the person who can tell whether a number is still right is the author about to submit. A profile that claimed a limit would be believed; `paper.yml` is read by the author every time they pick a journal.
 
 An unrecognised key in a profile is an error, not a silently ignored line.
 
