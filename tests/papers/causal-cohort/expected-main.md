@@ -36,13 +36,13 @@ Baseline characteristics of the analytic sample appear in Table 1, and the assum
 
 **Table 1.** Baseline characteristics of the analytic sample, overall and by quartile of baseline exposure.
 
-![**Figure 2.** Directed acyclic graph for the assumed causal structure, including the time-varying confounder affected by prior exposure.](media/rId22.png){width="9.722222222222222e-2in" height="8.333333333333333e-2in"}
+![**Figure 2.** Directed acyclic graph for the assumed causal structure, including the time-varying confounder affected by prior exposure.](media/rId21.png){width="9.722222222222222e-2in" height="8.333333333333333e-2in"}
 
 ## Exposure assessment
 
 Annual mean concentrations were assigned to each participant's residential address using a land-use regression model with satellite-derived aerosol optical depth as a predictor. The model was validated against a network of 128 monitoring stations, with cross-validated agreement shown in Figure 3.
 
-![**Figure 3.** Cross-validated agreement between modelled and measured concentrations.](media/rId27.png){width="8.333333333333333e-2in" height="6.944444444444445e-2in"}
+![**Figure 3.** Cross-validated agreement between modelled and measured concentrations.](media/rId25.png){width="8.333333333333333e-2in" height="6.944444444444445e-2in"}
 
 Where a participant moved, exposure was recomputed from the date of the move, so that the exposure history reflected residential mobility rather than assuming a fixed address.
 
@@ -54,9 +54,9 @@ Incident cases were identified from regional cancer registries using morphology 
 
 We fitted marginal structural Cox proportional-hazards models with stabilised inverse-probability-of-treatment weights, estimated separately for each annual interval. Covariate balance after weighting is shown in Figure 4, and the distribution of stabilised weights in Figure 5.
 
-![**Figure 4.** Standardised mean differences before and after weighting.](media/rId33.png){width="6.944444444444445e-2in" height="5.555555555555555e-2in"}
+![**Figure 4.** Standardised mean differences before and after weighting.](media/rId30.png){width="6.944444444444445e-2in" height="5.555555555555555e-2in"}
 
-![**Figure 5.** Distribution of stabilised inverse-probability weights across follow-up.](media/rId37.png){width="0.1111111111111111in" height="9.722222222222222e-2in"}
+![**Figure 5.** Distribution of stabilised inverse-probability weights across follow-up.](media/rId33.png){width="0.1111111111111111in" height="9.722222222222222e-2in"}
 
 The primary estimand was the hazard ratio per 5 microgram per cubic metre increment, contrasting a hypothetical intervention that held exposure at each participant's observed level against one that reduced it uniformly. Positivity was assessed by inspecting the weight distribution and by restricting to regions of covariate overlap.
 

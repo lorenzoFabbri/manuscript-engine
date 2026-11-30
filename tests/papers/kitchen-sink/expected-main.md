@@ -42,9 +42,9 @@ See Table 1 and Figure 1. A group of three consecutive sections reads Methods, 
 
 An unlabelled figure, which the manuscript does not number:
 
-![Une figure sans étiquette.](media/rId23.png){width="0.18055555555555555in" height="0.16666666666666666in"}
+![Une figure sans étiquette.](media/rId22.png){width="0.18055555555555555in" height="0.16666666666666666in"}
 
-An image with no caption at all: ![](media/rId26.png){width="0.1527777777777778in" height="0.1388888888888889in"}
+An image with no caption at all: ![](media/rId25.png){width="0.1527777777777778in" height="0.1388888888888889in"}
 
 # Results
 

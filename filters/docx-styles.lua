@@ -42,7 +42,17 @@ end
 -- tracked changes, read with pandoc, would then be transcribed against the
 -- wrong item. An empty paragraph one point high between the two keeps them
 -- apart and is dropped on reading.
-local SPACER = '<w:p><w:pPr><w:spacing w:before="0" w:after="0" ' ..
+-- pandoc-crossref has numbered every figure by now, and nothing links to one,
+-- so its identifier would only become a hidden bookmark, which the DOCX writer
+-- puts between paragraphs. Word moves such a bookmark into the image's
+-- paragraph when it saves, and pandoc's reader then reads the caption twice,
+-- once as the image's and once as a paragraph of its own.
+function Figure(el)
+  el.identifier = ""
+  return el
+end
+
+local SPACER ='<w:p><w:pPr><w:spacing w:before="0" w:after="0" ' ..
   'w:line="20" w:lineRule="exact"/></w:pPr></w:p>'
 
 local function is_image(block)

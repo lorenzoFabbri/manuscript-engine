@@ -36,6 +36,7 @@ Per paper, against the source rather than a recording:
 - **every cited work appears in the reference list**, matched by its author from `references.bib`, searched in the reference section alone
 - **numbering is gapless and in document order**, separately for the main text and the supplement
 - **captions keep their inline formatting**
+- **a figure reads back with one caption after Word saves the file**: the check moves every bookmark that sits between paragraphs into the next paragraph, as Word does on saving, and reads the copy back with pandoc
 - **captions take Word's caption styles**: every paragraph that opens with a figure label is "Image Caption" and every one that opens with a table label "Table Caption"
 - **a section reference prints the heading's title**: each referenced title appears once for its heading and once more per reference across the DOCX pair, and no output prints a section number, since no heading carries one
 - **checklist anchors reach the document** as Word bookmarks named after the class, each named once, with an id no other bookmark shares; and every anchor a file in `checklists/` cites exists
@@ -94,6 +95,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | letting the split drop the affiliation lines from the supplement | affiliations |
 | writing the byline's marks as a `Superscript` in a DOCX | the Author property |
 | leaving a table placeholder in the body-text style | caption styles |
+| keeping a figure's identifier in the DOCX | figures after Word saves |
 | a table caption directly before a figure, with no spacer between | numbering and prose kept, since pandoc reads the table caption back as the figure's |
 | walking the split bottom-up | prose kept |
 | dropping `strip-metadata.lua` | leakage |

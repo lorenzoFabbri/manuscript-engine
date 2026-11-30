@@ -456,6 +456,50 @@ def check_caption_styles(report: Report, built: Path, label: str) -> None:
     )
 
 
+def check_figures_after_word(report: Report, built: Path, label: str) -> None:
+    """A figure reads back with one caption after Word has saved the file.
+
+    Word moves a bookmark that sits between paragraphs into the paragraph after
+    it, and pandoc's reader then no longer sees an image paragraph followed by
+    its caption, so it reads the caption a second time as a loose paragraph.
+    The move is made here as Word makes it, and the copy is read back.
+    """
+    with zipfile.ZipFile(built) as archive:
+        parts = {n: archive.read(n) for n in archive.namelist()}
+    xml = parts["word/document.xml"].decode("utf-8")
+
+    def into_next_paragraph(match: re.Match) -> str:
+        marks, para = match.group(1), match.group(2)
+        ppr = re.match(r"<w:p(?: [^>]*)?>(?:<w:pPr>.*?</w:pPr>)?", para, re.DOTALL)
+        return para[: ppr.end()] + marks + para[ppr.end() :]
+
+    moved = re.sub(
+        r"((?:\s*<w:bookmarkStart [^>]*/>)+)\s*(<w:p[ >].*?</w:p>)",
+        lambda m: into_next_paragraph(m) if "</w:p>" not in m.group(1) else m.group(0),
+        xml,
+        flags=re.DOTALL,
+    )
+    copy = built.parent / f"{built.stem}-as-word-saves.docx"
+    with zipfile.ZipFile(copy, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, data in parts.items():
+            if name == "word/document.xml":
+                data = moved.encode("utf-8")
+            archive.writestr(name, data)
+    readback = subprocess.run(
+        ["pandoc", str(copy), "--to", "markdown", "--wrap=none"],
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout
+    copy.unlink()
+    loose = re.findall(r"^\*\*Figure S?\d+\.\*\*", readback, flags=re.MULTILINE)
+    report.check(
+        not loose,
+        f"{label} figures read back with one caption after Word saves",
+        f"captions read twice: {loose[:4]}",
+    )
+
+
 def check_checklist_anchors(report: Report, paper: Path, built: Path) -> None:
     """The checklist's promises are kept.
 
@@ -689,6 +733,7 @@ def main() -> None:
     check_numbering(report, main_docx, facts, "main")
     check_caption_formatting(report, paper, main_docx)
     check_caption_styles(report, main_docx, "main")
+    check_figures_after_word(report, main_docx, "main")
     check_checklist_anchors(report, paper, main_docx)
     check_no_leakage(report, main_docx)
     check_affiliations(report, paper, main_docx, "main")
