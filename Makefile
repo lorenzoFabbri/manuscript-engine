@@ -37,7 +37,7 @@ YAMLLINT := yamllint@1.38.0
 lint:
 	@uvx --quiet --from "$(SHELLCHECK)" shellcheck --shell=bash \
 		"$(ENGINE)/refresh-bib.sh" "$(ENGINE)/run-pipeline.sh" \
-		"$(ENGINE)/tests/run-tests.sh"
+		"$(ENGINE)/tests/run-tests.sh" "$(ENGINE)/tests/check-study.sh"
 	@uvx --quiet "$(RUFF)" check "$(ENGINE)"
 	@uvx --quiet "$(RUFF)" format --check "$(ENGINE)"
 	@uvx --quiet "$(YAMLLINT)" -c "$(ENGINE)/.yamllint" \

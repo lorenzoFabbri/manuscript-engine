@@ -6,7 +6,7 @@ Output templates: the Word style map and the Typst theme.
 
 Pandoc's `--reference-doc` decides which Word styles the DOCX writer applies — how Heading 1 looks, what "Abstract" means, where captions sit. The build resolves it in this order:
 
-1. `reference-doc.docx` beside `paper.yml`, for a journal-specific style map.
+1. `reference-doc.docx` beside `paper.yml`, for a journal-specific style map. In a study repository each document folder has its own `paper.yml`, so the protocol can carry a funder's or a regulator's template while the manuscript carries a journal's.
 2. `templates/reference-doc.docx` in the engine, if you want one shared across papers. Commit it to the engine repository and release it, then move each paper's pin; a file added inside a paper's `engine/` checkout is not recorded by the pin. A reference-doc for one paper goes beside its `paper.yml`.
 3. Pandoc's built-in styles.
 

@@ -29,6 +29,12 @@ A paper that never runs that stays on the commit its gitlink records. Nothing he
 
 What a rebuild cannot promise is that a *different* pandoc gives the same bytes. The pin fixes the engine, not the toolchain around it; `tests/papers/TOOLING` records the pandoc, pandoc-crossref and typst versions the expected output was made with, and `make check` says so when yours differ.
 
+## A study with several documents
+
+A study repository holds one folder per document, such as `protocol/`, `analysis-plan/` and `manuscript/`, each with its own `paper.yml`, `main.md`, `references.bib`, `figures/` and `tables/`, and one engine submodule at its root, `engine/`. Every document therefore builds against the same pinned commit. A document is built from the study root with `make -C protocol docx`, and every other target the same way, and its outputs go to its own `build/`.
+
+The engine relies on one thing only: that it runs with the document folder as the working directory, which `make -C` arranges. Each script finds its own files from where it sits, and every path into the document reaches it as an argument, so the engine can sit inside the document folder, as it does in a single paper, or one level above it, as it does in a study, and the document folder need not be the top of the git repository. The document's Makefile names the engine in one variable, `ENGINE`, which is `engine` for a paper at the root of its repository and `../engine` for a document in a study, and reaches every engine file as `$(ENGINE)/…`. `tests/study/document.mk` is the smallest Makefile that does this, and `make check` builds two documents with it from an engine one level up.
+
 Tags are never moved or deleted, because a paper's pin has to stay reachable from a ref this repository advertises. A pinned commit that stops being reachable is a paper nobody can clone.
 
 ## What is here
@@ -40,7 +46,7 @@ Tags are never moved or deleted, because a paper's pin has to stay reachable fro
 | `filters/` | one job each. `filters/README.md` explains each, and how to add one. |
 | `styles/` | CSL files, and `submission-rules/` — one profile per journal |
 | `templates/` | the Typst theme, and where a Word reference-doc goes if you add one |
-| `tests/` | five complete papers, a golden diff, and checks against the source |
+| `tests/` | five complete papers, a golden diff, and checks against the source; a study of two documents built from an engine one level up |
 | `rename_for_submission.py` | packages the journal bundle behind a paper's `make submit` |
 | `refresh-bib.sh` | rebuilds `references.bib` from a Zotero collection, behind a paper's `make bib` |
 | `crossref.yml` | pandoc-crossref's caption settings, which it reads only from a metadata file |
@@ -51,11 +57,11 @@ Each directory documents itself: `filters/README.md`, `styles/README.md`, `style
 ## Developing it
 
 ```sh
-make check    # build all five test papers, diff them, and check them against their sources
+make check    # build all five test papers and the study, diff the papers, and check them against their sources
 make lint     # shellcheck, ruff, yamllint
 ```
 
-`make check` takes about ten seconds and builds fifteen documents, a DOCX pair and a PDF for each paper, plus a submission bundle for each paper that names a journal and has figures. `CLAUDE.md` holds the rules that are easy to break by accident, and how to cut a release.
+`make check` takes about fifteen seconds and builds twenty-one documents, a DOCX pair and a PDF for each of the five papers and the two study documents, plus a submission bundle for each that names a journal and has figures. `CLAUDE.md` holds the rules that are easy to break by accident, and how to cut a release.
 
 ## Requirements
 

@@ -1,0 +1,25 @@
+title: "Engines placed beside their documents: a cohort study"
+short-title: "Shared engine"
+
+author:
+  - name: Emmy Noether
+    institute: [inst1]
+    correspondence: true
+    email: emmy@example.org
+    orcid: 0000-0002-1825-0097
+
+institute:
+  - id: inst1
+    name: Mathematical Institute, Example University
+
+keywords: [reproducibility]
+
+build:
+  journal: aje
+  csl: vancouver
+  typst-theme: default
+  zotero-collection: ""
+  limits:
+    abstract: ~
+    main_text: ~
+    references: ~

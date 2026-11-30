@@ -1,0 +1,23 @@
+title: "Protocol of a cohort study with a shared engine"
+short-title: "Protocol"
+version: "1.0"
+date: "2026-11-30"
+
+author:
+  - name: Emmy Noether
+    institute: [inst1]
+    correspondence: true
+    email: emmy@example.org
+    orcid: 0000-0002-1825-0097
+
+institute:
+  - id: inst1
+    name: Mathematical Institute, Example University
+
+keywords: [protocol]
+
+build:
+  journal: ""
+  csl: vancouver
+  typst-theme: default
+  zotero-collection: ""

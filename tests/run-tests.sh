@@ -160,6 +160,15 @@ for paper in "$PAPERS_DIR"/*/; do
     [[ -d "$paper" ]] && [[ -f "$paper/main.md" ]] && run_paper "${paper%/}"
 done
 
+# Each paper above is the root of its own folder. A study repository puts
+# several documents beside one engine instead; check-study.sh builds that
+# layout and fails on any build that reaches outside its document's folder.
+if "$ENGINE_ROOT/tests/check-study.sh"; then
+    pass=$((pass + 1))
+else
+    fail=$((fail + 1)); failed_names+=("study")
+fi
+
 echo ""
 echo "[tests] summary: $pass passed, $fail failed"
 

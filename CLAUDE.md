@@ -22,11 +22,13 @@ Every dependency is a binary on `PATH`, never a library inside an interpreter. T
 | `run-pipeline.sh` | invokes pandoc, once per output, twice for DOCX |
 | `filters/` | one job each. `README.md` there explains each and how to add one. |
 | `styles/` | CSL files, and `submission-rules/` per journal |
-| `tests/` | the complete papers under `tests/papers/`, each with its recorded rendering, and checks against the source |
+| `tests/` | the complete papers under `tests/papers/`, each with its recorded rendering, and checks against the source; the study under `tests/study/`, built from an engine one level up |
 | `templates/` | the Typst theme, and where a Word reference-doc goes if you add one |
 | `crossref.yml` | pandoc-crossref's caption settings; it reads them only from a metadata file |
 
 ## Rules that are easy to break by accident
+
+The engine assumes nothing about where it sits. A study repository keeps several documents in folders of their own beside one engine at `../engine`, and none of those folders is the top of the git repository. So a script finds the engine's files from its own location, takes every path into the document as an argument, and writes only where it is told to; never reach for `..`, the git top level, or a file beside the document folder. `tests/check-study.sh` builds that layout with everything outside the document locked, so a change that does any of these fails `make check`.
 
 Filters transform the document tree and nothing else. Cross-references belong to pandoc-crossref, citation rendering to citeproc. Do not reimplement either in Lua, and do not add prose-checking to a build step.
 
@@ -51,7 +53,7 @@ make lint    # shellcheck, ruff, yamllint
 make check   # build every test paper, diff it, and check it against its source
 ```
 
-`make check` takes about ten seconds. For each paper under `tests/papers/` it builds the main DOCX, the supplementary DOCX and the PDF.
+`make check` takes about fifteen seconds. For each paper under `tests/papers/`, and each document of the study under `tests/study/`, it builds the main DOCX, the supplementary DOCX and the PDF.
 
 ## Journal profiles
 
