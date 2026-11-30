@@ -496,11 +496,6 @@ def main() -> None:
         "--journal", required=True, help="Key of a styles/submission-rules/<key>.yml."
     )
     p.add_argument("--out", required=True, type=Path, help="Where to write the bundle.")
-    p.add_argument(
-        "--ignore-limits",
-        action="store_true",
-        help="Package even if the manuscript exceeds the journal's stated limits.",
-    )
     args = p.parse_args()
 
     paper_root = args.paper_root.resolve()
@@ -528,13 +523,16 @@ def main() -> None:
         )
 
     problems = check_limits(stats, limits)
+    # `make submit` is how a paper packages, and it takes no options, so the
+    # way past a limit is the limit itself, which the author set in paper.yml.
     if problems:
-        level = "WARN" if args.ignore_limits else "ERROR"
         for problem in problems:
-            sys.stderr.write(f"[packager] {level}: {problem}\n")
-        if not args.ignore_limits:
-            sys.stderr.write("[packager]        Cut, or re-run with --ignore-limits.\n")
-            sys.exit(9)
+            sys.stderr.write(f"[packager] ERROR: {problem}\n")
+        sys.stderr.write(
+            "[packager]        Cut the text, or, where the journal's page allows more, "
+            "raise the limit under build.limits in paper.yml.\n"
+        )
+        sys.exit(9)
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
 

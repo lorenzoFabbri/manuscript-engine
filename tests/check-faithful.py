@@ -16,8 +16,10 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 from urllib.parse import unquote
@@ -755,6 +757,38 @@ def check_bundle(report: Report, paper: Path, facts: dict) -> None:
         not absent,
         "the bundle carries every checklist the paper names",
         f"missing: {absent}",
+    )
+
+    # Over a limit, packaging stops and names the one way past it a paper has:
+    # the limit in paper.yml, since `make submit` takes no options.
+    with tempfile.TemporaryDirectory() as tmp:
+        over = Path(tmp) / paper.name
+        shutil.copytree(paper, over)
+        subprocess.run(
+            ["yq", "-i", ".build.limits.main_text = 1", str(over / "paper.yml")],
+            check=True,
+        )
+        stopped = subprocess.run(
+            [
+                "python3",
+                str(ENGINE / "rename_for_submission.py"),
+                "--paper-root",
+                str(over),
+                "--journal",
+                journal,
+                "--out",
+                str(over / "build" / "over.zip"),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    report.check(
+        stopped.returncode == 9
+        and "build.limits in paper.yml" in stopped.stderr
+        and "--" not in stopped.stderr.split("ERROR", 1)[-1],
+        "over a limit, packaging stops and points at build.limits in paper.yml",
+        stopped.stderr.strip()[-300:],
     )
 
     # A profile not checked against its page must say so when it is used.
