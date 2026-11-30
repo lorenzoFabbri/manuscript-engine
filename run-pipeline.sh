@@ -246,6 +246,20 @@ csl_style_id() {
 
 build_cite_args() {
     local args=()
+
+    # A numeric style prints an in-text @key as its number alone, so the
+    # sentence loses its subject. Checked ahead of both citation filters, so
+    # the same source builds in both lanes or in neither.
+    local style_file="$CSL"
+    [[ "$BIB_MODE" == "live" ]] && style_file="${CSL:-$ENGINE_ROOT/styles/${CSL_NAME:-apa}.csl}"
+    if [[ -n "$style_file" ]] && [[ -f "$style_file" ]] \
+        && grep -q 'citation-format="numeric"' "$style_file"; then
+        args+=(
+            --metadata "engine-numeric-style=$(basename "$style_file" .csl)"
+            --lua-filter "$ENGINE_ROOT/filters/narrative-citations.lua"
+        )
+    fi
+
     if [[ "$BIB_MODE" == "live" ]]; then
         [[ ! -f "$ENGINE_ROOT/filters/zotero.lua" ]] && {
             echo "[driver] ERROR: live citations need $ENGINE_ROOT/filters/zotero.lua" >&2

@@ -22,7 +22,7 @@ Every dependency is a binary on `PATH`, never a library inside an interpreter. T
 | `run-pipeline.sh` | invokes pandoc, once per output, twice for DOCX |
 | `filters/` | one job each. `README.md` there explains each and how to add one. |
 | `styles/` | CSL files, and `submission-rules/` per journal |
-| `tests/` | the complete papers under `tests/papers/`, each with its recorded rendering, and checks against the source; the study under `tests/study/`, built from an engine one level up; the documents under `tests/results-cases/`, which must stop on a number they cannot trace; the live-citation document under `tests/live/`, built with a stand-in for Zotero's answer |
+| `tests/` | the complete papers under `tests/papers/`, each with its recorded rendering, and checks against the source; the study under `tests/study/`, built from an engine one level up; the documents under `tests/results-cases/`, which must stop on a number they cannot trace; those under `tests/citation-cases/`, which must stop on an in-text citation a numeric style would print without its author; the live-citation document under `tests/live/`, built with a stand-in for Zotero's answer |
 | `templates/` | the Typst theme, and where a Word reference-doc goes if you add one |
 | `crossref.yml` | pandoc-crossref's caption settings; it reads them only from a metadata file |
 
@@ -53,7 +53,7 @@ make lint    # shellcheck, ruff, yamllint
 make check   # build every test paper, diff it, and check it against its source
 ```
 
-`make check` takes about twenty seconds. For each paper under `tests/papers/`, and each document of the study under `tests/study/`, it builds the main DOCX, the supplementary DOCX and the PDF. Each document under `tests/results-cases/` it builds to DOCX, and all but one must stop with the message the case states.
+`make check` takes about twenty seconds. For each paper under `tests/papers/`, and each document of the study under `tests/study/`, it builds the main DOCX, the supplementary DOCX and the PDF. Each document under `tests/results-cases/` and `tests/citation-cases/` it builds to DOCX, and each with a `fails-with` file must stop with the message that file states.
 
 ## Journal profiles
 

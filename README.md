@@ -37,6 +37,16 @@ The engine relies on one thing only: that it runs with the document folder as th
 
 Tags are never moved or deleted, because a paper's pin has to stay reachable from a ref this repository advertises. A pinned commit that stops being reachable is a paper nobody can clone.
 
+## In-text citations under a numeric style
+
+`@key showed` asks for the author's name in the sentence. An author-date style such as APA prints it, "Dickerman et al. (2020) showed", but a numeric style's citation has no names in it, so citeproc prints "(2) showed". Under a numeric style, which includes Vancouver, AMA and Nature, write the name yourself before a bracketed citation, in the form the journal uses:
+
+```markdown
+Dickerman et al. [@dickerman2020] applied the idea.
+```
+
+and bracket the key, `[@dickerman2020]`, where the sentence needs only the number. The build stops on an in-text `@key` under a style whose CSL file declares `citation-format="numeric"`, in `make docx`, `make pdf` and `make docx-live` alike, and names each key with its line, so a sentence that stops one of the three builds stops the other two.
+
 ## Live citations in Word
 
 `make docx-live` writes each citation as a Zotero field and names the citation style in the document's preferences, the custom property `ZOTERO_PREF_1` that Zotero's Word plugin reads on the first Refresh. The style is named by the id its CSL file in `styles/` declares, which need not match the file's name: `vancouver.csl` is `http://www.zotero.org/styles/nlm-citation-sequence`, and `ama.csl` is `http://www.zotero.org/styles/american-medical-association`.
@@ -97,7 +107,7 @@ make check    # build the five test papers, the results cases and the study; dif
 make lint     # shellcheck, ruff, yamllint
 ```
 
-`make check` takes about twenty seconds and builds twenty-one documents, a DOCX pair and a PDF for each of the five papers and the two study documents, plus a submission bundle for each that names a journal and has figures. It also builds the eight documents under `tests/results-cases/` to DOCX: seven must stop with the message their case states, and one must build. Last, it builds the live-citation DOCX of `tests/live/` once per style in `styles/`, with a stand-in answering for Zotero, and checks the style its preferences name against the style's CSL file. `CLAUDE.md` holds the rules that are easy to break by accident, and how to cut a release.
+`make check` takes about twenty seconds and builds twenty-one documents, a DOCX pair and a PDF for each of the five papers and the two study documents, plus a submission bundle for each that names a journal and has figures. It also builds the eight documents under `tests/results-cases/` to DOCX: seven must stop with the message their case states, and one must build; and the two under `tests/citation-cases/`, of which the one with in-text citations under Vancouver must stop. Last, it builds the live-citation DOCX of `tests/live/` once per style in `styles/`, with a stand-in answering for Zotero, and checks the style its preferences name against the style's CSL file. `CLAUDE.md` holds the rules that are easy to break by accident, and how to cut a release.
 
 ## Requirements
 

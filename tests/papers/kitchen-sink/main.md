@@ -4,7 +4,7 @@ Un résumé court, avec des caractères accentués — é, à, ç, ü — et un 
 
 # Introduction {.checklist-consort-6a}
 
-An in-text citation reads @lovelace1843 and carries no brackets. A locator reads [@noether1918, p. 12], and a prefixed one reads [see @curie1903]. A mixed group pairs a cross-reference with a citation, and that citation appears nowhere else, so losing it is detectable: [@tbl:only; @kovalevskaya1889].
+A narrative citation names its author before the number, as Lovelace [@lovelace1843] did. A locator reads [@noether1918, p. 12], and a prefixed one reads [see @curie1903]. A mixed group pairs a cross-reference with a citation, and that citation appears nowhere else, so losing it is detectable: [@tbl:only; @kovalevskaya1889].
 
 Inline maths such as $\beta_1 = 0.42$ sits in ordinary prose, and display maths stands alone:
 

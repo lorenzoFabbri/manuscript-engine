@@ -11,7 +11,7 @@ Un résumé court, avec des caractères accentués --- é, à, ç, ü --- et un 
 
 # Introduction
 
-An in-text citation reads (1) and carries no brackets. A locator reads (2), and a prefixed one reads (see 3). A mixed group pairs a cross-reference with a citation, and that citation appears nowhere else, so losing it is detectable: Table 1; (4).
+A narrative citation names its author before the number, as Lovelace (1) did. A locator reads (2), and a prefixed one reads (see 3). A mixed group pairs a cross-reference with a citation, and that citation appears nowhere else, so losing it is detectable: Table 1; (4).
 
 Inline maths such as $\beta_{1} = 0.42$ sits in ordinary prose, and display maths stands alone:
 

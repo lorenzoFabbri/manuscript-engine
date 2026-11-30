@@ -63,6 +63,10 @@ Per document of the study, with the rest of the repository locked:
 
 A number that cannot be traced to the results file must stop the build. A paper that builds cannot show that, so `results-cases/` holds documents built to fail. Each folder holds a document next to a shared `results/` folder, laid out as a study repository is, and declares its file as `../results/…`. A folder with a `fails-with` file must fail, and the build's output must contain every line of that file; each line names a key and its line in `main.md`. A folder without one must build. `make check` runs them after the papers and before the study.
 
+## Citations that must stop the build
+
+`citation-cases/` holds documents built the same way, each with the style its `paper.yml` names and its own `references.bib`. `narrative-numeric` writes in-text citations under Vancouver, which prints each as its number alone, so it must stop and name each key with its line; a key cited only in brackets on another line must not be named. `narrative-author-date` writes the same citations under APA, where the style prints the author, and must build.
+
 ## Running
 
 ```sh
@@ -83,6 +87,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | returning a bare label from the `Cite` handler | the reference list |
 | pandoc-crossref's default section references, "Section 2" | section references |
 | handing a group of section references to pandoc-crossref whole | section references |
+| leaving an in-text citation under a numeric style to citeproc | `citation-cases/narrative-numeric` |
 | walking the split bottom-up | prose kept |
 | dropping `strip-metadata.lua` | leakage |
 | writing `{.consort-6a}` instead of `{.checklist-consort-6a}` | the checklist contract |

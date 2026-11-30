@@ -14,7 +14,7 @@ Characteristics of the cohort at baseline.
 
 # Results {#sec:results}
 
-Covariate balance after weighting is shown in @fig:balance, as @babbage1864 anticipated.
+Covariate balance after weighting is shown in @fig:balance, as Babbage [@babbage1864] anticipated.
 
 # Supplementary Material {#sec:supp}
 

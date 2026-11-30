@@ -165,15 +165,24 @@ done
 # `fails-with` file whose every line the build's output has to contain, or,
 # without one, a document that must build. Each sits beside results/, as a
 # document does in a study repository, and declares its file as ../results/.
-run_results_case() {
+#
+# The cases under citation-cases/ are built the same way, with the style their
+# paper.yml names and their own references.bib.
+run_case() {
     local case_dir="$1"
-    local name log out status=0
-    name="results-cases/$(basename "$case_dir")"
+    local name log out status=0 csl=""
+    name="$(basename "$(dirname "$case_dir")")/$(basename "$case_dir")"
     log=$(mktemp)
     out=$(mktemp -d)
 
+    local opts=()
+    csl=$(yq -r '.build.csl // ""' "$case_dir/paper.yml" 2>/dev/null)
+    [[ -n "$csl" ]] && opts+=(--csl-name "$csl" --csl "$ENGINE_ROOT/styles/$csl.csl")
+    [[ -f "$case_dir/references.bib" ]] && opts+=(--bibliography "$case_dir/references.bib")
+
     "$DRIVER" --input "$case_dir/main.md" --metadata-file "$case_dir/paper.yml" \
         --pipeline "$PIPELINE_YML" --format docx --bib-mode static \
+        "${opts[@]+"${opts[@]}"}" \
         --out-main "$out/main.docx" --out-supplement "$out/supplement.docx" \
         > "$log" 2>&1 || status=$?
 
@@ -206,8 +215,8 @@ run_results_case() {
     rm -rf "$log" "$out"
 }
 
-for case_dir in "$ENGINE_ROOT/tests/results-cases"/*/; do
-    [[ -f "$case_dir/main.md" ]] && run_results_case "${case_dir%/}"
+for case_dir in "$ENGINE_ROOT/tests/results-cases"/*/ "$ENGINE_ROOT/tests/citation-cases"/*/; do
+    [[ -f "$case_dir/main.md" ]] && run_case "${case_dir%/}"
 done
 
 # Each paper above is the root of its own folder. A study repository puts

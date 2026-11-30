@@ -19,6 +19,7 @@ Two rules follow from that, and both have been broken here before. A filter neve
 | `strip-metadata.lua` | Runs after the citation filters, dropping everything that is not document metadata so build settings and local paths do not reach the journal as Word custom properties. |
 | `manuscript-stats.lua` | Not in the pipeline. Measures the parsed manuscript for the submission packager: words, distinct citations, and figures and table placeholders in document order. |
 | `zotero.lua` | Live-citation lane only: replaces citations with Zotero Word fields. |
+| `narrative-citations.lua` | Not in `pipeline.yml`: the driver adds it ahead of the citation filters, in both lanes, when the style's CSL file declares `citation-format="numeric"`. It stops the build on an in-text `@key`, which a numeric style prints as its number alone, and names each with its line and how to write it. It renders no names itself, since that is citeproc's job and the form of a name in the text is the journal's. |
 
 ## Third-party filters
 
