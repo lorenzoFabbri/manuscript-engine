@@ -82,6 +82,8 @@ From the study's root, through `study.mk`:
 - **the build log counts every field**, three, though pandoc writes all three on one line of `document.xml`
 - **the `{#refs}` div becomes a Zotero bibliography field**, one Bibliography paragraph with the code the Word plugin writes, so the first Refresh fills the reference list
 
+One more build leaves `build.csl` empty, and the advice `make docx-live` prints after it must name `apa.csl`, the style the driver falls back to.
+
 ## Results that must stop the build
 
 A number that cannot be traced to the results file must stop the build. A paper that builds cannot show that, so `results-cases/` holds documents built to fail. Each folder holds a document next to a shared `results/` folder, laid out as a study repository is, and declares its file as `../results/…`. A folder with a `fails-with` file must fail, and the build's output must contain every line of that file; each line names a key and its line in `main.md`. A folder without one must build, and its PDF too, written to a temporary folder outside the document, where a caller may ask the driver to put it. `make check` runs them after the papers and before the study.
@@ -147,6 +149,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | naming the live document's style `http://www.zotero.org/styles/` followed by the file's name | the live lane's style id |
 | leaving the `{#refs}` div empty in the live DOCX, as upstream `zotero.lua` does | the live lane's bibliography field |
 | counting Zotero fields with `grep -c`, which counts lines | the live lane's field count |
+| `make docx-live` naming `styles/.csl` when `build.csl` is empty | the live lane's no-style build |
 | the driver dropping `--metadata-file` | the study's own-title check |
 | the driver making only `figures/` and `tables/` visible to Typst | the PDF build of `kitchen-sink` |
 | the driver compiling the PDF with the document's folder as the root and the `.typ` outside it | every case that builds, whose PDF goes to a temporary folder |

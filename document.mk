@@ -104,7 +104,8 @@ docx: precheck
 	@echo "[paper] $(DOCX_SUPP)"
 
 # Citations become Zotero fields rather than formatted text, so co-authors can
-# add and refresh references in Word during revision.
+# add and refresh references in Word during revision. Without build.csl the
+# driver builds in APA, so the advice names APA's file.
 docx-live: precheck
 	@"$(DRIVER)" --input "$(MAIN_MD)" --metadata-file "$(PAPER_YML)" \
 		--pipeline "$(PIPELINE_YML)" --format docx --bib-mode live \
@@ -112,7 +113,7 @@ docx-live: precheck
 		--bibliography "$(REFERENCES_BIB)" \
 		--out-main "$(DOCX_MAIN)" --out-supplement "$(DOCX_SUPP)"
 	@echo "[paper] $(DOCX_MAIN)"
-	@echo "[paper] Before the first Refresh, install $(ENGINE)/styles/$(CSL_NAME).csl in Zotero once"
+	@echo "[paper] Before the first Refresh, install $(ENGINE)/styles/$(or $(CSL_NAME),apa).csl in Zotero once"
 	@echo "[paper] (Settings, Cite, Add from File…), or Zotero downloads a style of its id from zotero.org."
 
 pdf: precheck

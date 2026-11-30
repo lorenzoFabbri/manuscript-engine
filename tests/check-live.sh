@@ -114,6 +114,20 @@ sys.exit(0 if ok else 1)
     fi
 done
 
+# Without build.csl the driver builds in APA, so the advice printed after the
+# build names APA's file.
+doc="$tmp/no-style"
+mkdir "$doc"
+cp "$FIXTURE/main.md" "$FIXTURE/paper.yml" "$doc/"
+yq -i '.build.csl = ""' "$doc/paper.yml"
+ln -s "$ENGINE_ROOT" "$doc/engine"
+if ! PATH="$tmp/bin:$PATH" make --no-print-directory -C "$doc" \
+    -f "$ENGINE_ROOT/document.mk" ENGINE=engine docx-live > "$doc/log" 2>&1; then
+    fail "no build.csl: the live build failed: $(tail -3 "$doc/log" | tr '\n' ' ')"
+elif ! grep -qF "install engine/styles/apa.csl in Zotero" "$doc/log"; then
+    fail "no build.csl: the advice names $(grep -o 'install [^ ]*' "$doc/log"), not engine/styles/apa.csl"
+fi
+
 if [[ ${#failures[@]} -gt 0 ]]; then
     echo "[tests] FAIL live — the live-citation DOCX, built without Zotero"
     for f in "${failures[@]}"; do echo "       $f"; done

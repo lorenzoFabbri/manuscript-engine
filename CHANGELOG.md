@@ -6,6 +6,7 @@ Releases are tagged from 2.3.0 onwards. The entries below that predate the split
 
 ## Unreleased
 
+- With no `build.csl`, `make docx-live` tells the author to install `engine/styles/apa.csl`, the style the build used, where it named `engine/styles/.csl`.
 - The driver stops when the `--metadata-file` it is given does not exist. It built without it, so the document lost its title and authors, and a document with numbers from the analysis stopped blaming `paper.yml` for declaring no `build.results-file`, a file it had never read. `make` checks for `paper.yml` before it calls the driver, so this reaches only a caller of the driver itself.
 - The PDF builds with an image in any folder of the document, as the DOCX does. Typst saw only `figures/` and `tables/`, linked beside the `.typ`, so `![](img/x.png)` built the DOCX and stopped the PDF with "file not found". The driver also compiles a PDF written outside the document's `build/`, which stopped with "source file must be contained in project root". A Typst error now names the line in `<stdin>`, which is the `.typ` beside the PDF.
 - Under a numeric style, an in-text citation that ends a sentence, `@smith2020.`, is reported with its line, as every other in-text citation is. The full stop was read as part of the key, so the build stopped naming the key with no line to find it on.
