@@ -58,7 +58,8 @@ Per paper, against the source rather than a recording:
 - the settings `paper.yml` gives the writers reach the output: `abstract-title` and `toc-title` in the DOCX, `header-includes` and the outline in the `.typ` the PDF is compiled from
 - nothing leaks from the main DOCX: no build settings in its document properties, no `/Users/` or `/home/` path in any of its XML parts
 - the bundle numbers figures and tables as the manuscript does, compared by content, each figure keeping its own file's extension and each table a `.docx`
-- figures in a format the journal's own page accepts are packaged without a warning, for the journals listed with a quotation from their page in `check-faithful.py`, and no figure is warned about when the profile states no format; `causal-cohort` submits PNG figures to the International Journal of Epidemiology (IJE), `systematic-review` to a profile that states none
+- figures in a format the journal's own page accepts are packaged without a warning, for the journals listed with a quotation from their page in `check-faithful.py`, and no figure is warned about when the profile states no format; `causal-cohort` submits PNG figures to the International Journal of Epidemiology (IJE), its TIFF as the TIFF and its PDF as the PNG beside it, since IJE's page refuses PDF, and `systematic-review` to a profile that states none
+- a figure kept as TIFF or EPS beside its PNG is sent as the original under a profile asking for `tiff`, though the file is `.tif`; as the PNG under one asking for `png` alone; as the original under one stating no format, though the manuscript names the PNG; and as the original, warned about, under one asking for `jpg`; on copies of `editorial`
 - every image the bundle leaves out is named on a line of its own with its lines in `main.md`: each image in `main.md` that is not a labelled figure, which on `kitchen-sink` are an unlabelled figure and an image set in the text; and, on a copy of `editorial`, an unlabelled figure, an image in the text and an image in `paper.yml`'s abstract, named as being there
 - packaging with a profile that names no files says the names are the engine's
 - a file the profile names keeps its own extension: a `cover-letter.pdf` stays a `.pdf` under a profile that names `cover-letter.docx`, and `main_docx: Main` gives `Main.docx`; checked on a copy of `editorial` with a profile written into a copy of the packager
@@ -195,6 +196,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | giving every checklist bookmark the same id | checklist bookmarks |
 | sorting packaged figures by filename | the bundle |
 | IJE's profile asking for PDF figures, which its page refuses | the figure-format check, on `causal-cohort` |
+| the packager sending the file the manuscript names, whatever format the profile asks for, or reading `.tif` as outside a profile's `tiff` | the bundle, on `causal-cohort`, and the kept-beside-its-PNG checks, on `editorial` |
 | the packager asking for PDF figures when a profile states no format | the figure-format check, on `systematic-review` |
 | the packager taking a table file other than `tables/<id>.docx`, or warning about `tables/.gitkeep` | the spreadsheet stop and the warnings check, on `editorial` |
 | the packager taking `tables/<id>.docx` while another file for the same table sits beside it | the two-other-files stop, on `editorial` |

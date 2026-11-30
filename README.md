@@ -99,6 +99,8 @@ The placeholder names its file, `tables/baseline.docx`, a Word table written fro
 
 A journal may ask for figures as EPS, PDF or TIFF. Keep that file as the figure, `![…](figures/dag.tif){#fig:dag}`, and save a PNG of it beside it under the same name, `figures/dag.png`. Word may not display a PDF or an EPS, and Typst reads neither an EPS nor a TIFF, so `make docx` and `make pdf` show the PNG. Without a PNG beside it the build warns, naming the PNG to add; the DOCX keeps the original, and the PDF prints a line naming the PNG in place of an EPS or a TIFF.
 
+`make submit` sends the journal the format its profile asks for, whichever of the two files the manuscript names: the original when the profile accepts it or names no format, the PNG when the profile accepts the PNG and not the original, and the original, with a warning, when it accepts neither. `.tif` and `.tiff` count as one format, as do `.jpg` and `.jpeg`.
+
 ## What stops the build
 
 A mistake in `main.md` that pandoc would carry into the document with no more than a warning stops `make docx`, `make pdf` and `make docx-live` alike. Each problem is named with its line in `main.md` where the line can be found, and every problem of the kind is reported before the build stops.

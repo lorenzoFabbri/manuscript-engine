@@ -410,9 +410,19 @@ def accepted_formats(kind_rules: dict) -> list[str]:
     return [wanted.lower()] if isinstance(wanted, str) else [f.lower() for f in wanted]
 
 
+def same_format(ext: str) -> str:
+    """One name per format: .tif and .tiff are one, as are .jpg and .jpeg."""
+    ext = ext.lstrip(".").lower()
+    return {"tif": "tiff", "jpeg": "jpg"}.get(ext, ext)
+
+
+def is_accepted(src: Path, accepted: list[str]) -> bool:
+    return same_format(src.suffix) in {same_format(f) for f in accepted}
+
+
 def warn_format(src: Path, accepted: list[str], rules: JournalRules) -> None:
     fmt = src.suffix.lstrip(".")
-    if accepted and fmt.lower() not in accepted:
+    if accepted and not is_accepted(src, accepted):
         warn(
             f"{src.name} is .{fmt}; {rules.display_name} asks for "
             f"{' or '.join(f'.{f}' for f in accepted)}."
@@ -458,6 +468,33 @@ def warn_left_out(paper_root: Path, stats: dict, packaged: set[str]) -> None:
         sys.stderr.write(f"[packager]       {shown}{unquote(src)}, {why}\n")
 
 
+# The formats a journal may ask for that Word or Typst cannot show, which an
+# author keeps beside a PNG of the same name, as README.md describes.
+ORIGINAL_FORMATS = (".tif", ".tiff", ".eps", ".pdf")
+
+
+def figure_file(src: Path, accepted: list[str]) -> Path:
+    """The file to send for a figure: the format the journal asks for.
+
+    A figure kept as PDF, EPS or TIFF has a PNG of the same name beside it for
+    the DOCX and the PDF, so either may be the one the manuscript names. The
+    original is sent when the profile accepts it or states no format, the PNG
+    when only it is accepted, and the original, warned about, when neither is.
+    """
+    candidates = [src] + [
+        src.with_suffix(ext)
+        for ext in (*ORIGINAL_FORMATS, ".png")
+        if ext != src.suffix.lower() and src.with_suffix(ext).is_file()
+    ]
+    originals = [p for p in candidates if p.suffix.lower() in ORIGINAL_FORMATS]
+    if not originals:
+        return src
+    for candidate in originals + [p for p in candidates if p.suffix.lower() == ".png"]:
+        if not accepted or is_accepted(candidate, accepted):
+            return candidate
+    return originals[0]
+
+
 def plan_figures(paper_root: Path, plan: Plan, stats: dict) -> list[str]:
     """Plan figures as Figure1, Figure2 … in the order the manuscript uses them.
 
@@ -490,6 +527,7 @@ def plan_figures(paper_root: Path, plan: Plan, stats: dict) -> list[str]:
             if not src.exists():
                 plan.problem(f"{rel} referenced but missing.")
                 continue
+            src = figure_file(src, accepted)
             warn_format(src, accepted, rules)
             name = f"{Path(_expand(template, i)).stem}{src.suffix}"
             planned.append(plan.add(src, name))

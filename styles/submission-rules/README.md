@@ -40,7 +40,8 @@ display_name: International Journal of Epidemiology
 
 figure_rules:
   max_figures: 8                    # main-text figures; the packager stops above it
-  format: [eps, tiff, png, jpg]     # one extension or a list; a figure in none of them is warned about
+  format: [eps, tiff, png, jpg]     # one extension or a list; tif and tiff are one format, jpg and jpeg another;
+                                    # a figure kept beside its PNG is sent in a format named here; one in none is warned about
 table_rules:
   max_tables: ~
   format: docx                      # a table is always tables/<id>.docx; a format without docx is warned about

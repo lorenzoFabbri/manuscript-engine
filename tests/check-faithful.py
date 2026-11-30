@@ -1141,6 +1141,40 @@ def check_bundle_of(report: Report, paper: Path, journal: str) -> None:
         report.check(False, "the submission bundle builds", result.stderr.strip())
         return
 
+    # The formats the profile states, read here rather than asked of the
+    # packager. A figure kept as PDF, EPS or TIFF is sent as the PNG beside
+    # it only when the profile names formats that leave out the original and
+    # take in the PNG.
+    stated = {
+        format_name(f)
+        for f in json.loads(
+            subprocess.run(
+                [
+                    "yq",
+                    "-o=json",
+                    "[.figure_rules.format // []] | flatten",
+                    str(profile),
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+            ).stdout
+        )
+    }
+
+    def expected(src: str) -> Path:
+        path = paper / src
+        png = path.with_suffix(".png")
+        if (
+            path.suffix.lower() in STAND_IN_FORMATS
+            and stated
+            and format_name(path.suffix) not in stated
+            and "png" in stated
+            and png.is_file()
+        ):
+            return png
+        return path
+
     with zipfile.ZipFile(out) as bundle:
         names = set(bundle.namelist())
         problems = []
@@ -1150,8 +1184,8 @@ def check_bundle_of(report: Report, paper: Path, journal: str) -> None:
                 if not packaged:
                     problems.append(f"{prefix}{index} missing")
                     continue
-                if bundle.read(packaged[0]) != (paper / src).read_bytes():
-                    problems.append(f"{prefix}{index} is not {src}")
+                if bundle.read(packaged[0]) != expected(src).read_bytes():
+                    problems.append(f"{prefix}{index} is not {expected(src).name}")
         extra = len([n for n in names if re.match(r"FigureS?\d+\.", n)]) - (
             len(main_figures) + len(supp_figures)
         )
@@ -1275,16 +1309,11 @@ def check_bundle_of(report: Report, paper: Path, journal: str) -> None:
     # independently of its profile, for the journals the test papers submit to.
     # A profile that states no format must accept every figure: a format its
     # page does not name would be the engine's guess.
-    stated = subprocess.run(
-        ["yq", '.figure_rules.format // ""', str(profile)],
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.strip()
     accepted = PAGE_FIGURE_FORMATS.get(journal)
-    formats = {Path(f).suffix.lstrip(".").lower() for f in main_figures + supp_figures}
+    sent = [expected(f) for f in main_figures + supp_figures]
+    formats = {format_name(p.suffix) for p in sent}
     if not stated or (accepted and formats <= accepted):
-        figures = {Path(unquote(f)).name for f in main_figures + supp_figures}
+        figures = {p.name for p in sent}
         warned = [
             name
             for name in re.findall(r"WARN: (\S+) is \.\w+; .* asks for", result.stderr)
@@ -1310,6 +1339,12 @@ def check_bundle_of(report: Report, paper: Path, journal: str) -> None:
             f"packaging for {journal}, whose profile names no files, says so",
             result.stderr.strip()[-300:],
         )
+
+
+def format_name(ext: str) -> str:
+    """A format by one name: .tif and .tiff are one format, as are .jpg and .jpeg."""
+    ext = ext.lstrip(".").lower()
+    return {"tif": "tiff", "jpeg": "jpg"}.get(ext, ext)
 
 
 # IJE, https://academic.oup.com/ije/pages/General_Instructions: "Please do not
@@ -1429,6 +1464,46 @@ def check_packager_rules(report: Report, paper: Path) -> None:
             "a file named by the profile keeps its own extension",
             f"bundle holds {sorted(files)}\n{result.stderr[-300:]}",
         )
+
+        # A figure kept as TIFF or EPS beside its PNG is sent in the format
+        # the profile asks for, or as the original when it states none or
+        # accepts neither, whichever of the two the manuscript names.
+        source = (paper / "main.md").read_text()
+        for name, fmt, written, sent in (
+            ("the original when asked for", "[tiff]", "a.tif", "a.tif"),
+            ("the PNG when only it is asked for", "[png]", "a.tif", "a.png"),
+            ("the original when no format is stated", "", "a.png", "a.eps"),
+            (
+                "the original, warned about, when neither is asked for",
+                "[jpg]",
+                "a.tif",
+                "a.tif",
+            ),
+        ):
+            body = f"figure_rules:\n  format: {fmt}\n" if fmt else ""
+            result, out = package_copy(
+                paper,
+                work,
+                "formats",
+                profile=profile_text("formats", body),
+                files={
+                    "main.md": f"{source}\n![A.](figures/{written}){{#fig:a}}\n".encode(),
+                    "figures/a.png": b"png",
+                    f"figures/{'a.tif' if 'tif' in written else 'a.eps'}": (
+                        b"tiff" if "tif" in written else b"eps"
+                    ),
+                },
+            )
+            files = bundle_files(out)
+            ext = Path(sent).suffix
+            warned = f"{sent} is {ext}; Formats asks for" in result.stderr
+            report.check(
+                files.get(f"Figure1{ext}")
+                == {".tif": b"tiff", ".png": b"png", ".eps": b"eps"}[ext]
+                and warned == (fmt == "[jpg]"),
+                f"a figure kept beside its PNG is sent as {name}",
+                f"bundle holds {sorted(files)}\n{result.stderr[-300:]}",
+            )
 
         # A checklist name without {std} gives two checklists one name, and
         # packaging must stop rather than send the journal one of them.
