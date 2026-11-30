@@ -1078,7 +1078,7 @@ def check_bundle(report: Report, paper: Path) -> None:
             check=False,
         )
     report.check(
-        stopped.returncode == 9
+        stopped.returncode == 5
         and "build.limits in paper.yml" in stopped.stderr
         and "--" not in stopped.stderr.split("ERROR", 1)[-1],
         "over a limit, packaging stops and points at build.limits in paper.yml",
@@ -1267,7 +1267,7 @@ def check_packager_rules(report: Report, paper: Path) -> None:
             },
         )
         report.check(
-            result.returncode == 3
+            result.returncode == 5
             and "strobe.md and record.md would both be packaged" in result.stderr
             and not out.exists(),
             "two files given one name stop packaging",
@@ -1282,7 +1282,7 @@ def check_packager_rules(report: Report, paper: Path) -> None:
         ):
             result, out = package_copy(paper, work, journal, edits=(edit,))
             report.check(
-                result.returncode == 9
+                result.returncode == 5
                 and named in result.stderr
                 and "Traceback" not in result.stderr,
                 f"a limit written as {named!r} stops packaging and is named",
@@ -1388,13 +1388,13 @@ def check_packager_stops(report: Report, paper: Path) -> None:
         ),
         (
             "a checklist named in paper.yml with no file",
-            6,
+            5,
             "requires the STROBE checklist",
             {"edits": ('.build.checklists = ["strobe"]',)},
         ),
         (
             "build.checklists that is not a list",
-            6,
+            5,
             "build.checklists in paper.yml must be a list",
             {"edits": ('.build.checklists = {"strobe": 1}',)},
         ),
@@ -1412,6 +1412,15 @@ def check_packager_stops(report: Report, paper: Path) -> None:
             3,
             "has no display_name",
             {"journal": "nameless", "profile": "journal_key: nameless\n"},
+        ),
+        (
+            "a bundle_format the packager does not know",
+            3,
+            "bundle_format 'rar'",
+            {
+                "journal": "rar",
+                "profile": profile_text("rar", "bundle_format: rar\n"),
+            },
         ),
         (
             "a journal with no profile",
@@ -1445,6 +1454,33 @@ def check_packager_stops(report: Report, paper: Path) -> None:
                 f"packaging stops on {name}, with exit {code}",
                 f"exit {result.returncode}\n{result.stderr[-300:]}",
             )
+
+        # Every problem is reported before packaging stops: a figure and a
+        # table without their files, a checklist without its file and a limit
+        # exceeded, all in one run with one exit code.
+        result, out = package_copy(
+            paper,
+            work,
+            "lancet-comment",
+            edits=('.build.checklists = ["strobe"]', ".build.limits.main_text = 1"),
+            files=without("figures/b.png", "tables/t2.docx"),
+        )
+        wanted = [
+            "figures/b.png referenced but missing",
+            "it holds no file",
+            "requires the STROBE checklist",
+            "main text is",
+            "4 problem(s), so nothing was packaged",
+        ]
+        report.check(
+            result.returncode == 5
+            and all(w in result.stderr for w in wanted)
+            and not out.exists(),
+            "packaging reports every problem before it stops, with exit 5",
+            "missing: "
+            + "; ".join(w for w in wanted if w not in result.stderr)
+            + f"\nexit {result.returncode}",
+        )
 
         # A checklist named as a string rather than a list is sent.
         result, out = package_copy(
@@ -1524,7 +1560,7 @@ def check_packager_stops(report: Report, paper: Path) -> None:
             )
             report.check(
                 fits.returncode == 0
-                and over.returncode == 9
+                and over.returncode == 5
                 and says.format(n=count) in over.stderr,
                 f"the {limit} limit stops packaging one below the source's count, {count}",
                 f"at {count}: exit {fits.returncode}; at {count - 1}: exit "

@@ -15,11 +15,19 @@ requires. The paper's own paper.yml holds the word and reference limits under
 build.limits, and may name its own checklists; the README beside the profiles
 says why the limits live there.
 
-The limits are read and checked before any file is copied: the limits that
-cannot be read are reported together, and so are those exceeded. The figure
-and table caps, a missing figure, table or checklist file, and two files given
-one name stop packaging at the first one found, part way through copying into
-a temporary folder, so no bundle is written.
+Every check runs before any file is copied: the limits, the figure and table
+caps, each figure, table and checklist the paper needs, and the names the
+files would take. Every problem found is reported, and then packaging stops
+with one exit code and writes no bundle.
+
+Exit codes:
+    0  packaged
+    2  the arguments are wrong
+    3  the profile or paper.yml cannot be used: no profile for the journal, a
+       key the packager does not know, no display_name, a bundle_format it
+       does not know, or a paper.yml that is not one YAML document
+    5  the paper is not ready to send; every problem is listed above it
+    8  main.md is missing, or pandoc cannot measure it
 """
 
 from __future__ import annotations
@@ -80,6 +88,8 @@ def read_yaml(path: Path) -> dict:
 
 # ---------- journal rules ----------
 
+BUNDLE_FORMATS = ("zip", "tar", "none")
+
 
 @dataclass
 class JournalRules:
@@ -134,6 +144,14 @@ class JournalRules:
             if required not in data:
                 sys.stderr.write(f"[packager] ERROR: {path.name} has no {required}.\n")
                 sys.exit(3)
+
+        if data.get("bundle_format", "zip") not in BUNDLE_FORMATS:
+            sys.stderr.write(
+                f"[packager] ERROR: {path.name} has bundle_format "
+                f"{data['bundle_format']!r}; it must be one of "
+                f"{', '.join(BUNDLE_FORMATS)}.\n"
+            )
+            sys.exit(3)
 
         return cls(
             journal_key=data["journal_key"],
@@ -202,28 +220,28 @@ def read_build(paper_root: Path) -> dict:
     return read_yaml(paper_yml).get("build") or {}
 
 
-def read_limits(build: dict) -> dict:
+def read_limits(build: dict, problems: list[str]) -> dict:
     """The journal's limits, as recorded by the author in paper.yml.
 
-    A limit the packager cannot read stops it: one under a key it does not
+    A limit the packager cannot read is a problem: one under a key it does not
     know, such as main-text, or one that is not a whole number, such as
     "4,000", would otherwise be skipped and a paper over the journal's limit
     packaged without a word.
     """
     limits = build.get("limits") or {}
     if not isinstance(limits, dict):
-        sys.stderr.write(
-            "[packager] ERROR: build.limits in paper.yml must map each limit to a "
-            "number, such as main_text: 4000.\n"
+        problems.append(
+            "build.limits in paper.yml must map each limit to a number, such as "
+            "main_text: 4000."
         )
-        sys.exit(9)
-    problems = []
+        return {}
     unknown = sorted(set(limits) - set(LIMIT_KEYS))
     if unknown:
         problems.append(
             f"build.limits in paper.yml has unrecognised keys: {', '.join(unknown)}; "
             f"the limits read are {', '.join(LIMIT_KEYS)}."
         )
+    readable = {}
     for key in LIMIT_KEYS:
         value = limits.get(key)
         whole = isinstance(value, int) and not isinstance(value, bool) and value >= 0
@@ -232,14 +250,12 @@ def read_limits(build: dict) -> dict:
                 f"build.limits.{key} in paper.yml is {value!r}; write a whole "
                 f"number without separators, such as 4000, or ~ for no limit."
             )
-    for problem in problems:
-        sys.stderr.write(f"[packager] ERROR: {problem}\n")
-    if problems:
-        sys.exit(9)
-    return {k: limits[k] for k in LIMIT_KEYS if limits.get(k)}
+        elif value:
+            readable[key] = value
+    return readable
 
 
-def read_checklists(build: dict, rules: JournalRules) -> list[str]:
+def read_checklists(build: dict, rules: JournalRules, problems: list[str]) -> list[str]:
     """The reporting checklists this paper sends.
 
     A journal's profile names the checklists its usual article needs, but which
@@ -254,11 +270,11 @@ def read_checklists(build: dict, rules: JournalRules) -> list[str]:
     if isinstance(own, str):
         own = [own]
     if not isinstance(own, list) or not all(isinstance(s, str) for s in own):
-        sys.stderr.write(
-            "[packager] ERROR: build.checklists in paper.yml must be a list of "
-            "checklist names, such as [strobe, record].\n"
+        problems.append(
+            "build.checklists in paper.yml must be a list of checklist names, such "
+            "as [strobe, record]."
         )
-        sys.exit(6)
+        return []
     if sorted(own) != sorted(rules.checklist_required):
         profile = ", ".join(rules.checklist_required) or "none"
         sys.stderr.write(
@@ -283,7 +299,63 @@ def check_limits(stats: dict, limits: dict) -> list[str]:
     return problems
 
 
-# ---------- collection ----------
+# ---------- the plan ----------
+
+
+def warn(text: str) -> None:
+    sys.stderr.write(f"[packager] WARN: {text}\n")
+
+
+class Plan:
+    """The files packaging would copy, and every problem found on the way.
+
+    Nothing is copied until every check has run, so a paper with three
+    problems hears of all three in one run rather than of one per run, and a
+    run that stops leaves no bundle behind.
+    """
+
+    def __init__(self, rules: JournalRules) -> None:
+        self.rules = rules
+        self.problems: list[str] = []
+        # Each planned file, (source, name in the bundle), by the name in lower
+        # case.
+        self.files: dict[str, tuple[Path, str]] = {}
+
+    def problem(self, text: str) -> None:
+        self.problems.append(text)
+
+    def add(self, src: Path, name: str) -> str:
+        """Plan a copy, never over a file already planned under that name.
+
+        A profile's name that lacks the placeholder telling files apart, such
+        as a checklist name without {std}, gives two files one name, and
+        copying the second over the first would send the journal one of them
+        without a word. Names are compared ignoring case, as macOS's file
+        system and an editorial office's upload form compare them.
+        """
+        earlier = self.files.get(name.lower())
+        if earlier is not None:
+            self.problem(
+                f"{earlier[0].name} and {src.name} would both be packaged as {name}.\n"
+                f"file_naming in {self.rules.journal_key}.yml must give each file its "
+                f"own name, with {{i}} in a figure or table name and {{std}} in a "
+                f"checklist name."
+            )
+            return name
+        self.files[name.lower()] = (src, name)
+        return name
+
+    def report(self) -> None:
+        """Print every problem, each continued on indented lines."""
+        for problem in self.problems:
+            first, *rest = problem.splitlines()
+            sys.stderr.write(f"[packager] ERROR: {first}\n")
+            for line in rest:
+                sys.stderr.write(f"[packager]        {line}\n")
+
+    def copy(self, out_dir: Path) -> None:
+        for src, name in self.files.values():
+            shutil.copy2(src, out_dir / name)
 
 
 def profile_name(rules: JournalRules, key: str, default: str, src: Path) -> str:
@@ -296,47 +368,15 @@ def profile_name(rules: JournalRules, key: str, default: str, src: Path) -> str:
     return f"{Path(rules.file_naming.get(key, default)).stem}{src.suffix}"
 
 
-# The source of each file in the bundle, by the name it was packaged under.
-PLACED: dict[str, Path] = {}
-
-
-def place(src: Path, out_dir: Path, name: str, rules: JournalRules) -> Path:
-    """Copy a file into the bundle, never over one already packaged.
-
-    A profile's name that lacks the placeholder telling files apart, such as
-    a checklist name without {std}, gives two files one name, and copying the
-    second over the first would send the journal one of them without a word.
-    Names are compared ignoring case, as macOS's file system and an editorial
-    office's upload form compare them.
-    """
-    earlier = PLACED.get(name.lower())
-    if earlier is not None:
-        sys.stderr.write(
-            f"[packager] ERROR: {earlier.name} and {src.name} would both be packaged "
-            f"as {name}.\n"
-            f"[packager]        file_naming in {rules.journal_key}.yml must give each "
-            f"file its own name, with {{i}} in a figure or table name and {{std}} in "
-            f"a checklist name.\n"
-        )
-        sys.exit(3)
-    PLACED[name.lower()] = src
-    dst = out_dir / name
-    shutil.copy2(src, dst)
-    return dst
-
-
-def collect_main_docx(paper_root: Path, rules: JournalRules, out_dir: Path) -> Path:
+def plan_main_docx(paper_root: Path, plan: Plan) -> str | None:
     src = paper_root / "build" / "main.docx"
     if not src.exists():
-        sys.stderr.write(f"[packager] ERROR: {src} missing — run `make docx` first.\n")
-        sys.exit(4)
-    name = profile_name(rules, "main_docx", "manuscript", src)
-    return place(src, out_dir, name, rules)
+        plan.problem(f"{src} missing; run `make docx` first.")
+        return None
+    return plan.add(src, profile_name(plan.rules, "main_docx", "manuscript", src))
 
 
-def collect_supplement_docx(
-    paper_root: Path, rules: JournalRules, out_dir: Path, stats: dict
-) -> Path | None:
+def plan_supplement_docx(paper_root: Path, plan: Plan, stats: dict) -> str | None:
     # A paper without a supplement has no supplementary DOCX to send. The
     # driver writes none, and one left in build/ by an older engine, holding
     # only the byline's lines, is not packaged.
@@ -344,12 +384,10 @@ def collect_supplement_docx(
         return None
     src = paper_root / "build" / "supplement.docx"
     if not src.exists():
-        sys.stderr.write(
-            f"[packager] WARN: {src} missing; proceeding without supplement.\n"
-        )
+        warn(f"{src} missing; proceeding without supplement.")
         return None
-    name = profile_name(rules, "supplement_docx", "supplementary-material", src)
-    return place(src, out_dir, name, rules)
+    name = profile_name(plan.rules, "supplement_docx", "supplementary-material", src)
+    return plan.add(src, name)
 
 
 def _expand(template: str, index: int) -> str:
@@ -372,29 +410,28 @@ def accepted_formats(kind_rules: dict) -> list[str]:
 def warn_format(src: Path, accepted: list[str], rules: JournalRules) -> None:
     fmt = src.suffix.lstrip(".")
     if accepted and fmt.lower() not in accepted:
-        sys.stderr.write(
-            f"[packager] WARN: {src.name} is .{fmt}; {rules.display_name} asks for "
-            f"{' or '.join(f'.{f}' for f in accepted)}.\n"
+        warn(
+            f"{src.name} is .{fmt}; {rules.display_name} asks for "
+            f"{' or '.join(f'.{f}' for f in accepted)}."
         )
 
 
-def collect_figures(
-    paper_root: Path, rules: JournalRules, out_dir: Path, stats: dict
-) -> list[Path]:
-    """Copy figures as Figure1, Figure2 … in the order the manuscript uses them.
+def plan_figures(paper_root: Path, plan: Plan, stats: dict) -> list[str]:
+    """Plan figures as Figure1, Figure2 … in the order the manuscript uses them.
 
     Journals number figures by where they are cited, so the order comes from
     the document. Sorting filenames would make a supplementary figure Figure1
     whenever its name sorts first.
     """
+    rules = plan.rules
     unlabelled = [
         f["src"] for f in (stats.get("figures") or []) if not f.get("labelled")
     ]
     if unlabelled:
-        sys.stderr.write(
-            f"[packager] WARN: {len(unlabelled)} figure(s) carry no {{#fig:…}} label, so the "
+        warn(
+            f"{len(unlabelled)} figure(s) carry no {{#fig:…}} label, so the "
             f"manuscript does not number them and they are not packaged: "
-            f"{', '.join(unlabelled)}\n"
+            f"{', '.join(unlabelled)}"
         )
 
     numbered = [f for f in (stats.get("figures") or []) if f.get("labelled")]
@@ -405,54 +442,47 @@ def collect_figures(
         )
     )
     if loose:
-        sys.stderr.write(
-            f"[packager] WARN: {len(loose)} image(s) sit in the text rather than in a "
-            f"figure, so the manuscript does not number them and they are not "
-            f"packaged: {', '.join(loose)}\n"
+        warn(
+            f"{len(loose)} image(s) sit in the text rather than in a figure, so the "
+            f"manuscript does not number them and they are not packaged: "
+            f"{', '.join(loose)}"
         )
 
     main_figures = [f["src"] for f in numbered if not f["supplement"]]
     supp_figures = [f["src"] for f in numbered if f["supplement"]]
-    if not main_figures and not supp_figures:
-        return []
 
     max_figs = rules.figure_rules.get("max_figures")
     if max_figs and len(main_figures) > max_figs:
-        sys.stderr.write(
-            f"[packager] ERROR: {len(main_figures)} figures exceeds the "
-            f"{rules.display_name} limit of {max_figs}.\n"
+        plan.problem(
+            f"{len(main_figures)} figures exceeds the {rules.display_name} limit of "
+            f"{max_figs}."
         )
-        sys.exit(5)
 
     accepted = accepted_formats(rules.figure_rules)
 
-    def copy_series(sources: list[str], template: str) -> list[Path]:
-        collected = []
+    def plan_series(sources: list[str], template: str) -> list[str]:
+        planned = []
         for i, rel in enumerate(sources, start=1):
             # Pandoc percent-encodes an image path, so a filename containing a
             # space arrives as figures/my%20fig.png.
             src = (paper_root / unquote(rel)).resolve()
             if not src.exists():
-                sys.stderr.write(f"[packager] ERROR: {rel} referenced but missing.\n")
-                sys.exit(5)
-            fmt = src.suffix.lstrip(".")
+                plan.problem(f"{rel} referenced but missing.")
+                continue
             warn_format(src, accepted, rules)
-            name = _expand(template, i)
-            name = f"{Path(name).stem}.{fmt}"
-            collected.append(place(src, out_dir, name, rules))
-        return collected
+            name = f"{Path(_expand(template, i)).stem}{src.suffix}"
+            planned.append(plan.add(src, name))
+        return planned
 
-    collected = copy_series(
+    planned = plan_series(
         main_figures, rules.file_naming.get("figure_{i}", "Figure{i}")
     )
-    collected += copy_series(supp_figures, "FigureS{i}")
-    return collected
+    planned += plan_series(supp_figures, "FigureS{i}")
+    return planned
 
 
-def collect_tables(
-    paper_root: Path, rules: JournalRules, out_dir: Path, stats: dict
-) -> list[Path]:
-    """Copy tables as Table1, Table2 … in the order the manuscript declares them.
+def plan_tables(paper_root: Path, plan: Plan, stats: dict) -> list[str]:
+    """Plan tables as Table1, Table2 … in the order the manuscript declares them.
 
     A `::: {#tbl:baseline}` placeholder names its file: `tables/baseline.<ext>`,
     in whatever format the table was written. Numbering follows the manuscript
@@ -461,6 +491,7 @@ def collect_tables(
     its number in the same sequence and counts towards the limit, but has no
     file, so the placeholder after it keeps the number the manuscript prints.
     """
+    rules = plan.rules
     tables_dir = paper_root / "tables"
     accepted = accepted_formats(rules.table_rules)
 
@@ -472,36 +503,37 @@ def collect_tables(
 
     max_tbls = rules.table_rules.get("max_tables")
     if max_tbls and len(main_tables) > max_tbls:
-        sys.stderr.write(
-            f"[packager] ERROR: {len(main_tables)} tables exceeds the "
-            f"{rules.display_name} limit of {max_tbls}.\n"
+        plan.problem(
+            f"{len(main_tables)} tables exceeds the {rules.display_name} limit of "
+            f"{max_tbls}."
         )
-        sys.exit(5)
 
-    def source_of(table_id: str) -> Path:
+    def source_of(table_id: str) -> Path | None:
         found = sorted(tables_dir.glob(f"{glob.escape(table_id)}.*"))
         if len(found) != 1:
             what = "no file" if not found else ", ".join(p.name for p in found)
-            sys.stderr.write(
-                f"[packager] ERROR: the manuscript declares {{#tbl:{table_id}}}, so "
-                f"tables/ must hold one {table_id}.<ext>; it holds {what}.\n"
+            plan.problem(
+                f"the manuscript declares {{#tbl:{table_id}}}, so tables/ must hold "
+                f"one {table_id}.<ext>; it holds {what}."
             )
-            sys.exit(5)
+            return None
         return found[0]
 
-    def copy_tables(tables: list[dict], template: str) -> list[Path]:
-        collected = []
+    def plan_series(tables: list[dict], template: str) -> list[str]:
+        planned = []
         for i, table in enumerate(tables, start=1):
             if table.get("inline"):
                 continue
             src = source_of(table["id"])
+            if src is None:
+                continue
             warn_format(src, accepted, rules)
             name = f"{Path(_expand(template, i)).stem}{src.suffix}"
-            collected.append(place(src, out_dir, name, rules))
-        return collected
+            planned.append(plan.add(src, name))
+        return planned
 
-    collected = copy_tables(main_tables, rules.file_naming.get("table_{i}", "Table{i}"))
-    collected += copy_tables(supp_tables, "TableS{i}")
+    planned = plan_series(main_tables, rules.file_naming.get("table_{i}", "Table{i}"))
+    planned += plan_series(supp_tables, "TableS{i}")
 
     if tables_dir.is_dir():
         used = {t["id"] for t in declared if not t.get("inline")}
@@ -509,29 +541,27 @@ def collect_tables(
             p.name for p in tables_dir.iterdir() if p.is_file() and p.stem not in used
         )
         if spare:
-            sys.stderr.write(
-                f"[packager] WARN: {len(spare)} file(s) in tables/ are not declared by any "
-                f"{{#tbl:…}} placeholder and are not packaged: {', '.join(spare)}\n"
+            warn(
+                f"{len(spare)} file(s) in tables/ are not declared by any "
+                f"{{#tbl:…}} placeholder and are not packaged: {', '.join(spare)}"
             )
-    return collected
+    return planned
 
 
-def collect_cover_letter(
-    paper_root: Path, rules: JournalRules, out_dir: Path
-) -> Path | None:
+def plan_cover_letter(paper_root: Path, plan: Plan) -> str | None:
     for candidate in ("cover-letter.docx", "cover-letter.pdf", "cover-letter.md"):
         src = paper_root / candidate
         if src.exists():
-            name = profile_name(rules, "cover_letter", candidate, src)
-            return place(src, out_dir, name, rules)
-    sys.stderr.write("[packager] WARN: no cover-letter.* at the paper root.\n")
+            return plan.add(
+                src, profile_name(plan.rules, "cover_letter", candidate, src)
+            )
+    warn("no cover-letter.* at the paper root.")
     return None
 
 
-def collect_checklists(
-    paper_root: Path, rules: JournalRules, out_dir: Path, wanted: list[str]
-) -> list[Path]:
-    collected = []
+def plan_checklists(paper_root: Path, plan: Plan, wanted: list[str]) -> list[str]:
+    rules = plan.rules
+    planned = []
     for std in wanted:
         for ext in ("pdf", "docx", "md"):
             src = paper_root / "checklists" / f"{std}.{ext}"
@@ -541,15 +571,14 @@ def collect_checklists(
                 dst_name = re.sub(r"\{[a-z|]+\}", std, dst_name)
                 if not dst_name.endswith(f".{ext}"):
                     dst_name = f"{Path(dst_name).stem}.{ext}"
-                collected.append(place(src, out_dir, dst_name, rules))
+                planned.append(plan.add(src, dst_name))
                 break
         else:
-            sys.stderr.write(
-                f"[packager] ERROR: {rules.display_name} requires the {std.upper()} "
-                f"checklist; expected checklists/{std}.(pdf|docx|md).\n"
+            plan.problem(
+                f"{rules.display_name} requires the {std.upper()} checklist; expected "
+                f"checklists/{std}.(pdf|docx|md)."
             )
-            sys.exit(6)
-    return collected
+    return planned
 
 
 # ---------- bundling ----------
@@ -580,11 +609,8 @@ def bundle(staging: Path, bundle_format: str, out_path: Path) -> Path:
                 if p.is_file():
                     zf.write(p, arcname=p.relative_to(staging))
         return target
-    if bundle_format == "tar":
-        shutil.make_archive(str(base), "gztar", root_dir=str(staging))
-        return base.with_name(f"{base.name}.tar.gz")
-    sys.stderr.write(f"[packager] ERROR: unsupported bundle_format {bundle_format!r}\n")
-    sys.exit(7)
+    shutil.make_archive(str(base), "gztar", root_dir=str(staging))
+    return base.with_name(f"{base.name}.tar.gz")
 
 
 # ---------- main ----------
@@ -621,51 +647,59 @@ def main() -> None:
 
     stats = measure(paper_root)
     build = read_build(paper_root)
-    limits = read_limits(build)
-    if not limits:
-        sys.stderr.write(
-            "[packager] WARN: no build.limits in paper.yml, so nothing is checked "
-            "against the journal's instructions.\n"
-        )
 
-    problems = check_limits(stats, limits)
-    # `make submit` is how a paper packages, and it takes no options, so the
-    # way past a limit is the limit itself, which the author set in paper.yml.
-    if problems:
-        for problem in problems:
-            sys.stderr.write(f"[packager] ERROR: {problem}\n")
-        sys.stderr.write(
-            "[packager]        Cut the text, or, where the journal's page allows more, "
-            "raise the limit under build.limits in paper.yml.\n"
+    # Every check runs before anything is copied, and every problem is
+    # reported before packaging stops, with one exit code.
+    plan = Plan(rules)
+    limits = read_limits(build, plan.problems)
+    if not limits:
+        warn(
+            "no build.limits in paper.yml, so nothing is checked against the "
+            "journal's instructions."
         )
-        sys.exit(9)
+    over = check_limits(stats, limits)
+    for problem in over:
+        plan.problem(problem)
+    main_docx = plan_main_docx(paper_root, plan)
+    supp_docx = plan_supplement_docx(paper_root, plan, stats)
+    figures = plan_figures(paper_root, plan, stats)
+    tables = plan_tables(paper_root, plan, stats)
+    cover = plan_cover_letter(paper_root, plan)
+    checklists = plan_checklists(
+        paper_root, plan, read_checklists(build, rules, plan.problems)
+    )
+
+    if plan.problems:
+        plan.report()
+        # `make submit` is how a paper packages, and it takes no options, so
+        # the way past a limit is the limit itself, which the author set in
+        # paper.yml.
+        if over:
+            sys.stderr.write(
+                "[packager]        Cut the text, or, where the journal's page allows "
+                "more, raise the limit under build.limits in paper.yml.\n"
+            )
+        sys.stderr.write(
+            f"[packager] {len(plan.problems)} problem(s), so nothing was packaged.\n"
+        )
+        sys.exit(5)
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
-
     with tempfile.TemporaryDirectory() as tmp:
         staging = Path(tmp)
-        main_docx = collect_main_docx(paper_root, rules, staging)
-        supp_docx = collect_supplement_docx(paper_root, rules, staging, stats)
-        figures = collect_figures(paper_root, rules, staging, stats)
-        tables = collect_tables(paper_root, rules, staging, stats)
-        cover = collect_cover_letter(paper_root, rules, staging)
-        checklists = collect_checklists(
-            paper_root, rules, staging, read_checklists(build, rules)
-        )
+        plan.copy(staging)
         written = bundle(staging, rules.bundle_format, args.out)
 
     sys.stderr.write(f"[packager] wrote {written}\n")
-    sys.stderr.write(f"[packager]   main: {main_docx.name}\n")
+    sys.stderr.write(f"[packager]   main: {main_docx}\n")
     if supp_docx:
-        sys.stderr.write(f"[packager]   supplement: {supp_docx.name}\n")
+        sys.stderr.write(f"[packager]   supplement: {supp_docx}\n")
     sys.stderr.write(f"[packager]   figures: {len(figures)}\n")
     sys.stderr.write(f"[packager]   tables: {len(tables)}\n")
     if cover:
-        sys.stderr.write(f"[packager]   cover: {cover.name}\n")
+        sys.stderr.write(f"[packager]   cover: {cover}\n")
     if checklists:
-        sys.stderr.write(
-            f"[packager]   checklists: {', '.join(p.name for p in checklists)}\n"
-        )
+        sys.stderr.write(f"[packager]   checklists: {', '.join(checklists)}\n")
 
     # Journals rarely name the files they want, and a profile holds only what
     # its journal's page states, so the reader is told which names are ours.

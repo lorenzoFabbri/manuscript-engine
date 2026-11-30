@@ -60,18 +60,19 @@ Per paper, against the source rather than a recording:
 - every image the bundle leaves out is named in a warning: each image in `main.md` that is not a labelled figure, which on `kitchen-sink` are an unlabelled figure and an image set in the text
 - packaging with a profile that names no files says the names are the engine's
 - a file the profile names keeps its own extension: a `cover-letter.pdf` stays a `.pdf` under a profile that names `cover-letter.docx`, and `main_docx: Main` gives `Main.docx`; checked on a copy of `editorial` with a profile written into a copy of the packager
-- two files given one name stop packaging, with exit 3 and both files named: a checklist name without `{std}`, for a copy of `editorial` that sends two checklists
-- a limit the packager cannot read stops packaging and is named, with exit 9 and no traceback: `main-text` for `main_text`, and `"4,000"`; on copies of `editorial`
+- two files given one name stop packaging, with exit 5 and both files named: a checklist name without `{std}`, for a copy of `editorial` that sends two checklists
+- a limit the packager cannot read stops packaging and is named, with exit 5 and no traceback: `main-text` for `main_text`, and `"4,000"`; on copies of `editorial`
 - a tar bundle is written as `submission-<journal>.tar.gz` and a folder as `submission-<journal>`, though `make submit` asks for a `.zip`; on copies of `editorial` with throwaway profiles
 - a supplementary DOCX is built exactly when the manuscript labels a heading `{#sec:supp}`, so `editorial` has none
 - a paper without a supplement is packaged without a supplementary file, even when `build/` holds one left by an earlier build; checked once, on a copy of `editorial` given such a file, packaged through a copy of the packager
 - over a limit, packaging stops and points at `build.limits` in `paper.yml`, the one way past it `make submit` has, on a copy of the paper with its main-text limit set to one word
 - the bundle carries every checklist the paper names, from `build.checklists` in `paper.yml` or, without it, from the profile; `causal-cohort` names STROBE and RECORD
 - packaging for a profile that awaits a check against its page says so: `ije`, listed in `check-faithful.py`, must print the unverified warning
-- packaging stops, with its exit code and message and with no bundle written, on each of these, each a copy of `editorial` with figures and table placeholders appended where the case needs them: two figures under a profile's `max_figures: 1` and two tables under `max_tables: 1` (exit 5), a declared table or figure with no file (exit 5), a checklist `paper.yml` names with no file and a `build.checklists` that is not a list (exit 6), a profile key the packager does not know, a profile without `display_name`, a journal with no profile, and a `paper.yml` fenced with `---` (exit 3)
+- packaging stops, with its exit code and message and with no bundle written, on each of these, each a copy of `editorial` with figures and table placeholders appended where the case needs them: two figures under a profile's `max_figures: 1` and two tables under `max_tables: 1` (exit 5), a declared table or figure with no file, a checklist `paper.yml` names with no file and a `build.checklists` that is not a list (exit 5), a profile key the packager does not know, a profile without `display_name`, a `bundle_format` it does not know, a journal with no profile, and a `paper.yml` fenced with `---` (exit 3)
+- packaging reports every problem before it stops: a copy of `editorial` with a figure and a table missing their files, a checklist missing its file and a limit exceeded must name all four and stop once, with exit 5 and no bundle
 - a checklist named as a string, `checklists: strobe`, is packaged as a list of one
 - packaging warns, and still packages, for a figure in a format the profile does not name, a file in `tables/` no placeholder declares, a `paper.yml` without `build.limits`, a paper without a cover letter, and prints the profile's `special_requirements` before submitting
-- the abstract and reference limits compare the counts the source gives: the abstract's words as `paper.yml` writes them, and the distinct keys `main.md` cites. At that count `editorial` is packaged, and one below it packaging stops with exit 9 naming the count
+- the abstract and reference limits compare the counts the source gives: the abstract's words as `paper.yml` writes them, and the distinct keys `main.md` cites. At that count `editorial` is packaged, and one below it packaging stops with exit 5 naming the count
 - every result the manuscript points at is printed in the DOCX, the supplement and the PDF. The check formats each value from the results file in Python, a second implementation of the rounding rule, so the filter is not asked about itself.
 
 Per document of the study, with the rest of the repository locked:
@@ -206,6 +207,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | the packager ignoring `max_figures` or `max_tables`, or skipping a table or figure whose file is missing | the packaging stops, on `editorial` |
 | the packager skipping a checklist with no file, taking a `build.checklists` that is not a list, or refusing one given as a string | the packaging stops and the string check, on `editorial` |
 | the packager ignoring an unknown profile key, reading a profile without `display_name`, or ending in a traceback on a fenced `paper.yml` | the packaging stops, on `editorial` |
+| the packager stopping at the first problem it finds, or with a different exit code for each kind | the every-problem check and the packaging stops, on `editorial` |
 | dropping any of the packager's warnings, or the profile's `special_requirements` | the warnings check, on `editorial` |
 | counting the abstract or the references one off | the limit-boundary checks, on `editorial` |
 | the packager reading `paper.yml` from the folder above the document | the study's lock |

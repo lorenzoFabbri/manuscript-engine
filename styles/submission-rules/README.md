@@ -84,6 +84,18 @@ Most publishers refuse automated requests, and a page read through a fetcher tha
 
 `checked` is the date the values were last read. Journals change their rules without notice, so a profile checked long ago deserves a look before a first submission.
 
+## What stops `make submit`
+
+The packager checks everything before it copies anything: the limits under `build.limits`, the figure and table caps, every figure, table and checklist the paper needs, and the names the files would take in the bundle. It reports every problem it finds, then stops with one exit code and writes no bundle, so a paper with three problems hears of all three in one run.
+
+| Exit | Means |
+|---|---|
+| 0 | the bundle was written |
+| 2 | the packager was called with the wrong arguments |
+| 3 | the profile or `paper.yml` cannot be used: no profile for the journal, a key the packager does not know, no `display_name`, a `bundle_format` other than `zip`, `tar` or `none`, or a `paper.yml` that is not one YAML document |
+| 5 | the paper is not ready to send; every problem is listed above the last line |
+| 8 | `main.md` is missing, or pandoc cannot measure it |
+
 ## How the manuscript is measured
 
 `filters/manuscript-stats.lua` measures the parsed document, not the Markdown source, so a cross-reference label can never be counted as a citation and figure order comes from the manuscript rather than from how filenames happen to sort.
@@ -105,4 +117,4 @@ It remains an approximation of what an editorial office counts. Treat a result n
    python3 ../../rename_for_submission.py --paper-root ../../tests/papers/causal-cohort --journal <key> --out /tmp/test.zip
    ```
 
-   The packager reads `build/main.docx`, so it exits 4 with "run `make docx` first" if nothing has been built — advice meant for a paper, where `make docx` exists.
+   The packager reads `build/main.docx`, so it stops with "run `make docx` first" if nothing has been built — advice meant for a paper, where `make docx` exists.
