@@ -1,6 +1,6 @@
 # filters/
 
-Each filter does one thing to the document tree. `pipeline.yml` declares the order they run in, and the complete papers under `tests/papers/` exercise every filter except `zotero.lua`, which runs only in the live-citation lane and needs a running Zotero.
+Each filter does one thing to the document tree. `pipeline.yml` declares the order they run in, and the complete papers under `tests/papers/` exercise every filter except `zotero.lua`, which runs only in the live-citation build, `make docx-live`, and needs a running Zotero.
 
 Filters transform the abstract syntax tree and nothing else. Cross-references are pandoc-crossref's job, citation rendering is citeproc's, and checking prose is not a build-time concern.
 
@@ -19,8 +19,8 @@ Two rules follow from that, and both have been broken here before. A filter neve
 | `main-supplement-split.lua` | DOCX only. Runs last of the filters in `pipeline.yml`, keeping either the main text or the supplement, and the `byline` div in both; the citation filters and `strip-metadata.lua` run after it. The PDF is built without it and holds both halves. |
 | `strip-metadata.lua` | Runs after the citation filters, dropping everything that is not document metadata so build settings and local paths do not reach the journal as Word custom properties. It keeps the settings a writer or the Typst theme reads: `abstract-title`, `toc`, `toc-depth` and `toc-title`, and for the PDF `header-includes`. |
 | `manuscript-stats.lua` | Not in the pipeline. Measures the parsed manuscript for the submission packager: words, distinct citations, figures and tables in document order, each table marked as a placeholder or as written in the manuscript, the images set in the text rather than as a figure, and whether the manuscript has a supplement. |
-| `zotero.lua` | Live-citation lane only: replaces citations with Zotero Word fields. |
-| `narrative-citations.lua` | Not in `pipeline.yml`: the driver adds it ahead of the citation filters, in both lanes, when the style's CSL file declares `citation-format="numeric"`. It stops the build on an in-text `@key`, which a numeric style prints as its number alone, and names each with its line and how to write it. It renders no names itself, since that is citeproc's job and the form of a name in the text is the journal's. |
+| `zotero.lua` | `make docx-live` only: replaces citations with Zotero Word fields. |
+| `narrative-citations.lua` | Not in `pipeline.yml`: the driver adds it ahead of the citation filters, with static and live citations alike, when the style's CSL file declares `citation-format="numeric"`. It stops the build on an in-text `@key`, which a numeric style prints as its number alone, and names each with its line and how to write it. It renders no names itself, since that is citeproc's job and the form of a name in the text is the journal's. |
 
 ## Third-party filters
 

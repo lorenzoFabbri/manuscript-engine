@@ -15,7 +15,7 @@ jobs:
 
       # Pinned to the pair recorded in tests/papers/TOOLING. pandoc and
       # pandoc-crossref are compiled against each other, so they move together
-      # or the goldens diff for a reason that is not a regression. The crossref
+      # or the recorded renderings diff for a reason that is not a regression. The crossref
       # tag is v0.3.26b because v0.3.26 was built against pandoc 3.12.1; both
       # report themselves as v0.3.26.
       - name: Install pandoc and pandoc-crossref

@@ -4,9 +4,9 @@ The suite has five parts, and `make check` runs them all in about 45 seconds. Th
 
 ## Why two ways
 
-A golden test answers "did this change?". It cannot answer "is this right?", because the answer it compares against is a recording of the code's own output. Regenerate a golden while a bug is live and the bug becomes the expectation. That has happened here.
+Each paper's built DOCX is compared with its recorded rendering, `expected-main.md` and `expected-supplement.md`, a golden test. It answers "did this change?" and cannot answer "is this right?", because the answer it compares against is a recording of the code's own output. Regenerate a rendering while a bug is live and the bug becomes the expectation.
 
-So the goldens are joined by `check-faithful.py`, which compares the built documents against the **manuscript they came from**. Those checks derive their expectations from the source, so no recording can poison them.
+So the recorded renderings are joined by `check-faithful.py`, which compares the built documents against the manuscript they came from. Those checks derive their expectations from the source, so regenerating a rendering cannot change what they expect.
 
 ## The papers
 
@@ -80,7 +80,7 @@ From the study's root, through `study.mk`:
 
 `make bib` is not run, because it talks to Zotero and the result would depend on whether it is running on the machine. `refresh-bib.sh` takes the collection and the output file as arguments and touches nothing else, and `check-live.sh` runs it against a stand-in `curl`.
 
-## The live-citation lane
+## The live-citation build
 
 `make docx-live` asks Better BibTeX for each citation, so a real build depends on Zotero and on its library. What the driver writes around the fields does not, and `check-live.sh` builds it without Zotero, through `make docx-live` on a copy of the document whose `paper.yml` names each style in turn. The document under `live/` holds three Zotero fields as raw OpenXML in one paragraph and cites nothing, so `zotero.lua` has nothing to ask, and the driver's one probe, made with `curl`, is answered by a stand-in placed first on `PATH`. Nothing opens a connection. The document is built once per style in `../styles/`, and each build is checked for three things:
 
@@ -107,7 +107,7 @@ make check              # run all five parts
 make check-regenerate   # record the renderings again, then read the diff
 ```
 
-The harness prints the pandoc, pandoc-crossref and typst versions and compares them against those recorded in `papers/TOOLING` when the goldens were made. A mismatch is announced, because otherwise a version difference reads exactly like a regression.
+The harness prints the pandoc, pandoc-crossref and typst versions and compares them against those recorded in `papers/TOOLING` when the renderings were recorded. A mismatch is announced, because otherwise a version difference reads exactly like a regression.
 
 ## Adding a check
 
@@ -115,7 +115,7 @@ The checks are worth having only if they fail when they should. Each one was con
 
 | Reintroduce | Caught by |
 |---|---|
-| rebuilding captions with `stringify` | source syntax, and the golden |
+| rebuilding captions with `stringify` | source syntax, and the recorded rendering |
 | cataloguing only top-level blocks | numbering |
 | numbering only table placeholders, so a table written in the manuscript is numbered apart and shares "Table 1" | numbering, on `systematic-review` and `kitchen-sink` |
 | the packager numbering table placeholders without the tables written in the manuscript | the bundle, on `kitchen-sink` |
@@ -160,14 +160,14 @@ The checks are worth having only if they fail when they should. Each one was con
 | the packager reading `paper.yml` from the folder above the document | the study's lock |
 | the driver writing a log beside the document's folder | the study's lock, and its snapshot when the lock is removed |
 | the driver writing a file into the engine | the study's lock |
-| naming the live document's style `http://www.zotero.org/styles/` followed by the file's name | the live lane's style id |
-| leaving the `{#refs}` div empty in the live DOCX, as upstream `zotero.lua` does | the live lane's bibliography field |
-| counting Zotero fields with `grep -c`, which counts lines | the live lane's field count |
-| the driver removing its pandoc log only when it reaches the end of `run_pandoc` | the live lane's stopped build |
+| naming the live document's style `http://www.zotero.org/styles/` followed by the file's name | the live-citation build's style id |
+| leaving the `{#refs}` div empty in the live DOCX, as upstream `zotero.lua` does | the live-citation build's bibliography field |
+| counting Zotero fields with `grep -c`, which counts lines | the live-citation build's field count |
+| the driver removing its pandoc log only when it reaches the end of `run_pandoc` | the live-citation build's stopped build |
 | `refresh-bib.sh` taking any answer to its probe for Better BibTeX | the probe step for `refresh-bib.sh` in `check-live.sh` |
 | `refresh-bib.sh` moving its owner-only temporary file into place | the mode step for `refresh-bib.sh` in `check-live.sh` |
-| `make docx-live` naming `styles/.csl` when `build.csl` is empty | the live lane's no-style build |
-| escaping the style id with `${1//\"/&quot;}`, which bash 5.2 writes as `"quot;` | the live lane's quoted-id build, under bash 5.2 as CI runs it; bash 3.2 writes `&quot;` either way |
+| `make docx-live` naming `styles/.csl` when `build.csl` is empty | the live-citation build's no-style build |
+| escaping the style id with `${1//\"/&quot;}`, which bash 5.2 writes as `"quot;` | the live-citation build's quoted-id build, under bash 5.2 as CI runs it; bash 3.2 writes `&quot;` either way |
 | the driver dropping `--metadata-file` | the study's own-title check |
 | the driver making only `figures/` and `tables/` visible to Typst | the PDF build of `kitchen-sink` |
 | the driver compiling the PDF with the document's folder as the root and the `.typ` outside it | every case that builds, whose PDF goes to a temporary folder |

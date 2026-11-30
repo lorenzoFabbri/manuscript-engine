@@ -25,9 +25,9 @@ git -C engine describe --tags        # what you moved to
 git add engine && git commit -m "Engine $(git -C engine describe --tags)"
 ```
 
-`CLAUDE.md`, under "Cutting a release", gives the rules that keep every pinned commit reachable. A paper that never runs that update stays on the commit its gitlink records. Nothing here checks for updates, and no build reaches the network except the two that say so: the live-citation lane and `refresh-bib.sh`, both of which talk to Zotero on `127.0.0.1` and nowhere else.
+`CLAUDE.md`, under "Cutting a release", gives the rules that keep every pinned commit reachable. A paper that never runs that update stays on the commit its gitlink records. Nothing here checks for updates, and no build reaches the network except the two that say so: the live-citation build, `make docx-live`, and `refresh-bib.sh`, both of which talk to Zotero on `127.0.0.1` and nowhere else.
 
-What a rebuild cannot promise is that a *different* pandoc gives the same bytes. The pin fixes the engine, not the toolchain around it; `tests/papers/TOOLING` records the pandoc, pandoc-crossref and typst versions the expected output was made with, and `make check` says so when yours differ.
+What a rebuild cannot promise is that a *different* pandoc gives the same bytes. The pin fixes the engine, not the toolchain around it; `tests/papers/TOOLING` records the pandoc, pandoc-crossref and typst versions the recorded renderings of the test papers were made with, and `make check` says so when yours differ.
 
 ## A study with several documents
 
@@ -130,9 +130,9 @@ make lint     # shellcheck, ruff, yamllint
 
 ## Requirements
 
-`pandoc`, `pandoc-crossref`, [`yq`](https://github.com/mikefarah/yq) (mikefarah's, v4 — Debian and Ubuntu ship a different tool under that name), `typst` for the PDF and for `make check`, `pdftotext` from poppler, `unzip`, `curl`, and `python3`. Nothing needs installing with pip: the packager uses the standard library and reads YAML through `yq`. `make lint` uses `uvx`, which fetches its linters from PyPI. The live-citation lane and `refresh-bib.sh` need Zotero with Better BibTeX.
+`pandoc`, `pandoc-crossref`, [`yq`](https://github.com/mikefarah/yq) (mikefarah's, v4 — Debian and Ubuntu ship a different tool under that name), `typst` for the PDF and for `make check`, `pdftotext` from poppler, `unzip`, `curl`, and `python3`. Nothing needs installing with pip: the packager uses the standard library and reads YAML through `yq`. `make lint` uses `uvx`, which fetches its linters from PyPI. `make docx-live` and `refresh-bib.sh` need Zotero with Better BibTeX.
 
-Tested against pandoc 3.14 with pandoc-crossref 0.3.26 and typst 0.15.1, the versions CI installs. `tests/papers/TOOLING` records the pandoc, pandoc-crossref and typst versions the goldens were made with, and `make check` compares against them: pandoc and pandoc-crossref are compiled against each other and upgrade together, and typst renders the PDF the cross-reference check reads, so a version difference otherwise reads exactly like a regression. Under pandoc 3.10.1 every check against the source still passes and the goldens differ only in the names of embedded images; nothing older is tested.
+Tested against pandoc 3.14 with pandoc-crossref 0.3.26 and typst 0.15.1, the versions CI installs. `tests/papers/TOOLING` records the pandoc, pandoc-crossref and typst versions the recorded renderings were made with, and `make check` compares against them: pandoc and pandoc-crossref are compiled against each other and upgrade together, and typst renders the PDF the cross-reference check reads, so a version difference otherwise reads exactly like a regression. Under pandoc 3.10.1 every check against the source still passes and the recorded renderings differ only in the names of embedded images; nothing older is tested.
 
 ## Credits
 

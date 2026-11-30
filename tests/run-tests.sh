@@ -9,11 +9,11 @@
 # itself would test a combination no build performs.
 #
 # Then, per paper:
-#   - a golden diff, against a committed rendering of the built DOCX. Cheap, and
+#   - a diff against the recorded rendering of the built DOCX. Cheap, and
 #     it shows exactly what changed.
 #   - check-faithful.py, which compares the built documents against the source.
-#     It needs no recorded expectation, so regenerating a golden while a bug is
-#     live cannot turn the bug into the expectation.
+#     It needs no recorded expectation, so regenerating a rendering while a
+#     bug is live cannot turn the bug into the expectation.
 #
 # Usage: run-tests.sh [--regenerate]
 # Exit codes: 0 all passed, 1 a failure, 2 the harness could not run.
@@ -48,7 +48,7 @@ echo "[tests] $versions"
 if [[ $REGENERATE -eq 1 ]]; then
     echo "$versions" > "$TOOLING"
 elif [[ -f "$TOOLING" ]] && [[ "$(cat "$TOOLING")" != "$versions" ]]; then
-    echo "[tests] NOTE: goldens were recorded with $(cat "$TOOLING")."
+    echo "[tests] NOTE: the renderings were recorded with $(cat "$TOOLING")."
     echo "[tests]       A diff below may be that difference rather than a regression."
 fi
 
@@ -92,9 +92,9 @@ run_paper() {
     fi
     rm -f "$log"
 
-    # Before the goldens, always. It reads the manuscript rather than a recorded
-    # rendering, so it is the one thing that can say a build is wrong before
-    # that build is written down as correct.
+    # Before the diff against the recorded rendering, always. It reads the
+    # manuscript rather than a recording, so it is the one thing that can say a
+    # build is wrong before that build is written down as correct.
     local faithful=1
     if ! python3 "$CHECKER" "$paper"; then
         faithful=0

@@ -14,7 +14,7 @@ OUT="${2:?output path required}"
 BBT="http://127.0.0.1:23119/better-bibtex"
 
 # Better BibTeX answers this probe with the literal body "ready", as the
-# driver's live lane requires too. Any other answer means the port is open but
+# driver's live-citation build requires too. Any other answer means the port is open but
 # the plugin is not there, and the collection request would then fail with
 # advice about the collection path.
 if [[ "$(curl -s -m 5 "$BBT/cayw?probe=probe" || true)" != "ready" ]]; then

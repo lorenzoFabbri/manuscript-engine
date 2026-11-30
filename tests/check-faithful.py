@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Check that a built paper is faithful to the manuscript it came from.
 
-Golden files answer "did this change?". These checks answer "is this right?",
-by comparing the built documents against the source rather than against a
-recording. They need no recorded expectation, so a regenerated golden cannot
-make a bug into the expectation.
+The recorded renderings answer "did this change?". These checks answer "is
+this right?", by comparing the built documents against the source rather than
+against a recording. They need no recorded expectation, so a regenerated
+rendering cannot make a bug into the expectation.
 
 Usage:
     check-faithful.py <paper-dir>

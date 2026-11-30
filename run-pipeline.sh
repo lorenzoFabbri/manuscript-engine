@@ -252,7 +252,7 @@ build_cite_args() {
 
     # A numeric style prints an in-text @key as its number alone, so the
     # sentence loses its subject. Checked ahead of both citation filters, so
-    # the same source builds in both lanes or in neither.
+    # the same source builds with static and live citations or with neither.
     local style_file="$CSL"
     [[ "$BIB_MODE" == "live" ]] && style_file="${CSL:-$ENGINE_ROOT/styles/${CSL_NAME:-apa}.csl}"
     if [[ -n "$style_file" ]] && [[ -f "$style_file" ]] \
@@ -324,8 +324,8 @@ build_cite_args() {
 
 # zotero.lua leaves a citation as plain text when its key is not in the
 # library, and says so only on stdout. Unnoticed, that ships a manuscript whose
-# citations look finished and are inert, which is the one outcome this lane
-# exists to prevent.
+# citations look finished and are inert, which is the one outcome the live-citation
+# build exists to prevent.
 verify_live_citations() {
     local out="$1" log="$2"
 
@@ -376,7 +376,7 @@ verify_live_citations() {
 }
 
 # Pandoc writes the document to --output, so its stdout carries only filter
-# diagnostics. In the live lane those are the difference between a usable
+# diagnostics. In a live-citation build those are the difference between a usable
 # handoff document and a broken one, so they are captured rather than printed.
 # The log is removed on exit, so every way the build stops, including those
 # inside verify_live_citations, removes it.

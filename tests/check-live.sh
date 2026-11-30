@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # check-live.sh — build the live-citation DOCX without Zotero.
 #
-# The live lane asks Better BibTeX for each citation, so a real build depends
-# on Zotero running and on what is in its library. What the driver adds around
-# those citations does not: the document preferences Zotero reads on the first
-# Refresh, and the build log's account of the fields. So the document under
-# tests/live/ holds its Zotero fields as raw OpenXML and cites nothing, which
-# leaves zotero.lua nothing to ask, and the one probe the driver makes, with
-# curl, is answered by a stand-in on PATH. Nothing here opens a connection.
+# The live-citation build asks Better BibTeX for each citation, so a real build
+# depends on Zotero running and on what is in its library. What the driver adds
+# around those citations does not: the document preferences Zotero reads on
+# the first Refresh, and the build log's account of the fields. So the document
+# under tests/live/ holds its Zotero fields as raw OpenXML and cites nothing,
+# which leaves zotero.lua nothing to ask, and the one probe the driver makes,
+# with curl, is answered by a stand-in on PATH. Nothing here opens a connection.
 #
 # The document is built once per style shipped in styles/, through document.mk,
 # and then by the steps below the loop, each of which says what it holds.
@@ -132,7 +132,7 @@ elif [[ "$(pref_style_id "$doc/main.docx" 2>&1)" != "$quoted" ]]; then
     fail "quoted id: ZOTERO_PREF_1 names $(pref_style_id "$doc/main.docx" 2>&1 | tail -1), not $quoted"
 fi
 
-# A build the live lane stops leaves none of its temporary files behind. A
+# A live-citation build that stops leaves none of its temporary files behind. A
 # citation escaped in the source reaches the DOCX as citation syntax, which
 # Word cannot refresh, so the driver stops with exit 6 without asking Zotero.
 # A stand-in mktemp records every file the driver creates.

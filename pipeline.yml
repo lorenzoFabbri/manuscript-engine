@@ -107,8 +107,8 @@ filters:
       Keep either the main text or the supplement, according to the
       include-main and include-supplement metadata flags.
 
-# zotero.lua is deliberately absent: it belongs to the live-citation lane, which
-# the driver selects with --bib-mode, and it replaces citations rather than
+# zotero.lua is deliberately absent: it belongs to the live-citation build, which
+# the driver selects with --bib-mode live, and it replaces citations rather than
 # transforming the document tree. narrative-citations.lua is absent too: the
 # driver adds it ahead of the citation filters when the style is numeric, which
 # only the style's CSL file can say.
