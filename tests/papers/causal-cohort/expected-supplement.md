@@ -10,4 +10,4 @@ The weight model included age, sex, smoking status, occupational exposure, area-
 
 ## Supplementary figures
 
-![**Figure S1.** Quantitative bias analysis for an unmeasured confounder across plausible bias parameters.](media/rId12.png){width="0.1388888888888889in" height="0.125in"}
+![**Figure S1.** Quantitative bias analysis for an unmeasured confounder across plausible bias parameters.](media/rId14.png){width="0.1388888888888889in" height="0.125in"}

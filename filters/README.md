@@ -11,7 +11,7 @@ Two rules follow from that, and both have been broken here before. A filter neve
 | `scholarly-metadata.lua` | Normalises `author:` and `institute:` from `paper.yml` into pandoc's internal representation, resolving affiliation ids to numbers. |
 | `author-info-blocks.lua` | Renders the byline, affiliation list, equal-contribution note, correspondence line and ORCID block. |
 | `crossref-preprocess.lua` | Numbers table placeholders and supplementary items, and rewrites references to them, before pandoc-crossref runs. |
-| `checklist-anchor.lua` | Gives headings and blocks tagged with a reporting-checklist class a stable anchor. Any standard works: the class shape identifies it, so nothing has to be registered first. |
+| `checklist-anchor.lua` | Gives headings and blocks tagged with a reporting-checklist class a stable anchor; in a DOCX it is a Word bookmark named after the class, such as `checklist-strobe-2`. Any standard works: the class shape identifies it, so nothing has to be registered first. |
 | `coauthor-comments.lua` | Renders a note to a co-author as an annotation in whichever format is built, so it can never read as the manuscript's own prose. |
 | `docx-styles.lua` | DOCX only: maps a `style-` div onto the matching Word paragraph style. |
 | `main-supplement-split.lua` | Runs last, keeping either the main text or the supplement. |

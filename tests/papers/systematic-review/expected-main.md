@@ -43,7 +43,7 @@ The search combined controlled vocabulary and free-text terms across four databa
 
 Screening and selection are summarised in Figure 1.
 
-![**Figure 1.** PRISMA 2020 flow of records through the review.](media/rId13.png){width="0.2222222222222222in" height="0.20833333333333334in"}
+![**Figure 1.** PRISMA 2020 flow of records through the review.](media/rId15.png){width="0.2222222222222222in" height="0.20833333333333334in"}
 
 ## Data extraction and synthesis
 
@@ -75,9 +75,9 @@ The distribution across domains in Table 1 shows that confounding was the weake
 
 Nineteen studies contributed 4,318 workers. Pooled estimates appear in Figure 2, and small-study effects were assessed with Figure 3.
 
-![**Figure 2.** Forest plot of pooled standardised mean differences by intervention category.](media/rId23.png){width="0.19444444444444445in" height="0.18055555555555555in"}
+![**Figure 2.** Forest plot of pooled standardised mean differences by intervention category.](media/rId24.png){width="0.19444444444444445in" height="0.18055555555555555in"}
 
-![**Figure 3.** Funnel plot for the primary comparison.](media/rId27.png){width="0.20833333333333334in" height="0.19444444444444445in"}
+![**Figure 3.** Funnel plot for the primary comparison.](media/rId28.png){width="0.20833333333333334in" height="0.19444444444444445in"}
 
 Engineering controls reduced exposure by a standardised mean difference of 0.82 (95% confidence interval 0.61 to 1.03), compared with 0.31 (0.12 to 0.50) for administrative measures (2).
 

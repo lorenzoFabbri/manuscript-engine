@@ -16,6 +16,8 @@ A footnote hangs here.[^method] A link points at [the specification](https://exa
 
 [^method]: The footnote itself cites something [@curie1903] and contains *emphasis*.
 
+[The outcomes were fixed before enrolment began]{.checklist-consort-6b}, and this paragraph answers a checklist item through a span at its start.
+
 A block of code:
 
 ```r

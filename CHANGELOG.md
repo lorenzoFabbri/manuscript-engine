@@ -4,6 +4,12 @@ Changes to the engine. A paper carries this file at `engine/CHANGELOG.md`; it is
 
 Releases are tagged from 2.3.0 onwards. The entries below that predate the split, when this repository was the paper template rather than the engine, have no tag and nothing pins them.
 
+## Unreleased
+
+- **Checklist anchors reach the DOCX again under pandoc 3.12 and later.** From 3.12 pandoc's DOCX writer starts every bookmark name with `_`, which hides it in Word, and replaces a name containing `-` with a hash, so `checklist-strobe-2` reached the document as `_922cc66…` and a checklist entry pointing at `#checklist-strobe-2` led nowhere. `checklist-anchor.lua` now writes the named bookmark itself under those versions, inside the heading's paragraph, and leaves it to pandoc under older ones, where a second bookmark of the same name would be a duplicate. A paragraph tagged through a span at its start is anchored the same way, and `kitchen-sink` now has one.
+- `check-faithful.py` also checks that each checklist bookmark is named once, has an id no other bookmark shares, and is closed, since Word drops bookmarks that collide.
+- Tested against pandoc 3.14 and pandoc-crossref 0.3.26, in `tests/papers/TOOLING` and in CI. The recorded renderings changed only in the names of embedded images (`media/rId15.png` became `media/rId17.png`), because pandoc 3.14 draws one more number from the counter it shares between bookmarks and relationships.
+
 ## 3.3.0
 
 A fifth test paper, and a golden that cannot be recorded from a broken build.

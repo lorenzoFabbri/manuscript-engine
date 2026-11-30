@@ -18,7 +18,7 @@ Each of `papers/<name>/` is a paper: `paper.yml` and `main.md` always, then `ref
 | `systematic-review` | nested and ordered lists, block quotes, an inline table alongside placeholder divs, `@sec:` references, a required PRISMA checklist |
 | `editorial` | the short path: one author, no supplement, no figures, no tables, absent directories |
 | `skeleton` | what a paper is the moment it is cloned: headings, the supplement marker, no citations, an empty bibliography, no figures or tables. The state every paper passes through, and the one a fixture is least likely to have. |
-| `kitchen-sink` | everything hostile at once — maths inline and display, footnotes, links, code, accented and non-Latin text, a citation with a locator, a mixed cross-reference and citation group, an unlabelled figure, an image with no caption, a div spanning the supplement boundary, co-author comments with and without attributes, a two-word style name, three authors with ORCIDs in both accepted forms |
+| `kitchen-sink` | everything hostile at once — maths inline and display, footnotes, links, code, accented and non-Latin text, a citation with a locator, a mixed cross-reference and citation group, an unlabelled figure, an image with no caption, a div spanning the supplement boundary, co-author comments with and without attributes, a two-word style name, a checklist anchor on a paragraph, three authors with ORCIDs in both accepted forms |
 
 Figures are small generated PNGs, each with different bytes, so a check can ask whether `Figure1` is the figure the manuscript calls Figure 1 rather than merely whether a file of that name exists.
 
@@ -34,7 +34,7 @@ Per paper, against the source rather than a recording:
 - **every cited work appears in the reference list**, matched by its author from `references.bib`, searched in the reference section alone
 - **numbering is gapless and in document order**, separately for the main text and the supplement
 - **captions keep their inline formatting**
-- **checklist anchors reach the document**, and every anchor a file in `checklists/` cites exists
+- **checklist anchors reach the document** as Word bookmarks named after the class, each named once, with an id no other bookmark shares; and every anchor a file in `checklists/` cites exists
 - **nothing leaks** — no build settings in the document properties, no local path anywhere in the archive
 - **the bundle numbers figures as the manuscript does**, compared by content
 
@@ -59,6 +59,8 @@ The checks are worth having only if they fail when they should. Each one was con
 | walking the split bottom-up | prose kept |
 | dropping `strip-metadata.lua` | leakage |
 | writing `{.consort-6a}` instead of `{.checklist-consort-6a}` | the checklist contract |
+| leaving the named bookmark to pandoc 3.12 or later, which hides and hashes it | the checklist contract |
+| giving every checklist bookmark the same id | checklist bookmarks |
 | sorting packaged figures by filename | the bundle |
 
 Do the same for anything you add. A check that has never failed has not been tested.

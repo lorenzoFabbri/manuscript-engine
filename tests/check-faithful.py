@@ -350,6 +350,22 @@ def check_checklist_anchors(report: Report, paper: Path, built: Path) -> None:
             not missing, "checklist anchors reach the document", f"missing: {missing}"
         )
 
+        # Word repairs a document whose bookmarks share a name or an id by
+        # dropping some of them, so an anchor can be in the XML and still not
+        # be there for the reader.
+        starts = re.findall(r'<w:bookmarkStart w:id="(\d+)" w:name="([^"]*)"', xml)
+        ends = set(re.findall(r'<w:bookmarkEnd w:id="(\d+)"', xml))
+        names = [name for _, name in starts]
+        ids = [i for i, _ in starts]
+        repeated = sorted({t for t in tags if names.count(t) > 1})
+        shared = sorted({i for i in ids if ids.count(i) > 1})
+        unclosed = sorted(set(ids) - ends)
+        report.check(
+            not (repeated or shared or unclosed),
+            "checklist bookmarks are unique and closed",
+            f"names repeated: {repeated}; ids shared: {shared}; unclosed: {unclosed}",
+        )
+
     cited: set[str] = set()
     for listing in sorted((paper / "checklists").glob("*.md")):
         cited |= set(re.findall(r"#(checklist-[\w-]+)", listing.read_text()))

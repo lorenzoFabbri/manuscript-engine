@@ -61,7 +61,7 @@ make lint     # shellcheck, ruff, yamllint
 
 `pandoc`, `pandoc-crossref`, [`yq`](https://github.com/mikefarah/yq) (mikefarah's, v4 — Debian and Ubuntu ship a different tool under that name), `typst` for the PDF, `pdftotext` from poppler, `unzip`, `curl`, and `python3`. Nothing needs installing with pip: the packager uses the standard library and reads YAML through `yq`. `make lint` uses `uvx`, which fetches its linters from PyPI. The live-citation lane and `refresh-bib.sh` need Zotero with Better BibTeX.
 
-Tested against pandoc 3.10.1 with pandoc-crossref 0.3.25 and typst 0.15.1. `tests/papers/TOOLING` records the pandoc and pandoc-crossref pair the goldens were made with, and `make check` compares against it: those two are compiled against each other and upgrade together, so a version difference otherwise reads exactly like a regression.
+Tested against pandoc 3.14 with pandoc-crossref 0.3.26 and typst 0.15.1, the versions CI installs. `tests/papers/TOOLING` records the pandoc, pandoc-crossref and typst versions the goldens were made with, and `make check` compares against them: pandoc and pandoc-crossref are compiled against each other and upgrade together, and typst renders the PDF the cross-reference check reads, so a version difference otherwise reads exactly like a regression. Under pandoc 3.10.1 every check against the source still passes and the goldens differ only in the names of embedded images; nothing older is tested.
 
 ## Credits
 

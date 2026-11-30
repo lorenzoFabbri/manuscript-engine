@@ -31,6 +31,15 @@
   `lst:…`. Tag one of those and the anchor is skipped rather than breaking the
   document.
 
+  In a DOCX the anchor is a Word bookmark named after the class, which is what
+  a checklist entry `#checklist-strobe-2` sends a reader to look up. From pandoc
+  3.12 the DOCX writer starts every bookmark name with `_`, which hides it in
+  Word, and replaces a name holding `-` or `:` with a hash, so the identifier
+  alone no longer yields a bookmark a person can find. Under those writers the
+  filter adds the named bookmark itself, as raw OpenXML. Earlier writers name
+  the bookmark after the identifier verbatim, and a second one of the same name
+  would be a duplicate.
+
   This filter only tags. Whether the checklist is complete, and whether the
   anchored text actually answers the item, are questions for a person.
 ]]
@@ -60,6 +69,31 @@ local function is_reserved(identifier)
   return false
 end
 
+local WRITE_BOOKMARK = FORMAT == "docx" and PANDOC_VERSION >= { 3, 12 }
+
+-- Word requires bookmark ids to be unique in the document. Pandoc numbers its
+-- own upwards from single digits, one per identifier, so starting here keeps
+-- the two series apart in any manuscript a person could write.
+local next_bookmark_id = 1000000
+
+--- Wrap a Header's inlines, or a Div's blocks, in a Word bookmark named `name`.
+local function add_bookmark(el, name)
+  if not WRITE_BOOKMARK then return end
+  local id = tostring(next_bookmark_id)
+  next_bookmark_id = next_bookmark_id + 1
+  local start = '<w:bookmarkStart w:id="' .. id .. '" w:name="' .. name .. '"/>'
+  local finish = '<w:bookmarkEnd w:id="' .. id .. '"/>'
+  if el.t == "Header" then
+    -- Inside the heading's paragraph, where pandoc puts its own, so Word's
+    -- Go To lands on the heading.
+    el.content:insert(1, pandoc.RawInline("openxml", start))
+    el.content:insert(pandoc.RawInline("openxml", finish))
+  else
+    el.content:insert(1, pandoc.RawBlock("openxml", start))
+    el.content:insert(pandoc.RawBlock("openxml", finish))
+  end
+end
+
 --- Attach the anchor, unless doing so would take an identifier the rest of the
 --- pipeline needs.
 local function anchor(el)
@@ -67,6 +101,7 @@ local function anchor(el)
   if tag == nil then return nil end
   if is_reserved(el.identifier) then return nil end
   el.identifier = tag
+  add_bookmark(el, tag)
   return el
 end
 
@@ -85,5 +120,7 @@ function Para(el)
   local tag = find_checklist_class(first.classes)
   if tag == nil then return nil end
 
-  return pandoc.Div({ el }, pandoc.Attr(tag, {}, {}))
+  local div = pandoc.Div({ el }, pandoc.Attr(tag, {}, {}))
+  add_bookmark(div, tag)
+  return div
 end
