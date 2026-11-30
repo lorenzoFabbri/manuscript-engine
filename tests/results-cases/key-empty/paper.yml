@@ -1,0 +1,3 @@
+title: A result span that holds no key
+build:
+  results-file: ../results/results.json

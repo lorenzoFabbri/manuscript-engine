@@ -1,6 +1,6 @@
 # tests/
 
-The suite has six parts, and `make check` runs them all in about 50 seconds. The complete papers under `papers/` are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Nine documents under `results-cases/` test numbers that cannot be traced: eight must stop and one must build. Two under `citation-cases/` test in-text citations: under a numeric style the build must stop, under an author-date style it must build. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, with a stand-in answering in Zotero's place. `check-driver.sh` calls the driver with one thing wrong at a time and asserts how it stops.
+The suite has six parts, and `make check` runs them all in about 50 seconds. The complete papers under `papers/` are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Eleven documents under `results-cases/` test numbers that cannot be traced: ten must stop and one must build. Two under `citation-cases/` test in-text citations: under a numeric style the build must stop, under an author-date style it must build. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, with a stand-in answering in Zotero's place. `check-driver.sh` calls the driver with one thing wrong at a time and asserts how it stops.
 
 ## Why two ways
 
@@ -210,6 +210,8 @@ The checks are worth having only if they fail when they should. Each one was con
 | rounding half up instead of as `printf` | results printed |
 | a hyphen-minus for negative values, or no thousands separator | results printed |
 | accepting a missing or malformed `digits`, a key that resolves to nothing, a value that is not a number, or a file that is not JSON | the matching case in `results-cases/` |
+| looking up a span that holds no key, `[]{.result digits=2}`, as a key | `results-cases/key-empty` |
+| reading a results file whose top level is a JSON array as an object | `results-cases/results-file-array` |
 | reading the results file when no span needs it | `results-cases/no-spans-file-absent` |
 | resolving `results-file` against the working directory instead of `paper.yml`'s folder | `results-cases/` |
 | the driver building on without a `--metadata-file` it was given | `results-cases/paper-yml-absent` |

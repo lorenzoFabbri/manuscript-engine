@@ -1,0 +1,3 @@
+title: A results file that is a JSON array
+build:
+  results-file: ../results/array.json
