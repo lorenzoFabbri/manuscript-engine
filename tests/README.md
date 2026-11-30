@@ -1,6 +1,6 @@
 # tests/
 
-The suite has five parts. Five complete papers are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Eight documents under `results-cases/` test numbers that cannot be traced: seven must stop and one must build. Two under `citation-cases/` test in-text citations: under a numeric style the build must stop, under an author-date style it must build. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, with a stand-in answering in Zotero's place.
+The suite has five parts. Five complete papers are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Nine documents under `results-cases/` test numbers that cannot be traced: eight must stop and one must build. Two under `citation-cases/` test in-text citations: under a numeric style the build must stop, under an author-date style it must build. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, with a stand-in answering in Zotero's place.
 
 ## Why two ways
 
@@ -161,5 +161,6 @@ The checks are worth having only if they fail when they should. Each one was con
 | accepting a missing or malformed `digits`, a key that resolves to nothing, a value that is not a number, or a file that is not JSON | the matching case in `results-cases/` |
 | reading the results file when no span needs it | `results-cases/no-spans-file-absent` |
 | resolving `results-file` against the working directory instead of `paper.yml`'s folder | `results-cases/` |
+| the driver building on without a `--metadata-file` it was given | `results-cases/paper-yml-absent` |
 
 Do the same for anything you add. A check that has never failed has not been tested.

@@ -68,6 +68,7 @@ done
 # Validate
 [[ -z "$INPUT" ]] && { echo "[driver] ERROR: --input required" >&2; exit 2; }
 [[ ! -f "$INPUT" ]] && { echo "[driver] ERROR: --input $INPUT not found" >&2; exit 2; }
+[[ -n "$METADATA_FILE" ]] && [[ ! -f "$METADATA_FILE" ]] && { echo "[driver] ERROR: --metadata-file $METADATA_FILE not found" >&2; exit 2; }
 [[ -z "$PIPELINE_YML" ]] && { echo "[driver] ERROR: --pipeline required" >&2; exit 2; }
 [[ ! -f "$PIPELINE_YML" ]] && { echo "[driver] ERROR: --pipeline $PIPELINE_YML not found" >&2; exit 2; }
 [[ -z "$FORMAT" ]] && { echo "[driver] ERROR: --format required (docx | typst)" >&2; exit 2; }
@@ -182,7 +183,7 @@ build_input_args() {
     args+=("$INPUT")
     # paper.yml carries both manuscript metadata and the `build:` block; pandoc
     # ignores the keys its writers do not know.
-    [[ -n "$METADATA_FILE" ]] && [[ -f "$METADATA_FILE" ]] && args+=(--metadata-file "$METADATA_FILE")
+    [[ -n "$METADATA_FILE" ]] && args+=(--metadata-file "$METADATA_FILE")
     args+=(
         --metadata-file "$ENGINE_ROOT/crossref.yml"
         --resource-path "$paper_root"
@@ -202,7 +203,7 @@ build_input_args() {
 # only when the document has a number to fill.
 results_args() {
     RESULTS_ARGS=()
-    [[ -n "$METADATA_FILE" ]] && [[ -f "$METADATA_FILE" ]] || return 0
+    [[ -n "$METADATA_FILE" ]] || return 0
     local file mark meta_dir
     if ! file=$(yq -r '.build["results-file"] // ""' "$METADATA_FILE" 2>&1) \
         || ! mark=$(yq -r '.build["results-big-mark"] // ""' "$METADATA_FILE" 2>&1); then
