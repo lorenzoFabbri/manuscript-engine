@@ -1,0 +1,7 @@
+line 3: "Table 1" is typed; write @tbl:baseline, so the number follows the item if it moves
+line 3: "Figure 1" is typed; write @fig:flow, so the number follows the item if it moves
+line 11: "Tables 1 and 2" is typed; write @tbl:baseline and @tbl:effects, so the number follows the item if it moves
+line 11: "Table 2" is typed; write @tbl:effects, so the number follows the item if it moves
+line 15: "Figure S3" is typed; if it means an item of this document, write its label, @fig:<label>
+line 17: "Tables 1 to 2" is typed; write @tbl:baseline and @tbl:effects, so the number follows the item if it moves
+line 25: "Figure S1" is typed; write @fig:extra, so the number follows the item if it moves

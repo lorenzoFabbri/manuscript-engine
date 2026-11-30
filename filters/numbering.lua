@@ -20,7 +20,13 @@
   numbered equation. crossref-preprocess clears the identifiers of the items
   it numbers and keeps each in a `data-orig-id` attribute, which is read
   here. The driver passes the file's path as `engine-numbering-out` to the
-  main DOCX build alone; without it the filter does nothing.
+  main DOCX build alone.
+
+  The same map of numbers to labels names the label for each number typed in
+  the prose, which typed-numbers.lua recorded as `engine-typed-numbers`
+  before the cross-references were resolved, and a warning says which label
+  to write. It is given once per build: in the PDF, and in the main DOCX pass
+  but not the supplementary one, which sees the same document.
 ]]
 
 --- The bold label a caption opens with, "Figure 3", or nil.
@@ -43,13 +49,52 @@ local function label_of(el)
   return nil
 end
 
+-- The label a typed number names, as "@tbl:x", or nil when no item of the
+-- document prints that number.
+local function suggestion(by_number, kind, numbers)
+  local labels = {}
+  for _, n in ipairs(numbers) do
+    local label = by_number[(kind == "tbl" and "Table " or "Figure ") .. n]
+    if label == nil then return nil end
+    table.insert(labels, "@" .. label)
+  end
+  return table.concat(labels, " and ")
+end
+
+--- Warn about each number typed in the prose, which typed-numbers.lua found
+--- before the cross-references were resolved, naming the label to write.
+local function warn_typed(doc, by_number)
+  local typed = doc.meta["engine-typed-numbers"]
+  if typed == nil then return end
+  local name = PANDOC_STATE.input_files[1] or "the manuscript"
+  for _, item in ipairs(typed) do
+    local phrase = pandoc.utils.stringify(item.phrase)
+    local kind = pandoc.utils.stringify(item.kind)
+    local numbers, lines = {}, pandoc.utils.stringify(item.lines)
+    for n in pandoc.utils.stringify(item.numbers):gmatch("[^,]+") do table.insert(numbers, n) end
+    local where = lines == "" and "" or
+      ((lines:find(",") and "lines " or "line ") .. lines:gsub(",", ", ") .. ": ")
+    local labels = suggestion(by_number, kind, numbers)
+    local advice = labels and ("write " .. labels .. ", so the number follows the item if it moves")
+      or ("if it means an item of this document, write its label, @" .. kind .. ":<label>")
+    io.stderr:write("[references] WARNING " .. name .. ", " .. where .. "\"" .. phrase ..
+      "\" is typed; " .. advice .. "\n")
+  end
+end
+
 function Pandoc(doc)
   local out = doc.meta["engine-numbering-out"]
-  if out == nil then return nil end
+  -- The supplementary DOCX pass sees the whole document as the main pass
+  -- does, and would repeat every warning.
+  local warn = doc.meta["engine-typed-numbers"] ~= nil and doc.meta["include-main"] ~= false
+  if out == nil and not warn then return nil end
 
-  local rows = {}
+  local rows, by_number = {}, {}
   local function record(label, printed)
-    if label and printed then table.insert(rows, label .. "\t" .. printed .. "\n") end
+    if label and printed then
+      table.insert(rows, label .. "\t" .. printed .. "\n")
+      by_number[printed] = by_number[printed] or label
+    end
   end
 
   doc:walk({
@@ -66,8 +111,11 @@ function Pandoc(doc)
     end,
   })
 
-  local file = assert(io.open(pandoc.utils.stringify(out), "w"))
-  file:write(table.concat(rows))
-  file:close()
+  if warn then warn_typed(doc, by_number) end
+  if out ~= nil then
+    local file = assert(io.open(pandoc.utils.stringify(out), "w"))
+    file:write(table.concat(rows))
+    file:close()
+  end
   return nil
 end

@@ -22,7 +22,8 @@
 #
 # Scope: these filters transform the document tree and nothing else.
 # Cross-references belong to pandoc-crossref, citation rendering to citeproc,
-# and judging prose is not a build-time concern.
+# and judging prose is not a build-time concern. A number typed where a
+# cross-reference belongs is the one exception, and it warns, never stops.
 
 filters:
 
@@ -68,6 +69,12 @@ filters:
       level-one "Supplement..." heading without {#sec:supp} before the one
       that has it.
 
+  - name: typed-numbers
+    path: filters/typed-numbers.lua
+    description: >
+      Record each figure or table number typed into the prose, "Table 3",
+      while cross-references are still citations, for numbering to warn about.
+
   # Tables and supplementary items are numbered before pandoc-crossref runs, so
   # that it only has main-body figures, sections and equations left to handle.
 
@@ -91,7 +98,8 @@ filters:
     path: filters/numbering.lua
     description: >
       Write build/numbering.tsv, each figure, table and equation label with
-      the number the document prints for it, when the driver names the file.
+      the number the document prints for it, when the driver names the file,
+      and warn about each number typed into the prose, naming its label.
       Before docx-styles, which clears figure identifiers.
 
   - name: checklist-anchor

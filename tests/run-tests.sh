@@ -220,7 +220,8 @@ fi
 # them, a document that must build. Each sits beside results/, as a
 # document does in a study repository, and declares its file as ../results/.
 # A case that must stop is built as a DOCX and as a PDF, and must stop alike
-# in both; one that must build builds both.
+# in both; one that must build builds both, and warns of exactly what its
+# `warns-with` file holds, or of nothing.
 #
 # The cases under citation-cases/ are built the same way, with the style their
 # paper.yml names and their own references.bib, and so are those under
@@ -280,6 +281,25 @@ run_case() {
         elif [[ $status -ne 0 ]]; then
             echo "[tests] FAIL $name ($format) — did not build"
             ok=0
+        else
+            # A case that builds says every line of its warns-with file, and
+            # warns of nothing else.
+            local warned expected_count=0
+            warned=$(grep -c '\] WARNING ' "$log.$format")
+            if [[ -f "$case_dir/warns-with" ]]; then
+                while IFS= read -r expected; do
+                    [[ -z "$expected" ]] && continue
+                    expected_count=$((expected_count + 1))
+                    if ! grep -qF -- "$expected" "$log.$format"; then
+                        echo "[tests] FAIL $name ($format) — the build did not warn: $expected"
+                        ok=0
+                    fi
+                done < "$case_dir/warns-with"
+            fi
+            if [[ "$warned" -ne "$expected_count" ]]; then
+                echo "[tests] FAIL $name ($format) — the build gave $warned warnings, where warns-with holds $expected_count"
+                ok=0
+            fi
         fi
         rm -f "$log.$format"
     done

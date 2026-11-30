@@ -97,6 +97,8 @@ The supplement starts at the heading labelled exactly `{#sec:supp}`. Two near mi
 
 A reporting-checklist class, such as `{.checklist-strobe-2}`, on two blocks stops the build with exit 5, naming the class and both lines. The class becomes a Word bookmark, and Word keeps only one of two bookmarks with the same name, so a checklist entry would send the reader to whichever it kept.
 
+A figure or table number typed into the prose, such as "Table 3", "Figure S2" or "Tables 2 and 3", is warned about without stopping the build, with its line and the label to write, `@tbl:sensitivity`, when an item of the document prints that number. A typed number stays as written when the item it meant moves, where `@tbl:sensitivity` follows it. The build only warns, because "Table 2 of Smith et al." means another paper's table. Code, maths and cross-references are not read.
+
 ## Live citations in Word
 
 `make docx-live` writes each citation as a Zotero field and names the citation style in the document's preferences, the custom property `ZOTERO_PREF_1` that Zotero's Word plugin reads on the first Refresh. The style is named by the id its CSL file in `styles/` declares, which need not match the file's name: `vancouver.csl` is `http://www.zotero.org/styles/nlm-citation-sequence`, and `ama.csl` is `http://www.zotero.org/styles/american-medical-association`.
