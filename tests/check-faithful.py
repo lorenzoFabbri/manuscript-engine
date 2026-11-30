@@ -424,6 +424,34 @@ def check_correspondence(report: Report, paper: Path, built: Path, label: str) -
     )
 
 
+def check_pdf_envelope(report: Report, paper: Path, pdf: Path) -> None:
+    """The PDF's correspondence mark, ✉, is set in a font, not as an emoji.
+
+    Libertinus Serif has no ✉, and Typst then takes the glyph from a system
+    font, which on macOS is Apple Color Emoji: an oversized colour picture
+    beside the author's name. pdffonts lists every font the PDF embeds, so
+    an emoji font among them is that fallback.
+    """
+    out = subprocess.run(
+        ["yq", "-o=json", ".author // []", str(paper / "paper.yml")],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    authors = [a for a in json.loads(out.stdout) if isinstance(a, dict)]
+    if not any(a.get("correspondence") and a.get("email") for a in authors):
+        return
+    fonts = subprocess.run(
+        ["pdffonts", str(pdf)], capture_output=True, text=True, check=True
+    ).stdout.splitlines()[2:]
+    emoji = [line.split()[0] for line in fonts if "emoji" in line.lower()]
+    report.check(
+        "✉" in pdf_text(pdf) and not emoji,
+        "pdf sets the correspondence mark in a font, not as an emoji",
+        f"emoji fonts embedded: {emoji}",
+    )
+
+
 def check_no_bare_marks(report: Report, built: Path, label: str) -> None:
     """No line of the byline is an affiliation mark with nothing after it.
 
@@ -1538,6 +1566,7 @@ def main() -> None:
         check_no_unresolved(report, pdf, "pdf")
         check_reference_forms(report, pdf, "pdf")
         check_results(report, paper, pdf, "pdf", main_src + supp_src)
+        check_pdf_envelope(report, paper, pdf)
 
     print(
         f"[faithful] {report.paper}: {report.checks - len(report.failures)}/{report.checks} passed"

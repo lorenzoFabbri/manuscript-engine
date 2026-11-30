@@ -35,6 +35,7 @@ Per paper, against the source rather than a recording:
 - no prose is lost: every content word of the manuscript reaches the document that should hold it
 - no unresolved cross-reference survives, in the DOCX, the supplement or the PDF
 - the PDF asks for no font the machine lacks, which Typst would warn about and replace, read from the build log
+- the PDF of a paper with a corresponding author's email holds the correspondence mark ✉ and embeds no emoji font, as `pdffonts` lists them, which Typst would fall back to for a glyph Libertinus Serif lacks
 - no source syntax survives: no `[@key]`, no bare `@key`
 - a group that opens with a citation still opens with it when it also refers to a table or figure
 - a reference prints its word once: `Tables [-@tbl:x]` must not read "Tables Table 1", in the DOCX pair or the PDF
@@ -171,6 +172,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | leaving a table placeholder in the body-text style | caption styles |
 | keeping a figure's identifier in the DOCX | figures after Word saves |
 | a system font in the Typst theme | the font check, on every paper |
+| the Typst theme naming Libertinus Serif alone, so ✉ falls back to a system font | the envelope check, on every paper with a corresponding author's email, on a machine with an emoji font, as macOS has and CI installs |
 | leaving the bibliography's place to citeproc when the manuscript names none | the bibliography's position |
 | a table caption directly before a figure, with no spacer between | numbering and prose kept, since pandoc reads the table caption back as the figure's |
 | walking the split bottom-up | prose kept |

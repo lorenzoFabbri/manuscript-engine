@@ -24,9 +24,12 @@ $endif$
 
 // Libertinus Serif ships inside Typst, so every machine sets the PDF in the
 // same font. A system font is on some platforms and not others, and Typst
-// warns about each family the machine lacks.
+// warns about each family the machine lacks. DejaVu Sans Mono, which ships
+// with Typst too, supplies the symbols Libertinus Serif lacks, such as the
+// correspondence mark ✉; without it Typst takes them from a system font,
+// which on macOS draws ✉ as a colour emoji.
 #set text(
-  font: "Libertinus Serif",
+  font: ("Libertinus Serif", "DejaVu Sans Mono"),
   size: 12pt,
   lang: "$if(lang)$$lang$$else$en$endif$",
 )

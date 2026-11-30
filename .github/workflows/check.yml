@@ -59,8 +59,11 @@ jobs:
           tar -xJf typst.tar.xz --strip-components=1 typst-x86_64-unknown-linux-musl/typst
           sudo install -m 0755 typst /usr/local/bin/typst
 
-      - name: Install poppler-utils
-        run: sudo apt-get install -y --no-install-recommends poppler-utils
+      # The colour emoji font is what macOS gives Typst for a glyph the theme's
+      # fonts lack, so with it installed the check that the correspondence
+      # mark is not drawn as an emoji can fail here as it would on a Mac.
+      - name: Install poppler-utils and an emoji font
+        run: sudo apt-get install -y --no-install-recommends poppler-utils fonts-noto-color-emoji
 
       - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86  # v5.4.2
 

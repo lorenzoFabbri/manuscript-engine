@@ -6,6 +6,7 @@ Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. 
 
 ## Unreleased
 
+- The correspondence mark ✉ in the PDF is a small glyph beside the author's name, set in DejaVu Sans Mono, which ships with Typst. Libertinus Serif has no ✉, so Typst took it from a system font, which on macOS drew an oversized colour emoji. Any other symbol Libertinus Serif lacks now comes from DejaVu Sans Mono too.
 - A `paper.yml` that is not valid YAML stops `make docx`, `make pdf`, `make docx-live`, `make submit` and `make bib` with yq's own error, which names the line and column, such as "L4.C7: mapping values are not allowed in this context". The build said only that `paper.yml` "has no build: block, or is not valid YAML", and `make submit` and `make bib` reported an empty `build.journal` or `build.zotero-collection` instead.
 - Without `typst` on `PATH`, `make pdf` stops before building anything and says where to install it, as `make` does for `yq`. The build ran pandoc first and then stopped with "typst: command not found" and "typst stopped; <stdin> in its message is build/main.typ", though there was no message from Typst. When Typst does stop, the driver names the `.typ` that `<stdin>` stands for only when Typst's message mentions `<stdin>`.
 - A reporting-checklist class on two blocks, such as `{.checklist-strobe-2}` on a heading and on a div, stops the build with exit 5, naming the class and both lines. Both blocks became Word bookmarks of one name, Word keeps only one of them, and the checklist entry pointed at whichever it kept.
