@@ -18,7 +18,7 @@ Each of `papers/<name>/` is a paper: `paper.yml`, `main.md` and `references.bib`
 | `systematic-review` | ordered and bullet lists, block quotes, an inline table alongside placeholder divs, `@sec:` references, a required PRISMA checklist |
 | `editorial` | the short path: one author, no supplement, no figures, no tables, absent directories |
 | `skeleton` | what a paper is the moment it is cloned: headings, the supplement marker, no citations, an empty bibliography, no figures or tables. The state every paper passes through, and the one a fixture is least likely to have. |
-| `kitchen-sink` | everything hostile at once — maths inline and display, footnotes, links, code, accented and non-Latin text, a citation with a locator, a mixed cross-reference and citation group, an unlabelled figure, an image with no caption, a div spanning the supplement boundary, co-author comments with and without attributes, a two-word style name, a checklist anchor on a paragraph, three authors with ORCIDs in both accepted forms, and numbers filled from `results/results.json` in the abstract, a footnote, a caption, a co-author comment and the supplement, among them a negative value, an exact tie and a narrow no-break space as the thousands separator |
+| `kitchen-sink` | everything hostile at once — maths inline and display, footnotes, links, code, accented and non-Latin text, a citation with a locator, a mixed cross-reference and citation group, a group of three consecutive section references and a reference to a supplementary heading, an unlabelled figure, an image with no caption, a div spanning the supplement boundary, co-author comments with and without attributes, a two-word style name, a checklist anchor on a paragraph, three authors with ORCIDs in both accepted forms, and numbers filled from `results/results.json` in the abstract, a footnote, a caption, a co-author comment and the supplement, among them a negative value, an exact tie and a narrow no-break space as the thousands separator |
 
 `study/` holds the parts of a study repository, one that keeps several documents beside a single engine: two documents, `manuscript/` and `protocol/`, and `document.mk`, which `check-study.sh` copies into each as its Makefile. The script assembles them in a temporary directory whose name contains a space, with a copy of the engine at its root as `engine/`, and builds each document from the root with `make -C <document>` for `docx`, `pdf` and, when its `paper.yml` names a journal, `submit`. While one document builds, the script removes permissions so that the build cannot read the other document or the files at the root, cannot list or write the root, and cannot write the engine. The root holds a `paper.yml`, a `references.bib` and a `README.md`, so a build that looks for any of them above its own folder fails. The protocol alone has a `reference-doc.docx`, which the script generates with a font name of its own, so a check can tell which documents were styled by it.
 
@@ -36,6 +36,7 @@ Per paper, against the source rather than a recording:
 - **every cited work appears in the reference list**, matched by its author from `references.bib`, searched in the reference section alone
 - **numbering is gapless and in document order**, separately for the main text and the supplement
 - **captions keep their inline formatting**
+- **a section reference prints the heading's title**: each referenced title appears once for its heading and once more per reference across the DOCX pair, and no output prints a section number, since no heading carries one
 - **checklist anchors reach the document** as Word bookmarks named after the class, each named once, with an id no other bookmark shares; and every anchor a file in `checklists/` cites exists
 - **nothing leaks from the main DOCX** — no build settings in its document properties, no `/Users/` or `/home/` path in any of its XML parts
 - **the bundle numbers figures as the manuscript does**, compared by content
@@ -80,6 +81,8 @@ The checks are worth having only if they fail when they should. Each one was con
 | rebuilding captions with `stringify` | source syntax, and the golden |
 | cataloguing only top-level blocks | numbering |
 | returning a bare label from the `Cite` handler | the reference list |
+| pandoc-crossref's default section references, "Section 2" | section references |
+| handing a group of section references to pandoc-crossref whole | section references |
 | walking the split bottom-up | prose kept |
 | dropping `strip-metadata.lua` | leakage |
 | writing `{.consort-6a}` instead of `{.checklist-consort-6a}` | the checklist contract |

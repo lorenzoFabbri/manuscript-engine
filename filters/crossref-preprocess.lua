@@ -130,10 +130,20 @@ local function transform(doc)
         -- a locator; anything not resolved is handed on untouched, because a
         -- citation dropped here would vanish from the text and from the
         -- bibliography at once.
+        --
+        -- A group of two or more section references is split into single
+        -- references, each still left to pandoc-crossref, which prints a
+        -- section's title. Given the group whole, it would collapse three
+        -- consecutive sections into a range of titles.
         Cite = function(el)
+            local sections = 0
+            for _, citation in ipairs(el.citations) do
+                if citation.id:match("^sec:") then sections = sections + 1 end
+            end
+
             local resolved, passed_on = {}, {}
             for _, citation in ipairs(el.citations) do
-                if items[citation.id] then
+                if items[citation.id] or (sections > 1 and citation.id:match("^sec:")) then
                     table.insert(resolved, citation)
                 else
                     table.insert(passed_on, citation)
@@ -147,10 +157,14 @@ local function transform(doc)
                     out:insert(pandoc.Str(i == #resolved and " and" or ","))
                     out:insert(pandoc.Space())
                 end
-                for _, inline in ipairs(citation.prefix or {}) do out:insert(inline) end
-                if #(citation.prefix or {}) > 0 then out:insert(pandoc.Space()) end
-                out:insert(pandoc.Str(reference_for(items[citation.id])))
-                for _, inline in ipairs(citation.suffix or {}) do out:insert(inline) end
+                if items[citation.id] then
+                    for _, inline in ipairs(citation.prefix or {}) do out:insert(inline) end
+                    if #(citation.prefix or {}) > 0 then out:insert(pandoc.Space()) end
+                    out:insert(pandoc.Str(reference_for(items[citation.id])))
+                    for _, inline in ipairs(citation.suffix or {}) do out:insert(inline) end
+                else
+                    out:insert(pandoc.Cite({}, { citation }))
+                end
             end
 
             if #passed_on > 0 then

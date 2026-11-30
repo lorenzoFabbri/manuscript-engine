@@ -33,9 +33,9 @@ A div whose style name has two words, which becomes the Word style "Body Text".
 
 A note to a co-author with both attributes: [check this figure]{.coauthor-comment author="ÉdC" date="2026-08-12"}. And one with neither: [check this too]{.coauthor-comment}. And one that quotes a number: [is [primary.rr]{.result digits=1} plausible?]{.coauthor-comment author="SK"}.
 
-# Methods
+# Methods {#sec:methods}
 
-See @tbl:only and @fig:plain.
+See @tbl:only and @fig:plain. A group of three consecutive sections reads [@sec:methods; @sec:results; @sec:supp], a supplementary heading reads @sec:extra-figures, and a reference with a prefix reads [see @sec:methods].
 
 ::: {#tbl:only}
 Une légende de tableau avec de l'*emphase*, du **gras**, des maths $\sigma^2$, et une citation [@noether1918, p. 7].
@@ -49,6 +49,10 @@ An unlabelled figure, which the manuscript does not number:
 
 An image with no caption at all: ![](figures/decorative.png)
 
+# Results {#sec:results}
+
+The findings would stand here.
+
 ::: {.style-results}
 Prose in a wrapper that also holds the supplement boundary.
 
@@ -57,7 +61,7 @@ Prose in a wrapper that also holds the supplement boundary.
 Supplementary prose inside the same wrapper, with an E-value of [sensitivity.e_value]{.result digits=2}.
 :::
 
-## Supplementary figures
+## Supplementary figures {#sec:extra-figures}
 
 ![Une figure supplémentaire.](figures/decorative.png){#fig:supp-extra}
 

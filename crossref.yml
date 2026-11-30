@@ -12,7 +12,16 @@ titleDelim: "."
 # same shape.
 figPrefix: ["Figure", "Figures"]
 tblPrefix: ["Table", "Tables"]
-secPrefix: ["Section", "Sections"]
 eqnPrefix: ["Equation", "Equations"]
+# No heading is numbered, in the DOCX or the PDF, so a section reference
+# prints the heading's title, as written, and not a number the reader cannot
+# find: "@sec:methods" reads "Methods". A supplementary heading has no S number
+# either, and is referred to the same way. crossref-preprocess splits a group of
+# section references into single ones, because pandoc-crossref collapses three
+# consecutive numbers into a range and would print "Introduction-Discussion".
+secPrefixTemplate: "$$i$$"
+refIndexTemplate:
+  sec: "$$t$$$$suf$$"
+  default: "$$i$$$$suf$$"
 figureTemplate: "**$$figureTitle$$ $$i$$$$titleDelim$$** $$t$$"
 tableTemplate: "**$$tableTitle$$ $$i$$$$titleDelim$$** $$t$$"

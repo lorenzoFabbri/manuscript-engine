@@ -37,7 +37,7 @@ We excluded the following:
 
 ## Search strategy
 
-The search combined controlled vocabulary and free-text terms across four databases. As described in Section 1, the hierarchy of controls framed the intervention categories. The full strategy is reported in the supplement.
+The search combined controlled vocabulary and free-text terms across four databases. As described in Background, the hierarchy of controls framed the intervention categories. The full strategy is reported in the supplement.
 
 > Reviewers screened titles and abstracts independently and in duplicate, resolving disagreement by discussion with a third reviewer. Agreement before discussion was substantial.
 

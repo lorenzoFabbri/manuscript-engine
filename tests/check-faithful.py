@@ -266,6 +266,43 @@ def check_numbering(report: Report, built: Path, facts: dict, side: str) -> None
         )
 
 
+def check_section_references(report: Report, paper: Path, built: list[Path]) -> None:
+    """A section reference prints the heading's title, since no heading is numbered.
+
+    Each referenced title must appear once for its heading and once more for
+    every reference to it, across the DOCX pair; and no output may print a
+    section number, which nothing in it shows.
+    """
+    source = (paper / "main.md").read_text()
+    titles = {
+        m.group(2): re.sub(r"[*_`]", "", m.group(1)).strip()
+        for m in re.finditer(
+            r"^#+\s+(.*?)\s*\{[^}]*#(sec:[\w-]+)[^}]*\}\s*$", source, re.MULTILINE
+        )
+    }
+    refs = re.findall(r"@(sec:[\w-]+)", source)
+    if not refs:
+        return
+
+    texts = [pdf_text(b) if b.suffix == ".pdf" else pandoc_text(b) for b in built]
+    numbered = [
+        m.group(0)
+        for text in texts
+        for m in re.finditer(r"\b(?:[Ss]ections?|secs?\.)\s+S?\d[\d.]*", text)
+    ]
+    docx_text = " ".join(t for t, b in zip(texts, built) if b.suffix == ".docx")
+    short = [
+        f"{titles.get(ref, ref)} ({docx_text.count(titles.get(ref, ref))} of {1 + refs.count(ref)})"
+        for ref in sorted(set(refs))
+        if docx_text.count(titles.get(ref, ref)) < 1 + refs.count(ref)
+    ]
+    report.check(
+        not numbered and not short,
+        "section references print the heading's title",
+        f"numbers printed: {numbered[:4]}; titles missing: {short[:4]}",
+    )
+
+
 def captions_from_source(paper: Path) -> list[str]:
     """The caption text of every labelled figure and table, from the source."""
     text = (paper / "main.md").read_text()
@@ -589,6 +626,11 @@ def main() -> None:
         check_results(report, paper, supplement, "supplement", supp_src)
 
     pdf = build / "main.pdf"
+    check_section_references(
+        report,
+        paper,
+        [p for p in (main_docx, supplement, pdf) if p.exists()],
+    )
     if pdf.exists():
         check_no_unresolved(report, pdf, "pdf")
         check_results(report, paper, pdf, "pdf", main_src + supp_src)

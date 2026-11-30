@@ -58,8 +58,9 @@ filters:
     path: filters/crossref-preprocess.lua
     description: >
       Number table div placeholders and supplementary items, rewrite references
-      to them as "Table 1" or "Figure S1", and clear supplementary figure
-      identifiers so pandoc-crossref does not renumber them.
+      to them as "Table 1" or "Figure S1", clear supplementary figure
+      identifiers so pandoc-crossref does not renumber them, and split a group
+      of section references so each prints its heading's title.
 
   # Position marker: the driver inserts --filter pandoc-crossref here. Lua
   # filters listed above run before it, those below run after.
