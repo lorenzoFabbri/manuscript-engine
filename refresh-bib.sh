@@ -42,6 +42,9 @@ if [[ "$entries" -eq 0 ]]; then
     exit 6
 fi
 
+# mktemp creates the file readable by its owner alone; the bibliography gets
+# the mode any new file gets under the umask.
+chmod "$(printf '%o' $((0666 & ~$(umask))))" "$tmp"
 mv "$tmp" "$OUT"
 trap - EXIT
 echo "[bib] $OUT — $entries entries from '$COLLECTION'"

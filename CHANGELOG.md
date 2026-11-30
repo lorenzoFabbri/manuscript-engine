@@ -6,6 +6,7 @@ Releases are tagged from 2.3.0 onwards. The entries below that predate the split
 
 ## Unreleased
 
+- `make bib` writes `references.bib` with the mode a new file gets under the umask, usually readable by everyone. It kept the owner-only mode, 0600, of the temporary file it wrote first.
 - `make bib` stops with "Zotero with Better BibTeX is not answering" when something answers on Zotero's port but Better BibTeX does not, as `make docx-live` does. It took any answer for Better BibTeX and then blamed the collection path.
 - A live build that stops on citations Word cannot refresh no longer leaves the pandoc log in the system's temporary folder.
 - The live lane escapes a double quote in a style's id the same way under every bash. Under bash 5.2, the default on current Linux, the escape wrote `"quot;` and left `ZOTERO_PREF_1` malformed. No style shipped here has a quote in its id.

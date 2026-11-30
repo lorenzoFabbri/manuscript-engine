@@ -213,6 +213,19 @@ if [[ $status -ne 4 ]]; then
     fail "refresh-bib: a probe answered other than 'ready' exited $status, not 4"
 fi
 
+# A refreshed references.bib takes the mode any new file gets under the
+# umask, not the 0600 of the temporary file it is written to first.
+PROBE_BODY=ready PATH="$bib/bin:$PATH" \
+    "$ENGINE_ROOT/refresh-bib.sh" "Projects/Test" "$bib/references.bib" > "$bib/log" 2>&1
+status=$?
+want=$(printf '%o' $((0666 & ~$(umask))))
+got=$(python3 -c 'import os, sys; print(format(os.stat(sys.argv[1]).st_mode & 0o777, "o"))' "$bib/references.bib" 2>/dev/null)
+if [[ $status -ne 0 ]]; then
+    fail "refresh-bib: the refresh exited $status: $(tail -2 "$bib/log" | tr '\n' ' ')"
+elif [[ "$got" != "$want" ]]; then
+    fail "refresh-bib: references.bib has mode $got, not $want"
+fi
+
 if [[ ${#failures[@]} -gt 0 ]]; then
     echo "[tests] FAIL live — the live-citation DOCX, built without Zotero"
     for f in "${failures[@]}"; do echo "       $f"; done
