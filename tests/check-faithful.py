@@ -1073,6 +1073,28 @@ def check_packager_rules(report: Report, paper: Path) -> None:
             f"bundle holds {sorted(files)}\n{result.stderr[-300:]}",
         )
 
+        # A checklist name without {std} gives two checklists one name, and
+        # packaging must stop rather than send the journal one of them.
+        result, out = package_copy(
+            paper,
+            work,
+            "onename",
+            profile="journal_key: onename\ndisplay_name: One name\nfile_naming:\n"
+            "  checklist: reporting-summary.pdf\n",
+            edits=('.build.checklists = ["strobe", "record"]',),
+            files={
+                "checklists/strobe.md": b"strobe",
+                "checklists/record.md": b"record",
+            },
+        )
+        report.check(
+            result.returncode == 3
+            and "strobe.md and record.md would both be packaged" in result.stderr
+            and not out.exists(),
+            "two files given one name stop packaging",
+            f"exit {result.returncode}\n{result.stderr[-300:]}",
+        )
+
 
 def expected_results(paper: Path, source: str) -> list[str]:
     """Each result span in `source`, written as the build should write it.

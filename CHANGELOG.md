@@ -6,6 +6,7 @@ Releases are tagged from 2.3.0 onwards. The entries below that predate the split
 
 ## Unreleased
 
+- `make submit` stops, naming both files, when a profile's names would give two files one name, as a checklist name without `{std}` does for a paper with two checklists. The second file was copied over the first, so the journal received one checklist and the summary listed the same name twice.
 - A file a journal profile names keeps its own extension in the bundle, as figures and tables already did. A `cover-letter.pdf` packaged for a profile naming `cover-letter.docx` reached the journal as a `.docx` holding a PDF, and a name given without an extension, such as `main_docx: Main`, left the manuscript with none.
 - `make submit` leaves the supplementary file out of the bundle of a paper with no supplement, one without a `{#sec:supp}` heading. The build writes a supplementary DOCX for every paper, and the bundle carried it, holding only the byline's affiliation and correspondence lines.
 - `make bib` writes `references.bib` with the mode a new file gets under the umask, usually readable by everyone. It kept the owner-only mode, 0600, of the temporary file it wrote first.

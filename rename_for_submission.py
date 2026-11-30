@@ -256,14 +256,42 @@ def profile_name(rules: JournalRules, key: str, default: str, src: Path) -> str:
     return f"{Path(rules.file_naming.get(key, default)).stem}{src.suffix}"
 
 
+# The source of each file in the bundle, by the name it was packaged under.
+PLACED: dict[str, Path] = {}
+
+
+def place(src: Path, out_dir: Path, name: str, rules: JournalRules) -> Path:
+    """Copy a file into the bundle, never over one already packaged.
+
+    A profile's name that lacks the placeholder telling files apart, such as
+    a checklist name without {std}, gives two files one name, and copying the
+    second over the first would send the journal one of them without a word.
+    Names are compared ignoring case, as macOS's file system and an editorial
+    office's upload form compare them.
+    """
+    earlier = PLACED.get(name.lower())
+    if earlier is not None:
+        sys.stderr.write(
+            f"[packager] ERROR: {earlier.name} and {src.name} would both be packaged "
+            f"as {name}.\n"
+            f"[packager]        file_naming in {rules.journal_key}.yml must give each "
+            f"file its own name, with {{i}} in a figure or table name and {{std}} in "
+            f"a checklist name.\n"
+        )
+        sys.exit(3)
+    PLACED[name.lower()] = src
+    dst = out_dir / name
+    shutil.copy2(src, dst)
+    return dst
+
+
 def collect_main_docx(paper_root: Path, rules: JournalRules, out_dir: Path) -> Path:
     src = paper_root / "build" / "main.docx"
     if not src.exists():
         sys.stderr.write(f"[packager] ERROR: {src} missing — run `make docx` first.\n")
         sys.exit(4)
-    dst = out_dir / profile_name(rules, "main_docx", "manuscript", src)
-    shutil.copy2(src, dst)
-    return dst
+    name = profile_name(rules, "main_docx", "manuscript", src)
+    return place(src, out_dir, name, rules)
 
 
 def collect_supplement_docx(
@@ -279,11 +307,8 @@ def collect_supplement_docx(
             f"[packager] WARN: {src} missing; proceeding without supplement.\n"
         )
         return None
-    dst = out_dir / profile_name(
-        rules, "supplement_docx", "supplementary-material", src
-    )
-    shutil.copy2(src, dst)
-    return dst
+    name = profile_name(rules, "supplement_docx", "supplementary-material", src)
+    return place(src, out_dir, name, rules)
 
 
 def _expand(template: str, index: int) -> str:
@@ -360,8 +385,7 @@ def collect_figures(
             warn_format(src, accepted, rules)
             name = _expand(template, i)
             name = f"{Path(name).stem}.{fmt}"
-            shutil.copy2(src, out_dir / name)
-            collected.append(out_dir / name)
+            collected.append(place(src, out_dir, name, rules))
         return collected
 
     collected = copy_series(
@@ -419,8 +443,7 @@ def collect_tables(
             src = source_of(table["id"])
             warn_format(src, accepted, rules)
             name = f"{Path(_expand(template, i)).stem}{src.suffix}"
-            shutil.copy2(src, out_dir / name)
-            collected.append(out_dir / name)
+            collected.append(place(src, out_dir, name, rules))
         return collected
 
     collected = copy_tables(main_tables, rules.file_naming.get("table_{i}", "Table{i}"))
@@ -445,9 +468,8 @@ def collect_cover_letter(
     for candidate in ("cover-letter.docx", "cover-letter.pdf", "cover-letter.md"):
         src = paper_root / candidate
         if src.exists():
-            dst = out_dir / profile_name(rules, "cover_letter", candidate, src)
-            shutil.copy2(src, dst)
-            return dst
+            name = profile_name(rules, "cover_letter", candidate, src)
+            return place(src, out_dir, name, rules)
     sys.stderr.write("[packager] WARN: no cover-letter.* at the paper root.\n")
     return None
 
@@ -465,8 +487,7 @@ def collect_checklists(
                 dst_name = re.sub(r"\{[a-z|]+\}", std, dst_name)
                 if not dst_name.endswith(f".{ext}"):
                     dst_name = f"{Path(dst_name).stem}.{ext}"
-                shutil.copy2(src, out_dir / dst_name)
-                collected.append(out_dir / dst_name)
+                collected.append(place(src, out_dir, dst_name, rules))
                 break
         else:
             sys.stderr.write(
