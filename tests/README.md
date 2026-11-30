@@ -111,7 +111,7 @@ A number that cannot be traced to the results file must stop the build. A paper 
 
 ## Mistakes in the source that must stop the build
 
-`source-cases/` holds documents built the same way, each with a mistake pandoc would carry into the document with no more than a warning. `image-missing` shows a figure whose file is there, a figure whose file is not, and an image set in the text inside a div whose folder does not exist; it must stop naming the two missing paths with their lines.
+`source-cases/` holds documents built the same way, each with a mistake pandoc would carry into the document with no more than a warning. `image-missing` shows a figure whose file is there, a figure whose file is not, and an image set in the text inside a div whose folder does not exist; it must stop naming the two missing paths with their lines. `image-remote` shows an image by its address, on `127.0.0.1` so that a build that downloaded it would reach nothing beyond the machine, and one carried in a `data:` URI; it must stop naming the address alone.
 
 ## The driver's refusals
 
@@ -231,6 +231,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | leaving citeproc's "citation … not found" as a warning, so the document prints the bare key | `citation-cases/key-not-in-bibliography`, as a DOCX and as a PDF |
 | the live build listing the keys Zotero lacks without the lines that cite them | the live-citation build's unresolved step |
 | dropping `image-files` from the pipeline, so the DOCX prints a caption where the image's file is missing | `source-cases/image-missing` |
+| `image-files.lua` passing an image given by an address, which the DOCX writer downloads | `source-cases/image-remote` |
 | `check-faithful.py` reading `digits` from a result span without asking whether it has one | the checker's own check, on a copy of `kitchen-sink` |
 | a value the Python here may not have, such as a regex match that can be `None`, used as if it were there | `make lint`, whose pyright step checks `tests/` and the packager |
 | a bare `mktemp` in the driver, which macOS answers with a file under `/var/folders` whatever `TMPDIR` says | the suite's stand-in `mktemp`, on every paper, case, study document and live build |

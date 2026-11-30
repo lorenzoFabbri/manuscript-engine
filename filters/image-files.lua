@@ -14,9 +14,14 @@
   A path is read as pandoc reads it: relative to each folder of the resource
   path, which the driver sets to the folder main.md is in, or as written when
   it is absolute.
+
+  An image given by an address, `https://…`, stops the build too. Pandoc
+  would download it while writing the DOCX, and a build reaches nothing
+  beyond the machine. A `data:` URI carries its image inside the manuscript
+  and is left alone.
 ]]
 
-local missing, seen = {}, {}
+local missing, remote, seen = {}, {}, {}
 
 local function decoded(src)
   return (src:gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end))
@@ -56,23 +61,37 @@ end
 function Pandoc(doc)
   doc:walk({
     Image = function(img)
-      if img.src:match("^%a[%w+.-]*:") then return nil end
-      if not seen[img.src] and not found(img.src) then
-        seen[img.src] = true
+      if seen[img.src] then return nil end
+      seen[img.src] = true
+      local scheme = img.src:match("^(%a[%w+.-]*):")
+      if scheme and scheme:lower() == "data" then return nil end
+      if scheme and #scheme > 1 then
+        table.insert(remote, img.src)
+      elseif not found(img.src) then
         table.insert(missing, img.src)
       end
     end,
   })
-  if #missing == 0 then return nil end
+  if #missing == 0 and #remote == 0 then return nil end
 
   local name = PANDOC_STATE.input_files[1] or "the manuscript"
-  for _, src in ipairs(missing) do
+  local function report(src, what)
     local lines = lines_of(src)
     local where = #lines == 0 and "" or
       ((#lines == 1 and "line " or "lines ") .. table.concat(lines, ", ") .. ": ")
-    io.stderr:write("[images] ERROR " .. name .. ", " .. where .. "no file at " .. src .. "\n")
+    io.stderr:write("[images] ERROR " .. name .. ", " .. where .. what .. "\n")
   end
-  io.stderr:write("[images]        A path is read from the folder main.md is in. Correct it, or add the file;" ..
-    " the build stops rather than print a caption with no picture.\n")
+  for _, src in ipairs(missing) do report(src, "no file at " .. src) end
+  for _, src in ipairs(remote) do
+    report(src, src .. " is an address, which the build would have to download")
+  end
+  if #missing > 0 then
+    io.stderr:write("[images]        A path is read from the folder main.md is in. Correct it, or add the file;" ..
+      " the build stops rather than print a caption with no picture.\n")
+  end
+  if #remote > 0 then
+    io.stderr:write("[images]        A build reaches nothing beyond this machine. Save the image in the" ..
+      " document's folder, in figures/, and give its path.\n")
+  end
   os.exit(5, true)
 end
