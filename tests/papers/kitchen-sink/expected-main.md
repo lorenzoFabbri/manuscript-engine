@@ -11,7 +11,7 @@ Un résumé court, avec des caractères accentués --- é, à, ç, ü --- et un 
 
 # Introduction
 
-A narrative citation names its author before the number, as Lovelace (1) did. A locator reads (2), and a prefixed one reads (see 3). A mixed group pairs a cross-reference with a citation, and that citation appears nowhere else, so losing it is detectable: Table 1; (4).
+A narrative citation names its author before the number, as Lovelace (1) did. A locator reads (2), and a prefixed one reads (see 3). A mixed group pairs a cross-reference with a citation, and that citation appears nowhere else, so losing it is detectable: Table 2; (4).
 
 Inline maths such as $\beta_{1} = 0.42$ sits in ordinary prose, and display maths stands alone:
 
@@ -34,9 +34,20 @@ A note to a co-author with both attributes: [\[ÉdC: check this figure (2026-08-
 
 # Methods
 
-See Table 1 and Figure 1. A group of three consecutive sections reads Methods, Results and Supplementary Material, a supplementary heading reads Supplementary figures, and a reference with a prefix reads see Methods.
+See Table 1, Table 2 and Figure 1. A group of three consecutive sections reads Methods, Results and Supplementary Material, a supplementary heading reads Supplementary figures, and a reference with a prefix reads see Methods.
 
-**Table 1.** Une légende de tableau avec de l'*emphase*, du **gras**, des maths $\sigma^{2}$, et une citation (2).
+A table written in the manuscript comes before the placeholder, and the two share one sequence:
+
+  -------------------------------------------------------------
+  Paramètre                      Valeur
+  ------------------------------ ------------------------------
+  Groupes                        12
+
+  -------------------------------------------------------------
+
+  : **Table 1.** Un tableau écrit dans le manuscrit.
+
+**Table 2.** Une légende de tableau avec de l'*emphase*, du **gras**, des maths $\sigma^{2}$, et une citation (2).
 
 ![**Figure 1.** Une légende de figure avec *emphase* et maths $\alpha$, et la borne supérieure 0.954.](media/rId19.png){width="0.16666666666666666in" height="0.1527777777777778in"}
 

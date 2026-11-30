@@ -7,7 +7,11 @@ Writes a JSON summary to the path given in the `stats_out` metadata key:
     "main_text_words": N,
     "references": ["key", …],
     "figures": [{"src": "figures/flow.png", "supplement": false, "labelled": true}, …],
-    "tables":  [{"id": "baseline", "supplement": false}, …] }
+    "tables":  [{"id": "baseline", "supplement": false, "inline": false}, …] }
+
+Tables are listed in the one sequence the manuscript numbers them in: a
+placeholder div, whose file the packager copies, and a table written in the
+manuscript, marked inline, which the packager counts but has no file to copy.
 
 Measured from the parsed document rather than from the Markdown source, so a
 cross-reference label cannot be counted as a citation and a figure's position
@@ -106,6 +110,7 @@ local function scan(blocks, ctx)
                 table.insert(stats.tables, {
                     id = block.identifier:gsub("^tbl:", ""),
                     supplement = ctx.supplement,
+                    inline = false,
                 })
             end
 
@@ -119,6 +124,13 @@ local function scan(blocks, ctx)
             -- the div it happened to be declared inside.
             ctx.supplement = child.supplement
         else
+            if block.t == "Table" and block.identifier:match("^tbl:") then
+                table.insert(stats.tables, {
+                    id = block.identifier:gsub("^tbl:", ""),
+                    supplement = ctx.supplement,
+                    inline = true,
+                })
+            end
             measure_block(block, ctx)
         end
     end

@@ -3,10 +3,14 @@ crossref-preprocess.lua — numbering that pandoc-crossref does not do
 
 Runs BEFORE pandoc-crossref, and handles the two cases it leaves alone.
 
-1. Table placeholders: a caption-only div, `::: {#tbl:label} Caption :::`,
-   standing in for a table produced elsewhere and dropped into tables/.
-   pandoc-crossref numbers real tables only and emits ¿tbl:label? for these,
-   so their numbering and references are resolved here.
+1. Tables. A table placeholder is a caption-only div,
+   `::: {#tbl:label} Caption :::`, standing in for a table produced elsewhere
+   and dropped into tables/. pandoc-crossref numbers real tables only and emits
+   ¿tbl:label? for these. Left to it, a table written in the manuscript,
+   `: Caption {#tbl:label}`, would be numbered in a sequence of its own and
+   share "Table 1" with the first placeholder, so every table is numbered
+   here, in one sequence in document order, and the labels of real tables are
+   cleared so pandoc-crossref does not number them again.
 
 2. Supplementary items. Everything after the heading with id `sec:supp` is
    supplementary and numbered S1, S2, … separately from the main sequence.
@@ -25,6 +29,18 @@ local supp_fig_count = 0
 local supp_tbl_count = 0
 local items = {}  -- id → { kind = "fig"|"tbl"|"main_tbl", num = N }
 
+--- Number a table, placeholder or real, if its identifier makes it one.
+local function number_table(identifier, in_supp)
+    if not (identifier and identifier:match("^tbl:")) then return end
+    if in_supp then
+        supp_tbl_count = supp_tbl_count + 1
+        items[identifier] = { kind = "tbl", num = supp_tbl_count }
+    else
+        main_tbl_count = main_tbl_count + 1
+        items[identifier] = { kind = "main_tbl", num = main_tbl_count }
+    end
+end
+
 --- Walk the document in order, numbering tables and supplementary items.
 local function catalog(doc)
     local in_supp = false
@@ -34,17 +50,9 @@ local function catalog(doc)
             if el.identifier == "sec:supp" then in_supp = true end
         end,
 
-        Div = function(el)
-            if el.identifier and el.identifier:match("^tbl:") then
-                if in_supp then
-                    supp_tbl_count = supp_tbl_count + 1
-                    items[el.identifier] = { kind = "tbl", num = supp_tbl_count }
-                else
-                    main_tbl_count = main_tbl_count + 1
-                    items[el.identifier] = { kind = "main_tbl", num = main_tbl_count }
-                end
-            end
-        end,
+        Div = function(el) number_table(el.identifier, in_supp) end,
+
+        Table = function(el) number_table(el.identifier, in_supp) end,
 
         Figure = function(el)
             if in_supp and el.identifier and el.identifier:match("^fig:") then
@@ -94,6 +102,16 @@ local function transform(doc)
             local info = el.identifier and items[el.identifier]
             if not info then return nil end
             el.content = prefix_caption(el.content, label_for(info))
+            return el
+        end,
+
+        Table = function(el)
+            local info = el.identifier and items[el.identifier]
+            if not info then return nil end
+            el.caption.long = prefix_caption(el.caption.long, label_for(info))
+            -- Cleared so pandoc-crossref does not number it a second time.
+            el.attributes["data-orig-id"] = el.identifier
+            el.identifier = ""
             return el
         end,
 

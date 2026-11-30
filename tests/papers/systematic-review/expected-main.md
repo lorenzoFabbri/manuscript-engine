@@ -67,17 +67,17 @@ Risk of bias was assessed with a domain-based tool. Ratings are summarised inlin
   Selective reporting    15              3               1
   ----------------------------------------------------------------------
 
-  : **Table 1.** Risk-of-bias ratings across nineteen included studies.
+  : **Table 3.** Risk-of-bias ratings across nineteen included studies.
 
-The distribution across domains in Table 1 shows that confounding was the weakest domain.
+The distribution across domains in Table 3 shows that confounding was the weakest domain.
 
 # Results
 
 Nineteen studies contributed 4,318 workers. Pooled estimates appear in Figure 2, and small-study effects were assessed with Figure 3.
 
-![**Figure 2.** Forest plot of pooled standardised mean differences by intervention category.](media/rId23.png){width="0.19444444444444445in" height="0.18055555555555555in"}
+![**Figure 2.** Forest plot of pooled standardised mean differences by intervention category.](media/rId22.png){width="0.19444444444444445in" height="0.18055555555555555in"}
 
-![**Figure 3.** Funnel plot for the primary comparison.](media/rId26.png){width="0.20833333333333334in" height="0.19444444444444445in"}
+![**Figure 3.** Funnel plot for the primary comparison.](media/rId25.png){width="0.20833333333333334in" height="0.19444444444444445in"}
 
 Engineering controls reduced exposure by a standardised mean difference of 0.82 (95% confidence interval 0.61 to 1.03), compared with 0.31 (0.12 to 0.50) for administrative measures (2).
 

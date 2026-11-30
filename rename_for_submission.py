@@ -365,14 +365,16 @@ def collect_tables(
     A `::: {#tbl:baseline}` placeholder names its file: `tables/baseline.<ext>`,
     in whatever format the table was written. Numbering follows the manuscript
     for the same reason it does for figures: sorting filenames would make a
-    supplementary table Table 1.
+    supplementary table Table 1. A table written in the manuscript itself takes
+    its number in the same sequence and counts towards the limit, but has no
+    file, so the placeholder after it keeps the number the manuscript prints.
     """
     tables_dir = paper_root / "tables"
     accepted = accepted_formats(rules.table_rules)
 
     declared = stats.get("tables") or []
-    main_tables = [t["id"] for t in declared if not t["supplement"]]
-    supp_tables = [t["id"] for t in declared if t["supplement"]]
+    main_tables = [t for t in declared if not t["supplement"]]
+    supp_tables = [t for t in declared if t["supplement"]]
     if not declared:
         return []
 
@@ -395,10 +397,12 @@ def collect_tables(
             sys.exit(5)
         return found[0]
 
-    def copy_tables(ids: list[str], template: str) -> list[Path]:
+    def copy_tables(tables: list[dict], template: str) -> list[Path]:
         collected = []
-        for i, table_id in enumerate(ids, start=1):
-            src = source_of(table_id)
+        for i, table in enumerate(tables, start=1):
+            if table.get("inline"):
+                continue
+            src = source_of(table["id"])
             warn_format(src, accepted, rules)
             name = f"{Path(_expand(template, i)).stem}{src.suffix}"
             shutil.copy2(src, out_dir / name)
@@ -409,7 +413,7 @@ def collect_tables(
     collected += copy_tables(supp_tables, "TableS{i}")
 
     if tables_dir.is_dir():
-        used = {t["id"] for t in declared}
+        used = {t["id"] for t in declared if not t.get("inline")}
         spare = sorted(
             p.name for p in tables_dir.iterdir() if p.is_file() and p.stem not in used
         )

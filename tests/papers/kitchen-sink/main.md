@@ -35,7 +35,15 @@ A note to a co-author with both attributes: [check this figure]{.coauthor-commen
 
 # Methods {#sec:methods}
 
-See @tbl:only and @fig:plain. A group of three consecutive sections reads [@sec:methods; @sec:results; @sec:supp], a supplementary heading reads @sec:extra-figures, and a reference with a prefix reads [see @sec:methods].
+See @tbl:inline, @tbl:only and @fig:plain. A group of three consecutive sections reads [@sec:methods; @sec:results; @sec:supp], a supplementary heading reads @sec:extra-figures, and a reference with a prefix reads [see @sec:methods].
+
+A table written in the manuscript comes before the placeholder, and the two share one sequence:
+
+| Paramètre | Valeur |
+|---|---|
+| Groupes | 12 |
+
+: Un tableau écrit dans le manuscrit. {#tbl:inline}
 
 ::: {#tbl:only}
 Une légende de tableau avec de l'*emphase*, du **gras**, des maths $\sigma^2$, et une citation [@noether1918, p. 7].

@@ -271,35 +271,37 @@ def check_bibliography(report: Report, paper: Path, built: Path, facts: dict) ->
     )
 
 
-def check_numbering(report: Report, built: Path, facts: dict, side: str) -> None:
-    """Numbering is gapless and matches what the manuscript declares."""
+def check_numbering(report: Report, paper: Path, built: Path, side: str) -> None:
+    """Every caption carries its own number, gapless and in document order.
+
+    Read from the caption lines, so a number printed twice is seen twice. The
+    tables declared are counted from the source, placeholders and tables
+    written in the manuscript alike, since they share one sequence.
+    """
     text = pandoc_text(built)
     supplement = side == "supplement"
+    main_figures, supp_figures = figures_from_source(paper)
+    main_tables, supp_tables = tables_from_source(paper)
 
     for kind, prefix, declared in (
-        (
-            "figure",
-            "Figure",
-            [
-                f
-                for f in (facts.get("figures") or [])
-                if f.get("labelled") and f["supplement"] == supplement
-            ],
-        ),
-        (
-            "table",
-            "Table",
-            [t for t in (facts.get("tables") or []) if t["supplement"] == supplement],
-        ),
+        ("figure", "Figure", supp_figures if supplement else main_figures),
+        ("table", "Table", supp_tables if supplement else main_tables),
     ):
         if not declared:
             continue
-        pattern = rf"{prefix} S(\d+)\." if supplement else rf"{prefix} (\d+)\."
-        seen = sorted({int(n) for n in re.findall(pattern, text)})
+        number = r"S(\d+)" if supplement else r"(\d+)"
+        # A real table's caption reads back from the DOCX as ": Table 1. …",
+        # and a figure as its image, "[Figure 1. …]".
+        seen = [
+            int(n)
+            for n in re.findall(
+                rf"^\s*(?::\s*|\[)?{prefix} {number}\.", text, flags=re.MULTILINE
+            )
+        ]
         report.check(
             seen == list(range(1, len(declared) + 1)),
-            f"{side} numbers its {kind}s 1..{len(declared)} without gaps",
-            f"declared {len(declared)}, found {seen}",
+            f"{side} numbers its {kind}s 1..{len(declared)} once each, in order",
+            f"declared {len(declared)}, captions numbered {seen}",
         )
 
 
@@ -647,13 +649,27 @@ def figures_from_source(paper: Path) -> tuple[list[str], list[str]]:
     return scan(main_src), scan(supp_src)
 
 
-PLACEHOLDER_TABLE = re.compile(r"^:::+\s*\{#tbl:([^}\s]+)", re.MULTILINE)
+# A placeholder, `::: {#tbl:baseline}`, or a table written in the manuscript,
+# whose caption line ends `{#tbl:rob}`. Both take a number in one sequence.
+DECLARED_TABLE = re.compile(
+    r"^(?::::*\s*\{#tbl:(?P<placeholder>[^}\s]+)"
+    r"|(?::|Table:)\s.*\{#tbl:(?P<inline>[^}\s]+)[^}]*\}\s*$)",
+    re.MULTILINE,
+)
 
 
-def tables_from_source(paper: Path) -> tuple[list[str], list[str]]:
-    """The table placeholders of the main text and the supplement, in order."""
+def tables_from_source(paper: Path) -> tuple[list[str | None], list[str | None]]:
+    """The tables of the main text and the supplement, in the order numbered.
+
+    Each is the placeholder's id, or None for a table written in the
+    manuscript, which takes a number but has no file in tables/.
+    """
     main_src, supp_src = split_source(paper)
-    return PLACEHOLDER_TABLE.findall(main_src), PLACEHOLDER_TABLE.findall(supp_src)
+
+    def scan(text: str) -> list[str | None]:
+        return [m.group("placeholder") for m in DECLARED_TABLE.finditer(text)]
+
+    return scan(main_src), scan(supp_src)
 
 
 def check_bundle(report: Report, paper: Path, facts: dict) -> None:
@@ -711,6 +727,8 @@ def check_bundle(report: Report, paper: Path, facts: dict) -> None:
         main_tables, supp_tables = tables_from_source(paper)
         for prefix, ids in (("Table", main_tables), ("TableS", supp_tables)):
             for index, table_id in enumerate(ids, start=1):
+                if table_id is None:
+                    continue
                 packaged = [n for n in names if n.startswith(f"{prefix}{index}.")]
                 sources = list((paper / "tables").glob(f"{table_id}.*"))
                 if not packaged or len(sources) != 1:
@@ -927,7 +945,7 @@ def main() -> None:
     check_no_unresolved(report, main_docx, "main")
     check_no_source_syntax(report, main_docx, "main")
     check_bibliography(report, paper, main_docx, facts)
-    check_numbering(report, main_docx, facts, "main")
+    check_numbering(report, paper, main_docx, "main")
     check_caption_formatting(report, paper, main_docx)
     check_caption_styles(report, main_docx, "main")
     check_figures_after_word(report, main_docx, "main")
@@ -946,7 +964,7 @@ def main() -> None:
         check_prose_kept(report, paper, supplement, "supplement")
         check_no_unresolved(report, supplement, "supplement")
         check_no_source_syntax(report, supplement, "supplement")
-        check_numbering(report, supplement, facts, "supplement")
+        check_numbering(report, paper, supplement, "supplement")
         check_affiliations(report, paper, supplement, "supplement")
         check_author_property(report, paper, supplement, "supplement")
         check_caption_styles(report, supplement, "supplement")
