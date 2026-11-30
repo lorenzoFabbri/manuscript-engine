@@ -32,6 +32,7 @@ Per paper, against the source rather than a recording:
 
 - **no prose is lost** — every content word of the manuscript reaches the document that should hold it
 - **no unresolved cross-reference** survives, in the DOCX, the supplement or the PDF
+- **the PDF asks for no font the machine lacks**, which Typst would warn about and replace, read from the build log
 - **no source syntax** survives: no `[@key]`, no bare `@key`
 - **every cited work appears in the reference list**, matched by its author from `references.bib`, searched in the reference section alone
 - **numbering is gapless and in document order**, separately for the main text and the supplement
@@ -112,6 +113,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | printing a line and a mark for an institute with an empty name | bare affiliation marks, on `skeleton` |
 | leaving a table placeholder in the body-text style | caption styles |
 | keeping a figure's identifier in the DOCX | figures after Word saves |
+| a system font in the Typst theme | the font check, on every paper |
 | leaving the bibliography's place to citeproc when the manuscript names none | the bibliography's position |
 | a table caption directly before a figure, with no spacer between | numbering and prose kept, since pandoc reads the table caption back as the figure's |
 | walking the split bottom-up | prose kept |

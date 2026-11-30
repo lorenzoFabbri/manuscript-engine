@@ -80,6 +80,15 @@ run_paper() {
         rm -f "$log"
         fail=$((fail + 1)); failed_names+=("$name"); return
     fi
+
+    # A font the machine lacks makes Typst warn and fall back, so the same
+    # paper would read differently on another machine.
+    if grep -q 'unknown font family' "$log"; then
+        echo "[tests] FAIL $name — the PDF asks for a font this machine lacks"
+        grep 'unknown font family' "$log" | sort -u | indent
+        rm -f "$log"
+        fail=$((fail + 1)); failed_names+=("$name"); return
+    fi
     rm -f "$log"
 
     # Before the goldens, always. It reads the manuscript rather than a recorded

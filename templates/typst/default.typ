@@ -22,14 +22,11 @@ $if(short-title)$
 $endif$
 )
 
-// Three families because no one of them is on every platform: Times New Roman
-// on macOS and Windows, Liberation Serif on Linux (metrically identical to it),
-// and New Computer Modern, which ships with Typst, as the floor. Typst warns
-// about whichever of the three the current machine lacks, so one warning per
-// build is expected; shortening the list to silence it would drop the correct
-// font on some other platform.
+// Libertinus Serif ships inside Typst, so every machine sets the PDF in the
+// same font. A system font is on some platforms and not others, and Typst
+// warns about each family the machine lacks.
 #set text(
-  font: ("Times New Roman", "Liberation Serif", "New Computer Modern"),
+  font: "Libertinus Serif",
   size: 12pt,
   lang: "$if(lang)$$lang$$else$en$endif$",
 )

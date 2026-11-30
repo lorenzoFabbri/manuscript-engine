@@ -6,6 +6,7 @@ Releases are tagged from 2.3.0 onwards. The entries below that predate the split
 
 ## Unreleased
 
+- **The PDF is set in Libertinus Serif, on every machine.** The theme asked for Times New Roman, then Liberation Serif, so the PDF used Times on macOS and Liberation Serif on Linux, and every build warned about the family the machine lacked. Libertinus Serif ships inside Typst, so the PDF no longer depends on the fonts installed and the warning is gone. The PDF looks different; the DOCX does not change.
 - **A profile that states no figure format no longer asks for PDF.** The packager took PDF as every journal's figure format when a profile named none and warned about every PNG, though most journals accept PNG and IJE refuses PDF. A profile that states no format now checks none.
 - **A table reaches the bundle in the format it was written in.** The packager looked for `tables/<id>.docx`, or the one extension a profile named, and stopped on any other; it now takes the one file `tables/<id>.<ext>` holds, keeps its extension, and warns only when the profile names formats that exclude it. A table format may be a list, as a figure format may.
 - **Over a limit, `make submit` says how to proceed in terms it accepts.** It told the author to re-run with `--ignore-limits`, which `make submit` cannot pass. It now says to cut the text or, where the journal's page allows more, raise the limit under `build.limits` in `paper.yml`, and the packager's `--ignore-limits` option, which nothing passed, is gone.
