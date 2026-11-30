@@ -25,7 +25,7 @@ git -C engine describe --tags        # what you moved to
 git add engine && git commit -m "Engine $(git -C engine describe --tags)"
 ```
 
-A paper that never runs that stays on the commit its gitlink records. Nothing here checks for updates, and no build reaches the network except the two that say so: the live-citation lane and `refresh-bib.sh`, both of which talk to Zotero on `127.0.0.1` and nowhere else.
+`CLAUDE.md`, under "Cutting a release", gives the rules that keep every pinned commit reachable. A paper that never runs that update stays on the commit its gitlink records. Nothing here checks for updates, and no build reaches the network except the two that say so: the live-citation lane and `refresh-bib.sh`, both of which talk to Zotero on `127.0.0.1` and nowhere else.
 
 What a rebuild cannot promise is that a *different* pandoc gives the same bytes. The pin fixes the engine, not the toolchain around it; `tests/papers/TOOLING` records the pandoc, pandoc-crossref and typst versions the expected output was made with, and `make check` says so when yours differ.
 
@@ -52,8 +52,6 @@ include $(ENGINE)/document.mk
 The root of a study includes `study.mk` the same way, with `ENGINE := engine` and `study.mk` in place of `document.mk`. It treats every folder directly under the root that holds a `paper.yml` as a document, so there is no list of documents to keep: `make docs` builds the DOCX and the PDF of each, `make <folder>` one of them, `make lint` and `make clean` run in each, and `make check` runs the engine's suite once. A document folder's name must hold no space.
 
 `tests/study/document.mk` and `tests/study/root.mk` are those two Makefiles as a study carries them, and `make check` builds every test paper through `document.mk` and the test study from its root through `study.mk`.
-
-Tags are never moved or deleted, because a paper's pin has to stay reachable from a ref this repository advertises. A pinned commit that stops being reachable is a paper nobody can clone.
 
 ## In-text citations under a numeric style
 
@@ -105,7 +103,7 @@ The build stops when a key resolves to nothing in the file, when `digits` is mis
 
 | | |
 |---|---|
-| `pipeline.yml` | the filter order, as data. The driver reads it; a filter is added by inserting it at the position it must run, which is the end for most and never after `main-supplement-split`. |
+| `pipeline.yml` | the filter order, as data. The driver reads it; a filter is added by inserting it where it must run, never after `main-supplement-split`, which is last. |
 | `run-pipeline.sh` | invokes pandoc, once per output, twice for DOCX |
 | `filters/` | one job each. `filters/README.md` explains each, and how to add one. |
 | `styles/` | CSL files, and `submission-rules/` — one profile per journal |

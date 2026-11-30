@@ -16,16 +16,7 @@ Every dependency is a binary on `PATH`, never a library inside an interpreter. T
 
 ## Where things live
 
-| Path | What it holds |
-|---|---|
-| `document.mk`, `study.mk` | the build targets a document's Makefile, and a study root's, include; `linters.mk` pins the linters both they and the engine's `Makefile` run |
-| `pipeline.yml` | filter order, as data. The driver reads it; a new filter is inserted where it must run, never after `main-supplement-split`. |
-| `run-pipeline.sh` | invokes pandoc, once per output, twice for DOCX |
-| `filters/` | one job each. `README.md` there explains each and how to add one. |
-| `styles/` | CSL files, and `submission-rules/` per journal |
-| `tests/` | the complete papers under `tests/papers/`, each with its recorded rendering, and checks against the source; the study under `tests/study/`, built from an engine one level up; the documents under `tests/results-cases/`, which must stop on a number they cannot trace; those under `tests/citation-cases/`, which must stop on an in-text citation a numeric style would print without its author; the live-citation document under `tests/live/`, built with a stand-in for Zotero's answer |
-| `templates/` | the Typst theme, and where a Word reference-doc goes if you add one |
-| `crossref.yml` | pandoc-crossref's caption settings; it reads them only from a metadata file |
+`README.md`, under "What is here", lists what each path holds, and each directory's own `README.md` describes it.
 
 ## Rules that are easy to break by accident
 
@@ -60,9 +51,9 @@ make check   # the whole test suite
 
 ## Journal profiles
 
-A profile holds what the journal wants a file to be called and what it requires alongside the manuscript. Word and reference limits do not belong here: they live in the paper's own `paper.yml` under `build.limits`, because a limit read from a publisher's page goes stale, and limits kept in the engine would all go stale together where the author about to submit cannot see them. The checklists a profile requires are its usual article's; a paper whose design needs others names them under `build.checklists` in its `paper.yml`, which replaces the profile's list, so no paper has to edit a profile. An unrecognised key in a profile is an error, not an ignored line.
+A profile holds what the journal wants a file to be called and what it requires alongside the manuscript. Word and reference limits do not belong in a profile, and a paper names its own checklists under `build.checklists`, so no paper has to edit one; `styles/submission-rules/README.md` says why for both and gives the schema. An unrecognised key in a profile is an error, not an ignored line.
 
-Every profile carries `verified` and `source_url`, and a `checked` date once someone has read the publisher's page. Never write a value you have not read in the publisher's own text; where that text came from an archived copy, say so in `special_requirements`. `verified: false` with empty values is correct and useful; a plausible guess is neither. Most profiles are unverified, because most publishers refuse automated requests and a summarising fetcher does not read a page word for word; `styles/submission-rules/README.md` names those whose page could not be read at all.
+Every profile carries `verified` and `source_url`, and a `checked` date once someone has read the publisher's page. Never write a value you have not read in the publisher's own text; where that text came from an archived copy, say so in `special_requirements`. `verified: false` with empty values is correct and useful; a plausible guess is neither. Most profiles are unverified; `styles/submission-rules/README.md` says why and names those whose page could not be read at all.
 
 ## Cutting a release
 
