@@ -178,12 +178,14 @@ fi
 
 # refresh-bib.sh, behind `make bib`, against a stand-in for Better BibTeX:
 # a curl that answers the probe with $PROBE_BODY and the collection request
-# with one BibTeX entry and status 200.
+# with $EXPORT_BODY and status $EXPORT_STATUS, by default one BibTeX entry and
+# 200.
 bib="$tmp/bib"
 mkdir -p "$bib/bin"
 cat > "$bib/bin/curl" <<'STUB'
 #!/bin/sh
 out="" fmt="" url=""
+entry='@article{key2020, title = {T}, year = {2020}}'
 while [ $# -gt 0 ]; do
     case "$1" in
         -o) out="$2"; shift 2 ;;
@@ -195,11 +197,11 @@ while [ $# -gt 0 ]; do
 done
 case "$url" in
     *cayw*) body="$PROBE_BODY" ;;
-    *collection*) body='@article{key2020, title = {T}, year = {2020}}' ;;
+    *collection*) body="${EXPORT_BODY-$entry}" ;;
     *) exit 7 ;;
 esac
 if [ -n "$out" ]; then printf '%s\n' "$body" > "$out"; else printf '%s' "$body"; fi
-[ -n "$fmt" ] && printf '200'
+[ -n "$fmt" ] && printf '%s' "${EXPORT_STATUS:-200}"
 exit 0
 STUB
 chmod +x "$bib/bin/curl"
@@ -225,6 +227,23 @@ if [[ $status -ne 0 ]]; then
 elif [[ "$got" != "$want" ]]; then
     fail "refresh-bib: references.bib has mode $got, not $want"
 fi
+
+# An export with no entries, or one Better BibTeX refuses, must stop the
+# refresh and leave the existing references.bib as it was, since the build
+# would otherwise cite against an empty bibliography.
+cp "$bib/references.bib" "$bib/kept.bib"
+for export in "6 200 " "5 404 Collection not found"; do
+    read -r code http body <<< "$export"
+    cp "$bib/kept.bib" "$bib/references.bib"
+    EXPORT_STATUS="$http" EXPORT_BODY="$body" PROBE_BODY=ready PATH="$bib/bin:$PATH" \
+        "$ENGINE_ROOT/refresh-bib.sh" "Projects/Test" "$bib/references.bib" > "$bib/log" 2>&1
+    status=$?
+    if [[ $status -ne $code ]]; then
+        fail "refresh-bib: an export answered $http '$body' exited $status, not $code"
+    elif ! cmp -s "$bib/references.bib" "$bib/kept.bib"; then
+        fail "refresh-bib: an export answered $http '$body' changed references.bib"
+    fi
+done
 
 if [[ ${#failures[@]} -gt 0 ]]; then
     echo "[tests] FAIL live — the live-citation DOCX, built without Zotero"

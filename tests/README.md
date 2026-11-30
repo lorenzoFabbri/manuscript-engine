@@ -97,7 +97,7 @@ From the study's root, through `study.mk`:
 
 Three more builds follow. One uses a copy of a style whose id holds a double quote, which must reach `ZOTERO_PREF_1` escaped under any bash. One holds a citation escaped in the source, which reaches the DOCX as text Word cannot refresh, so the driver must stop with exit 6 and leave none of the temporary files it made, recorded by a stand-in `mktemp`. The last leaves `build.csl` empty, and the advice `make docx-live` prints after it must name `apa.csl`, the style the driver falls back to.
 
-`refresh-bib.sh`, behind `make bib`, runs against a stand-in `curl` too. A probe answered with anything but `ready`, as a server on Zotero's port without Better BibTeX would answer, must stop it with exit 4. A refresh that succeeds must leave `references.bib` with the mode the umask gives a new file, not the owner-only mode of the temporary file it was written to.
+`refresh-bib.sh`, behind `make bib`, runs against a stand-in `curl` too. A probe answered with anything but `ready`, as a server on Zotero's port without Better BibTeX would answer, must stop it with exit 4. A refresh that succeeds must leave `references.bib` with the mode the umask gives a new file, not the owner-only mode of the temporary file it was written to. An export with no entries must stop it with exit 6, and one Better BibTeX answers with HTTP 404 with exit 5, each leaving the existing `references.bib` byte for byte as it was.
 
 ## Results that must stop the build
 
@@ -197,6 +197,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | the driver removing its pandoc log only when it reaches the end of `run_pandoc` | the live-citation build's stopped build |
 | `refresh-bib.sh` taking any answer to its probe for Better BibTeX | the probe step for `refresh-bib.sh` in `check-live.sh` |
 | `refresh-bib.sh` moving its owner-only temporary file into place | the mode step for `refresh-bib.sh` in `check-live.sh` |
+| `refresh-bib.sh` writing an export with no entries, or one answered with an HTTP error, over `references.bib` | the export steps for `refresh-bib.sh` in `check-live.sh` |
 | `make docx-live` naming `styles/.csl` when `build.csl` is empty | the live-citation build's no-style build |
 | escaping the style id with `${1//\"/&quot;}`, which bash 5.2 writes as `"quot;` | the live-citation build's quoted-id build, under bash 5.2 as CI runs it; bash 3.2 writes `&quot;` either way |
 | the driver dropping `--metadata-file` | the study's own-title check |
