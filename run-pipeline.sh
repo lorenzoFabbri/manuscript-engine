@@ -16,11 +16,12 @@
 # Citeproc runs AFTER all cross-reference filters so @fig: refs are not
 # confused with bibliographic citations.
 #
-# Dependencies: pandoc ≥ 3.1, pandoc-crossref, yq, typst (for --format typst).
+# Dependencies: pandoc with its matching pandoc-crossref, mikefarah's yq v4,
+# typst for --format typst, and curl and unzip for --bib-mode live. README.md
+# names the versions tested.
 
 set -euo pipefail
 
-# Defaults
 INPUT=""
 METADATA_FILE=""
 PIPELINE_YML=""
@@ -65,7 +66,6 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-# Validate
 [[ -z "$INPUT" ]] && { echo "[driver] ERROR: --input required" >&2; exit 2; }
 [[ ! -f "$INPUT" ]] && { echo "[driver] ERROR: --input $INPUT not found" >&2; exit 2; }
 [[ -n "$METADATA_FILE" ]] && [[ ! -f "$METADATA_FILE" ]] && { echo "[driver] ERROR: --metadata-file $METADATA_FILE not found" >&2; exit 2; }
@@ -132,7 +132,6 @@ collect_filters() {
         local filter_type target filter_scope path
         filter_type=$(yq ".filters[] | select(.name == \"${name}\") | .type // \"\"" "$PIPELINE_YML")
 
-        # pandoc-crossref position marker — insert the external binary filter
         if [[ "$filter_type" == "external" ]] && [[ "$name" == "pandoc-crossref" ]]; then
             args+=(--filter pandoc-crossref)
             echo "[driver] filter pandoc-crossref (external binary)"
@@ -143,13 +142,11 @@ collect_filters() {
         target=$(yq ".filters[] | select(.name == \"${name}\") | .target // \"\"" "$PIPELINE_YML")
         filter_scope=$(yq ".filters[] | select(.name == \"${name}\") | .scope // \"\"" "$PIPELINE_YML")
 
-        # Skip if format doesn't match
         if [[ -n "$target" ]] && [[ "$target" != "$fmt" ]]; then
             echo "[driver] skip filter $name (target=$target, format=$fmt)"
             continue
         fi
 
-        # Skip if scope doesn't match
         if [[ -n "$filter_scope" ]] && [[ "$filter_scope" != "$scope" ]] && [[ "$scope" != "all" ]]; then
             echo "[driver] skip filter $name (scope=$filter_scope, building=$scope)"
             continue
@@ -228,14 +225,14 @@ results_args() {
 #
 # The style is named by the id its CSL file declares, which need not end in the
 # file's name: vancouver.csl is nlm-citation-sequence. Zotero looks the id up
-# among its installed styles, and when it has none of that id on zotero.org it
-# downloads one from there on the first Refresh without asking. Naming the id
-# of the file the static build used is what lets a Zotero holding that file use
-# it, rather than whatever zotero.org serves under a guessed name.
+# among its installed styles, and when none has it, downloads the style
+# published under that id on zotero.org on the first Refresh, without asking.
+# Naming the id of the file the static build used is what lets a Zotero holding
+# that file use it, rather than whatever zotero.org serves under a guessed name.
 zotero_prefs() {
-    # sed rather than bash's ${1//\"/...}: from bash 5.2 an unquoted & in that
-    # replacement stands for the match, so the same line wrote &quot; under
-    # bash 3.2 and "quot; under 5.2.
+    # sed rather than ${1//\"/&quot;}: from bash 5.2 an unquoted & in a
+    # pattern substitution's replacement stands for the match, so that form
+    # writes "quot; there and &quot; under bash 3.2.
     local id
     id=$(printf '%s' "$1" | sed 's/"/\&quot;/g')
     printf '<data data-version="3" zotero-version="5.0.89">%s%s%s</data>' \
