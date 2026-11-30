@@ -381,6 +381,36 @@ def check_reference_lists(report: Report, paper: Path, built: Path, label: str) 
     )
 
 
+def check_numbering_record(report: Report, paper: Path) -> None:
+    """build/numbering.tsv lists every label with the number it printed.
+
+    The expectation is read from main.md: each figure, table and equation
+    label in document order, figures and tables numbered within the main text
+    and, with an S, within the supplement, tables placeholder and written in
+    one sequence, and equations in one sequence throughout, as pandoc-crossref
+    numbers them.
+    """
+    main_src, supp_src = split_source(paper)
+    want, counts = [], {"fig": 0, "tbl": 0, "eq": 0}
+    for half, text in (("", main_src), ("S", supp_src)):
+        counts["fig"] = counts["tbl"] = 0
+        for label in re.findall(r"\{#((?:fig|tbl|eq):[^\s}]+)", text):
+            kind = label.split(":")[0]
+            counts[kind] += 1
+            if kind == "eq":
+                want.append(f"{label}\tEquation {counts[kind]}")
+            else:
+                word = "Figure" if kind == "fig" else "Table"
+                want.append(f"{label}\t{word} {half}{counts[kind]}")
+    record = paper / "build" / "numbering.tsv"
+    got = record.read_text().splitlines() if record.exists() else None
+    report.check(
+        got == want,
+        "build/numbering.tsv lists each label with the number it printed",
+        f"want {want[:4]}...; got {got[:4] if got else got}",
+    )
+
+
 def check_numbering(report: Report, paper: Path, built: Path, side: str) -> None:
     """Every caption carries its own number, gapless and in document order.
 
@@ -1602,6 +1632,7 @@ def main() -> None:
     check_reference_forms(report, main_docx, "main")
     check_group_order(report, paper, main_docx, "main")
     check_bibliography(report, paper, main_docx)
+    check_numbering_record(report, paper)
     check_reference_lists(report, paper, main_docx, "main")
     check_numbering(report, paper, main_docx, "main")
     check_caption_formatting(report, paper, main_docx)

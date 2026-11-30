@@ -51,6 +51,20 @@ include $(ENGINE)/document.mk
 
 `make docx` writes `build/main.docx`, and `build/supplement.docx` when the manuscript has a supplement: everything from the heading labelled `{#sec:supp}` on. A document without that heading, such as a protocol or an editorial, gets no supplementary DOCX, and the build says so in one line; a supplementary DOCX left in `build/` by an earlier build is removed, and `make submit` packages none.
 
+## Numbers between builds
+
+Each `make docx` and `make docx-live` also writes `build/numbering.tsv`: every figure, table and equation label, in document order, with the number the document prints for it, separated by a tab.
+
+```
+fig:flow	Figure 1
+tbl:baseline	Table 1
+fig:balance	Figure 4
+tbl:sensitivity-supp	Table S1
+eq:model	Equation 1
+```
+
+Keep the file from the build a revision starts from, and compare it with the new one, `diff old.tsv build/numbering.tsv`, to write "Figure 3 is now Figure 4" in a response to reviewers. A section label is not listed, since a section reference prints the heading's title rather than a number.
+
 The root of a study includes `study.mk` the same way, with `ENGINE := engine` and `study.mk` in place of `document.mk`. It treats every folder directly under the root that holds a `paper.yml` as a document, so there is no list of documents to keep: `make docs` builds the DOCX and the PDF of each, `make <folder>` one of them, `make lint` and `make clean` run in each, and `make check` runs the engine's suite once. A document folder's name must hold no space.
 
 `tests/study/document.mk` and `tests/study/root.mk` are those two Makefiles as a study carries them, and `make check` builds every test paper through `document.mk` and the test study from its root through `study.mk`.

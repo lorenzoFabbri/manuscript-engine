@@ -87,6 +87,13 @@ filters:
     description: >
       Cross-references for main-body figures, sections and equations.
 
+  - name: numbering
+    path: filters/numbering.lua
+    description: >
+      Write build/numbering.tsv, each figure, table and equation label with
+      the number the document prints for it, when the driver names the file.
+      Before docx-styles, which clears figure identifiers.
+
   - name: checklist-anchor
     path: filters/checklist-anchor.lua
     description: >

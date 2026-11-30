@@ -3,7 +3,8 @@
 #
 # Reads pipeline.yml, invokes Pandoc with each filter in declared order, halts
 # on the first non-zero exit. Supports two output shapes:
-#   --format docx  : --out-main + --out-supplement (two pandoc invocations)
+#   --format docx  : --out-main + --out-supplement (two pandoc invocations),
+#                    and --out-numbering for the labels' numbers, optionally
 #   --format typst : --out (single PDF)
 #
 # DOCX builds run pandoc twice on the full document:
@@ -35,6 +36,7 @@ THEME=""
 OUT=""
 OUT_MAIN=""
 OUT_SUPPLEMENT=""
+OUT_NUMBERING=""
 BIB_MODE=""
 
 # An empty setting in paper.yml expands to a bare flag, which would otherwise
@@ -63,6 +65,7 @@ while [[ $# -gt 0 ]]; do
         --out) OUT=$(value_of "$1" "${2-}"); shift 2 ;;
         --out-main) OUT_MAIN=$(value_of "$1" "${2-}"); shift 2 ;;
         --out-supplement) OUT_SUPPLEMENT=$(value_of "$1" "${2-}"); shift 2 ;;
+        --out-numbering) OUT_NUMBERING=$(value_of "$1" "${2-}"); shift 2 ;;
         *) echo "[driver] ERROR: unknown arg: $1" >&2; exit 2 ;;
     esac
 done
@@ -510,6 +513,7 @@ case "$FORMAT" in
             "${MAIN_FILTERS[@]+"${MAIN_FILTERS[@]}"}" \
             "${CITE_ARGS[@]}" \
             --metadata=include-supplement:false \
+            ${OUT_NUMBERING:+--metadata} ${OUT_NUMBERING:+"engine-numbering-out=$OUT_NUMBERING"} \
             ${REFERENCE_DOC:+"--reference-doc"} ${REFERENCE_DOC:+"$REFERENCE_DOC"} \
             --to docx
 

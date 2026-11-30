@@ -17,7 +17,7 @@ A narrative citation names its author before the number, as Lovelace (1) did. A 
 
 Inline maths such as $\beta_{1} = 0.42$ sits in ordinary prose, and display maths stands alone:
 
-$$Y_{ij} = \beta_{0} + \beta_{1}X_{ij} + u_{j} + \varepsilon_{ij}$$
+$$Y_{ij} = \beta_{0} + \beta_{1}X_{ij} + u_{j} + \varepsilon_{ij}\quad\quad(1)$$
 
 Numbers come from the results file. The cohort held 1 234 567 people and 4 318 events, the log risk ratio was −0.138, a value stored as an exact tie prints 0.12 and one stored just below a tie prints 2.67, as R prints them, and a negative value that rounds to zero keeps its sign: −0.00.
 
@@ -51,15 +51,15 @@ A table written in the manuscript comes before the placeholder, and the two shar
 
 **Table 2.** Une légende de tableau avec de l'*emphase*, du **gras**, des maths $\sigma^{2}$, et une citation (2).
 
-![**Figure 1.** Une légende de figure avec *emphase* et maths $\alpha$, et la borne supérieure 0.954.](media/rId19.png){width="0.16666666666666666in" height="0.1527777777777778in"}
+![**Figure 1.** Une légende de figure avec *emphase* et maths $\alpha$, et la borne supérieure 0.954.](media/rId20.png){width="0.16666666666666666in" height="0.1527777777777778in"}
 
 An unlabelled figure, which the manuscript does not number:
 
-![Une figure sans étiquette.](media/rId22.png){width="0.18055555555555555in" height="0.16666666666666666in"}
+![Une figure sans étiquette.](media/rId23.png){width="0.18055555555555555in" height="0.16666666666666666in"}
 
-An image with no caption at all: ![](media/rId25.png){width="0.1527777777777778in" height="0.1388888888888889in"}
+An image with no caption at all: ![](media/rId26.png){width="0.1527777777777778in" height="0.1388888888888889in"}
 
-An image kept in a folder of its own, outside figures/: ![](media/rId28.png){width="0.18055555555555555in" height="0.125in"}
+An image kept in a folder of its own, outside figures/: ![](media/rId29.png){width="0.18055555555555555in" height="0.125in"}
 
 # Results
 

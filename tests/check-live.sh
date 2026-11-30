@@ -235,6 +235,8 @@ ok = xml.count("http://zotero.org/users/local/test/items/LOVELACE") == 2 \
 sys.exit(0 if ok else 1)
 '; then
     fail "lookup: main.docx lacks the two fields for the item Zotero returned, or the in-text author"
+elif [[ ! -f "$doc/build/numbering.tsv" ]]; then
+    fail "lookup: make docx-live wrote no build/numbering.tsv"
 fi
 
 # A key Zotero does not have, or has twice, stops the build with exit 6 and is

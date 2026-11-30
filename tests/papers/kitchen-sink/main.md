@@ -10,7 +10,7 @@ Inline maths such as $\beta_1 = 0.42$ sits in ordinary prose, and display maths 
 
 $$
 Y_{ij} = \beta_0 + \beta_1 X_{ij} + u_j + \varepsilon_{ij}
-$$
+$$ {#eq:mixed}
 
 Numbers come from the results file. The cohort held [cohort.n]{.result digits=0} people and [cohort.events]{.result digits=0} events, the log risk ratio was [primary.log_rr]{.result digits=3}, a value stored as an exact tie prints [rounding.tie]{.result digits=2} and one stored just below a tie prints [rounding.binary]{.result digits=2}, as R prints them, and a negative value that rounds to zero keeps its sign: [rounding.negative_zero]{.result digits=2}.
 

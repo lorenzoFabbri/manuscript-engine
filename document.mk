@@ -62,6 +62,9 @@ REFERENCE_DOCX := $(ROOT)/reference-doc.docx
 
 DOCX_MAIN := $(BUILD)/main.docx
 DOCX_SUPP := $(BUILD)/supplement.docx
+# Each figure, table and equation label with the number it printed, for
+# comparing two builds when writing to reviewers.
+NUMBERING := $(BUILD)/numbering.tsv
 PDF := $(BUILD)/main.pdf
 
 .PHONY: help docx docx-live pdf bib submit check lint clean precheck paper-yml have-yq have-typst
@@ -115,7 +118,8 @@ docx: precheck
 		--pipeline "$(PIPELINE_YML)" --format docx --bib-mode static \
 		$(_CSL_OPTS) --reference-doc "$(REFERENCE_DOCX)" \
 		--bibliography "$(REFERENCES_BIB)" \
-		--out-main "$(DOCX_MAIN)" --out-supplement "$(DOCX_SUPP)"
+		--out-main "$(DOCX_MAIN)" --out-supplement "$(DOCX_SUPP)" \
+		--out-numbering "$(NUMBERING)"
 	@echo "[paper] $(DOCX_MAIN)"
 	@test ! -f "$(DOCX_SUPP)" || echo "[paper] $(DOCX_SUPP)"
 
@@ -127,7 +131,8 @@ docx-live: precheck
 		--pipeline "$(PIPELINE_YML)" --format docx --bib-mode live \
 		$(_CSL_OPTS) --reference-doc "$(REFERENCE_DOCX)" \
 		--bibliography "$(REFERENCES_BIB)" \
-		--out-main "$(DOCX_MAIN)" --out-supplement "$(DOCX_SUPP)"
+		--out-main "$(DOCX_MAIN)" --out-supplement "$(DOCX_SUPP)" \
+		--out-numbering "$(NUMBERING)"
 	@echo "[paper] $(DOCX_MAIN)"
 	@echo "[paper] Before the first Refresh, install $(ENGINE)/styles/$(or $(CSL_NAME),apa).csl in Zotero once"
 	@echo "[paper] (Settings, Cite, Add from File…), or Zotero downloads a style of its id from zotero.org."
