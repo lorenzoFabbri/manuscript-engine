@@ -84,6 +84,7 @@ From the study's root, through `study.mk`:
 - `make help` lists exactly the folders that hold a `paper.yml`, and nothing at the root or inside the engine
 - a `help::` rule added after the include extends the list in a document's Makefile and in the root's
 - with no `typst` on `PATH`, `make pdf` in a document stops before the driver runs and says where to install Typst
+- with a `paper.yml` that is not YAML, `make docx`, `make pdf`, `make submit` and `make bib` each stop with yq's own error, which names the line and column
 - with the engine an empty folder, as a clone without `--recurse-submodules` leaves it, `make` in a document and at the root stops and says to run `git submodule update --init`
 
 `make bib` is not run, because it talks to Zotero and the result would depend on whether it is running on the machine. `refresh-bib.sh` takes the collection and the output file as arguments and touches nothing else, and `check-live.sh` runs it against a stand-in `curl`.
@@ -249,6 +250,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | the driver finding typst missing only when it compiles, and blaming `<stdin>` | the missing-typst step in `check-driver.sh` |
 | the driver saying what `<stdin>` is without naming the `.typ` | the Typst step in `check-driver.sh` |
 | `make pdf` without its check for `typst` | the study's missing-typst check |
+| `document.mk` discarding yq's error on a `paper.yml` that is not YAML, or `make submit` and `make bib` reading it unchecked | the study's invalid-`paper.yml` check |
 | the live build taking any answer to its probe | the probe step in `check-driver.sh` |
 | the live build checking in-text citations only for a style given by its file | the live Vancouver step in `check-driver.sh` |
 | a tool CI downloads whose bytes differ from the SHA-256 its release publishes | that download's `sha256sum -c` line in `.github/workflows/check.yml`, which stops the job before anything is installed |

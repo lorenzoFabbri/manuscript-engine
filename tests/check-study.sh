@@ -226,6 +226,24 @@ elif grep -qF "[driver]" <<< "$out"; then
     fail "no typst: make pdf ran the driver before saying typst is missing"
 fi
 
+# A paper.yml that is not YAML is named as such, with yq's own message and
+# its line and column, by every target that reads it. make reads the settings
+# when it parses document.mk, so without the check make submit would report an
+# empty build.journal instead.
+broken="$STUDY/broken"
+cp -R "$FIXTURE/protocol" "$broken"
+cp "$FIXTURE/document.mk" "$broken/Makefile"
+printf 'title: "Broken"\nbuild:\n  journal: aje\n   csl: vancouver\n' > "$broken/paper.yml"
+for target in docx pdf submit bib; do
+    if out=$(make --no-print-directory -C "$broken" "$target" 2>&1); then
+        fail "invalid paper.yml: make $target succeeded"
+    elif ! grep -qF "[paper] ERROR: paper.yml is not valid YAML:" <<< "$out" \
+        || ! grep -qE 'L4\.C[0-9]+' <<< "$out"; then
+        fail "invalid paper.yml: make $target does not print yq's error with its line: $out"
+    fi
+done
+rm -rf "$broken"
+
 # An engine submodule that was never checked out is an empty folder. The
 # document's Makefile and the root's must then say how to fetch it, since the
 # engine cannot report its own absence.

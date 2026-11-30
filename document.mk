@@ -64,7 +64,7 @@ DOCX_MAIN := $(BUILD)/main.docx
 DOCX_SUPP := $(BUILD)/supplement.docx
 PDF := $(BUILD)/main.pdf
 
-.PHONY: help docx docx-live pdf bib submit check lint clean precheck have-yq have-typst
+.PHONY: help docx docx-live pdf bib submit check lint clean precheck paper-yml have-yq have-typst
 
 help::
 	@echo "make docx       build main.docx + supplement.docx"
@@ -90,10 +90,19 @@ have-typst:
 		echo "[paper] ERROR: typst not on PATH; make pdf compiles the PDF with it." >&2; \
 		echo "[paper]        Install Typst: https://github.com/typst/typst#installation" >&2; exit 1; }
 
-precheck: have-yq
+# The settings above are read when make parses this file, with yq's errors
+# discarded, so a paper.yml that is not YAML reads as empty settings. Every
+# target that uses them checks it first and prints yq's own error, which
+# names the line and the column.
+paper-yml: have-yq
 	@test -f "$(PAPER_YML)" || { echo "[paper] ERROR: paper.yml missing" >&2; exit 1; }
+	@err=$$(yq '.' "$(PAPER_YML)" 2>&1 >/dev/null) || { \
+		echo "[paper] ERROR: paper.yml is not valid YAML:" >&2; \
+		echo "[paper]        $$err" >&2; exit 1; }
+
+precheck: paper-yml
 	@test -f "$(MAIN_MD)" || { echo "[paper] ERROR: main.md missing" >&2; exit 1; }
-	@yq -e '.build' "$(PAPER_YML)" >/dev/null 2>&1 || { echo "[paper] ERROR: paper.yml has no build: block, or is not valid YAML" >&2; exit 1; }
+	@yq -e '.build' "$(PAPER_YML)" >/dev/null 2>&1 || { echo "[paper] ERROR: paper.yml has no build: block" >&2; exit 1; }
 	@mkdir -p "$(BUILD)"
 
 # An empty setting in paper.yml must not reach the driver as a bare flag.
@@ -131,14 +140,14 @@ pdf: have-typst precheck
 		--bibliography "$(REFERENCES_BIB)" --out "$(PDF)"
 	@echo "[paper] $(PDF)"
 
-bib: have-yq
+bib: paper-yml
 	@test -n "$(ZOTERO_COLLECTION)" || { echo "[paper] ERROR: set build.zotero-collection in paper.yml" >&2; exit 1; }
 	@"$(ENGINE_DIR)/refresh-bib.sh" "$(ZOTERO_COLLECTION)" "$(REFERENCES_BIB)"
 
 # The journal is checked before the build, so a missing key fails in a second
 # rather than after two pandoc runs. An empty key is a document no journal
 # receives, a protocol or an analysis plan, and only this target needs one.
-submit: have-yq
+submit: paper-yml
 	@test -n "$(JOURNAL)" || { \
 		echo "[paper] ERROR: paper.yml names no journal (build.journal is empty), so there is nothing to package." >&2; \
 		echo "[paper]        Every other target builds without one. To package for a journal, set" >&2; \
