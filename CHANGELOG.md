@@ -6,6 +6,7 @@ Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. 
 
 ## Unreleased
 
+- A build stopped by a number it cannot trace, or by an in-text citation under a numeric style, prints the problems and stops there. Each stop ended with pandoc's "Error running filter" and a Lua stack traceback naming lines of the engine, which told the author nothing they could act on.
 - `make check` tests that `make bib` leaves `references.bib` untouched when Better BibTeX exports no entries, stopping with exit 6, or answers with an HTTP error, stopping with exit 5. Neither stop was tested, and without the first a collection path that matched nothing would empty the bibliography every build cites against.
 - CI's job token can only read the repository, and the checkout does not keep it. `actions/checkout` and `astral-sh/setup-uv` are pinned to the commits of v4.4.0 and v5.4.2 rather than to tags that can move, and pandoc, pandoc-crossref, yq and typst are each checked against the SHA-256 their release publishes before they are installed. yq is downloaded to a temporary path and checked there, where it was written straight into `/usr/local/bin`.
 - `make check` checks each test paper's correspondence line against `paper.yml`: one naming the address of each corresponding author who has an email, and none for an author marked corresponding with `email: ""`, as a paper is when cloned. Only the recorded rendering of `skeleton` held the second, and regenerating it would have recorded a bare "Correspondence:" line as correct.

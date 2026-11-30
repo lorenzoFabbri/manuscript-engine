@@ -101,7 +101,7 @@ Three more builds follow. One uses a copy of a style whose id holds a double quo
 
 ## Results that must stop the build
 
-A number that cannot be traced to the results file must stop the build. A paper that builds cannot show that, so `results-cases/` holds documents built to fail. Each folder holds a document next to a shared `results/` folder, laid out as a study repository is, and declares its file as `../results/…`. A folder with a `fails-with` file must fail, and the build's output must contain every line of that file; each line names a key and its line in `main.md`. Its `exits-with` file holds the exit code the driver must stop with: 5, pandoc's failure, for a filter's stop, and 2 for `paper-yml-absent`, which the driver refuses before pandoc runs. A folder without `fails-with` must build, and its PDF too, written to a temporary folder outside the document, where a caller may ask the driver to put it. `make check` runs them after the papers and before the study.
+A number that cannot be traced to the results file must stop the build. A paper that builds cannot show that, so `results-cases/` holds documents built to fail. Each folder holds a document next to a shared `results/` folder, laid out as a study repository is, and declares its file as `../results/…`. A folder with a `fails-with` file must fail, and the build's output must contain every line of that file and no Lua stack traceback; each line names a key and its line in `main.md`. Its `exits-with` file holds the exit code the driver must stop with: 5, pandoc's failure, for a filter's stop, and 2 for `paper-yml-absent`, which the driver refuses before pandoc runs. A folder without `fails-with` must build, and its PDF too, written to a temporary folder outside the document, where a caller may ask the driver to put it. `make check` runs them after the papers and before the study.
 
 ## Citations that must stop the build
 
@@ -219,6 +219,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | resolving `results-file` against the working directory instead of `paper.yml`'s folder | `results-cases/` |
 | the driver building on without a `--metadata-file` it was given | `results-cases/paper-yml-absent` |
 | the driver stopping on pandoc's failure with exit 1 instead of 5 | every case with an `exits-with` file, and `check-driver.sh` |
+| a filter stopping the build with `error()`, which pandoc follows with a Lua stack traceback | every case with a `fails-with` file |
 | `check-faithful.py` reading `digits` from a result span without asking whether it has one | the checker's own check, on a copy of `kitchen-sink` |
 | a value the Python here may not have, such as a regex match that can be `None`, used as if it were there | `make lint`, whose pyright step checks `tests/` and the packager |
 | a bare `mktemp` in the driver, which macOS answers with a file under `/var/folders` whatever `TMPDIR` says | the suite's stand-in `mktemp`, on every paper, case, study document and live build |

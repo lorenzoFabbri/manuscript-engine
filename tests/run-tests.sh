@@ -256,6 +256,12 @@ run_case() {
                     ok=0
                 fi
             done < "$case_dir/fails-with"
+            # The author is told what to fix; a Lua stack traceback after it
+            # names lines of the engine, which they cannot act on.
+            if grep -q 'stack traceback' "$log"; then
+                echo "[tests] FAIL $name — the build stopped with a Lua stack traceback"
+                ok=0
+            fi
         fi
     elif [[ $status -ne 0 ]]; then
         echo "[tests] FAIL $name — did not build"

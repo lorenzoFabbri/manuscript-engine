@@ -242,8 +242,11 @@ function Pandoc(doc)
     for _, message in ipairs(problems) do
       io.stderr:write("[results] ERROR " .. name .. ", " .. message .. "\n")
     end
-    error(#problems .. " result" .. (#problems == 1 and "" or "s") ..
-      " could not be filled; the build stops rather than print a number it cannot trace", 0)
+    -- os.exit rather than error(), which would follow the message with a
+    -- Lua stack traceback that tells the author nothing.
+    io.stderr:write("[results]        " .. #problems .. " result" .. (#problems == 1 and "" or "s") ..
+      " could not be filled; the build stops rather than print a number it cannot trace\n")
+    os.exit(5, true)
   end
   return doc
 end

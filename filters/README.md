@@ -65,7 +65,7 @@ The cost is the reason, though. Removing it would turn every future Better BibTe
 
 ## Adding a filter
 
-1. Write it in this directory.
+1. Write it in this directory. A filter that stops the build writes each problem to stderr, with its line in `main.md` where it has one, and then calls `os.exit(5, true)`. `error()` would make pandoc follow the message with a Lua stack traceback, which names lines of the engine rather than of the manuscript.
 2. Insert an entry into `../pipeline.yml` at the position it must run, which is never after `main-supplement-split`.
 3. Add to a paper under `../tests/papers/`, or add another paper, then record the expectation and read the diff:
 

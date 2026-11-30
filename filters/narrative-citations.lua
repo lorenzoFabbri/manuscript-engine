@@ -77,6 +77,9 @@ function Pandoc(doc)
     " as in Dickerman et al. [@key],\n")
   io.stderr:write("[citations]        or bracket the key, [@key], where the sentence needs" ..
     " only the number.\n")
-  error(#keys .. " in-text citation" .. (#keys == 1 and "" or "s") ..
-    " would print without an author; the build stops rather than write \"(2) applied\"", 0)
+  -- os.exit rather than error(), which would follow the message with a Lua
+  -- stack traceback that tells the author nothing.
+  io.stderr:write("[citations]        " .. #keys .. " in-text citation" .. (#keys == 1 and "" or "s") ..
+    " would print without an author; the build stops rather than write \"(2) applied\"\n")
+  os.exit(5, true)
 end
