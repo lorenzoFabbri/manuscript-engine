@@ -18,6 +18,6 @@ Covariate balance after weighting is shown in @fig:balance, as Babbage [@babbage
 
 # Supplementary Material {#sec:supp}
 
-# Balance diagnostics {#sec:supp-balance}
+# Balance diagnostics {#sec:balance}
 
 ![Standardised differences before and after weighting.](figures/balance.png){#fig:balance}

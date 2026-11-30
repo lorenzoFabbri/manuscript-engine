@@ -6,6 +6,7 @@ Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. 
 
 ## Unreleased
 
+- A heading that looks meant to start the supplement and would not stops the build with exit 5, naming its line and the label to write: a label that starts with `sec:supp` but is not exactly `sec:supp`, and a level-one heading beginning "Supplement" without `{#sec:supp}` before the heading that has it. Either built the supplement as main text, numbered with the main figures and tables, without a word. A section of the supplement labelled like `{#sec:supp-methods}` now stops the build too; give it a label that does not start with `sec:supp`, such as `{#sec:methods-detail}`.
 - A `:::` div that is never closed stops the build with exit 7, naming the line that opens it. Pandoc closed it at the end of the document with a warning, so the rest of the paper fell inside it: a style div restyled everything after it, and a wrapper that took in the supplement heading carried the supplement into the main text.
 - An image given by an address, `![](https://…)`, stops the build with exit 5, naming the address and its line. Pandoc downloaded it while writing the DOCX, the one thing a build here never does; a `data:` URI is still accepted.
 - An image whose file is not there stops `make docx`, `make pdf` and `make docx-live` with exit 5, naming its path and its line in `main.md`. The DOCX printed the caption with no picture and the build succeeded, and the PDF stopped on a line of the intermediate `.typ`.

@@ -1,0 +1,2 @@
+line 5: "Supplementary Material" has no {#sec:supp}, so the supplement would be built as main text. Write # Supplementary Material {#sec:supp}.
+line 9: "Supplemental tables" has no {#sec:supp}, so the supplement would be built as main text. Write # Supplemental tables {#sec:supp}.

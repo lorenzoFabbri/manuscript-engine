@@ -60,6 +60,14 @@ filters:
       Stop the build on an image whose file is not there, naming its path and
       its line in main.md, where the DOCX writer would print the caption alone.
 
+  - name: supplement-marker
+    path: filters/supplement-marker.lua
+    description: >
+      Stop the build on a heading meant to start the supplement that would
+      not: a label starting with sec:supp that is not exactly sec:supp, or a
+      level-one "Supplement..." heading without {#sec:supp} before the one
+      that has it.
+
   # Tables and supplementary items are numbered before pandoc-crossref runs, so
   # that it only has main-body figures, sections and equations left to handle.
 

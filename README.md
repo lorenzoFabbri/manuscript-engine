@@ -73,6 +73,8 @@ An image whose file is not there stops the build with exit 5, naming the path as
 
 A `:::` div that is never closed stops the build with exit 7, naming the line that opens it. Pandoc closes it at the end of the document, so everything after it, the supplement heading included, would fall inside it.
 
+The supplement starts at the heading labelled exactly `{#sec:supp}`. Two near misses stop the build with exit 5, each named with the label to write. One is a label that starts with `sec:supp` but is not `sec:supp`, such as `{#sec:supplement}` or `{#sec:supp-methods}`. The other is a level-one heading whose text begins "Supplement" and lacks that label, when it comes before the heading labelled `{#sec:supp}`. Left alone, either would put the supplement in the main text, numbered with the main figures and tables. A section of the supplement takes a label of its own that does not start with `sec:supp`, such as `{#sec:extra-figures}`.
+
 ## Live citations in Word
 
 `make docx-live` writes each citation as a Zotero field and names the citation style in the document's preferences, the custom property `ZOTERO_PREF_1` that Zotero's Word plugin reads on the first Refresh. The style is named by the id its CSL file in `styles/` declares, which need not match the file's name: `vancouver.csl` is `http://www.zotero.org/styles/nlm-citation-sequence`, and `ama.csl` is `http://www.zotero.org/styles/american-medical-association`.

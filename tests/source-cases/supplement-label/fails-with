@@ -1,0 +1,2 @@
+line 5: {#sec:supplement} is not the supplement's label, which is exactly {#sec:supp}. Write {#sec:supp} if the supplement starts here.
+line 7: {#sec:supp-methods} is not the supplement's label, which is exactly {#sec:supp}. Write {#sec:supp} if the supplement starts here, or a label that does not start with sec:supp, such as {#sec:methods}.
