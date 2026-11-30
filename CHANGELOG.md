@@ -4,7 +4,7 @@ Changes to the engine. A paper carries this file at `engine/CHANGELOG.md`; it is
 
 Releases are tagged from 2.3.0 onwards. The entries below that predate the split, when this repository was the paper template rather than the engine, have no tag and nothing pins them.
 
-## Unreleased
+## 3.4.0
 
 Numbers filled from the analysis's exported results, several documents of a study built from one engine, and checklist anchors that reach the DOCX under pandoc 3.12 and later.
 
