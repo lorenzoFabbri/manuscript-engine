@@ -6,6 +6,7 @@ Releases are tagged from 2.3.0 onwards. The entries below that predate the split
 
 ## Unreleased
 
+- The live lane escapes a double quote in a style's id the same way under every bash. Under bash 5.2, the default on current Linux, the escape wrote `"quot;` and left `ZOTERO_PREF_1` malformed. No style shipped here has a quote in its id.
 - With no `build.csl`, `make docx-live` tells the author to install `engine/styles/apa.csl`, the style the build used, where it named `engine/styles/.csl`.
 - The driver stops when the `--metadata-file` it is given does not exist. It built without it, so the document lost its title and authors, and a document with numbers from the analysis stopped blaming `paper.yml` for declaring no `build.results-file`, a file it had never read. `make` checks for `paper.yml` before it calls the driver, so this reaches only a caller of the driver itself.
 - The PDF builds with an image in any folder of the document, as the DOCX does. Typst saw only `figures/` and `tables/`, linked beside the `.typ`, so `![](img/x.png)` built the DOCX and stopped the PDF with "file not found". The driver also compiles a PDF written outside the document's `build/`, which stopped with "source file must be contained in project root". A Typst error now names the line in `<stdin>`, which is the `.typ` beside the PDF.

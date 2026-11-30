@@ -114,6 +114,23 @@ sys.exit(0 if ok else 1)
     fi
 done
 
+# A style id holding a double quote must reach ZOTERO_PREF_1 escaped, under
+# any bash: from 5.2 an & in a pattern substitution's replacement stands for
+# the match. Built with the driver directly, since make finds styles only in
+# the engine's styles/.
+doc="$tmp/quoted-id"
+mkdir "$doc"
+quoted='http://example.org/styles/a"b'
+sed "s|<id>[^<]*</id>|<id>$quoted</id>|" "$ENGINE_ROOT/styles/apa.csl" > "$doc/quoted.csl"
+if ! PATH="$tmp/bin:$PATH" "$ENGINE_ROOT/run-pipeline.sh" --input "$FIXTURE/main.md" \
+    --metadata-file "$FIXTURE/paper.yml" --pipeline "$ENGINE_ROOT/pipeline.yml" \
+    --format docx --bib-mode live --csl-name quoted --csl "$doc/quoted.csl" \
+    --out-main "$doc/main.docx" --out-supplement "$doc/supplement.docx" > "$doc/log" 2>&1; then
+    fail "quoted id: the live build failed: $(tail -3 "$doc/log" | tr '\n' ' ')"
+elif [[ "$(pref_style_id "$doc/main.docx" 2>&1)" != "$quoted" ]]; then
+    fail "quoted id: ZOTERO_PREF_1 names $(pref_style_id "$doc/main.docx" 2>&1 | tail -1), not $quoted"
+fi
+
 # Without build.csl the driver builds in APA, so the advice printed after the
 # build names APA's file.
 doc="$tmp/no-style"

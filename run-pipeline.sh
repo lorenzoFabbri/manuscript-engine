@@ -233,9 +233,14 @@ results_args() {
 # of the file the static build used is what lets a Zotero holding that file use
 # it, rather than whatever zotero.org serves under a guessed name.
 zotero_prefs() {
+    # sed rather than bash's ${1//\"/...}: from bash 5.2 an unquoted & in that
+    # replacement stands for the match, so the same line wrote &quot; under
+    # bash 3.2 and "quot; under 5.2.
+    local id
+    id=$(printf '%s' "$1" | sed 's/"/\&quot;/g')
     printf '<data data-version="3" zotero-version="5.0.89">%s%s%s</data>' \
         '<session id="OGe1IYVe"/>' \
-        "<style id=\"${1//\"/&quot;}\" locale=\"en-US\" hasBibliography=\"1\" bibliographyStyleHasBeenSet=\"0\"/>" \
+        "<style id=\"$id\" locale=\"en-US\" hasBibliography=\"1\" bibliographyStyleHasBeenSet=\"0\"/>" \
         '<prefs><pref name="fieldType" value="Field"/></prefs>'
 }
 
