@@ -5,8 +5,9 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Ubuntu rather than macOS, because the divergences that reach a stranger are
-# the ones this machine cannot show: the wrong yq, an older git, GNU coreutils.
+# Ubuntu rather than macOS, because what differs on a Linux machine, such as
+# the yq the distribution ships, its git and GNU coreutils, does not show on
+# the Mac the engine is developed on.
 jobs:
   check:
     runs-on: ubuntu-latest
