@@ -24,7 +24,7 @@ if [[ "$(curl -s -m 5 "$BBT/cayw?probe=probe" || true)" != "ready" ]]; then
 fi
 
 encoded=$(python3 -c 'import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))' "$COLLECTION")
-tmp=$(mktemp)
+tmp=$(mktemp "${TMPDIR:-/tmp}/engine-bib.XXXXXX")
 trap 'rm -f "$tmp"' EXIT
 
 status=$(curl -s -m 120 -o "$tmp" -w '%{http_code}' "$BBT/collection?/1/${encoded}.bibtex")

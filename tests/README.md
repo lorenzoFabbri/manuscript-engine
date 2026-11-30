@@ -111,6 +111,8 @@ make check-regenerate   # record the renderings again, then read the diff
 
 The harness prints the pandoc, pandoc-crossref and typst versions and compares them against those recorded in `papers/TOOLING` when the renderings were recorded. A mismatch is announced, because otherwise a version difference reads exactly like a regression.
 
+The suite writes its temporary files in a folder of its own inside `$TMPDIR`, or `/tmp` without one, and puts a stand-in `mktemp` first on `PATH` that refuses any call whose template is not inside that folder. macOS's `mktemp` ignores `TMPDIR` when it is given no template and writes under `/var/folders`, so a bare call in the driver, `refresh-bib.sh` or a test script would fail every build in a sandbox that allows only `$TMPDIR`. On Linux the same call lands in `$TMPDIR` and nothing would notice, so the stand-in looks at the template rather than at where the file was made. When the harness cannot create a temporary file it stops with exit 2.
+
 ## Adding a check
 
 The checks are worth having only if they fail when they should. Each one was confirmed by reintroducing the bug it exists for and watching it catch it:
@@ -188,5 +190,6 @@ The checks are worth having only if they fail when they should. Each one was con
 | the driver building on without a `--metadata-file` it was given | `results-cases/paper-yml-absent` |
 | `check-faithful.py` reading `digits` from a result span without asking whether it has one | the checker's own check, on a copy of `kitchen-sink` |
 | a value the Python here may not have, such as a regex match that can be `None`, used as if it were there | `make lint`, whose pyright step checks `tests/` and the packager |
+| a bare `mktemp` in the driver, which macOS answers with a file under `/var/folders` whatever `TMPDIR` says | the suite's stand-in `mktemp`, on every paper, case, study document and live build |
 
 Do the same for anything you add. A check that has never failed has not been tested.

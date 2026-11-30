@@ -35,6 +35,28 @@ for tool in pandoc pandoc-crossref yq typst pdftotext python3; do
 done
 [[ -d "$PAPERS_DIR" ]] || { echo "[tests] ERROR: no papers at $PAPERS_DIR" >&2; exit 2; }
 
+# The suite runs in a TMPDIR of its own, with a mktemp first on PATH that
+# refuses any call whose template is not inside it. macOS's mktemp ignores
+# TMPDIR when given no template and writes under /var/folders, so a script
+# that calls it bare fails every build in a sandbox that allows only TMPDIR;
+# on Linux the same call would pass unseen, which is why the guard asks for
+# the template rather than looking at where the file landed.
+SUITE_TMP=$(mktemp -d "${TMPDIR:-/tmp}/engine-tests.XXXXXX") \
+    || { echo "[tests] ERROR: cannot create a temporary directory" >&2; exit 2; }
+trap 'rm -rf "$SUITE_TMP"' EXIT
+mkdir "$SUITE_TMP/bin"
+cat > "$SUITE_TMP/bin/mktemp" <<GUARD
+#!/bin/sh
+for arg do last=\$arg; done
+case "\${last-}" in
+    "$SUITE_TMP"/*) exec "$(command -v mktemp)" "\$@" ;;
+esac
+echo "mktemp \$*: give mktemp a template under \\\${TMPDIR:-/tmp}" >&2
+exit 1
+GUARD
+chmod +x "$SUITE_TMP/bin/mktemp"
+export TMPDIR="$SUITE_TMP" PATH="$SUITE_TMP/bin:$PATH"
+
 REGENERATE=0
 [[ "${1:-}" == "--regenerate" ]] && REGENERATE=1
 
@@ -73,7 +95,7 @@ run_paper() {
     name=$(basename "$paper")
     local ok=1
     local log
-    log=$(mktemp)
+    log=$(mktemp "${TMPDIR:-/tmp}/engine-log.XXXXXX") || { echo "[tests] ERROR: cannot create a temporary file" >&2; exit 2; }
 
     if ! build_paper "$paper" "$log"; then
         echo "[tests] FAIL $name — build failed"
@@ -112,7 +134,7 @@ run_paper() {
         fi
 
         local actual
-        actual=$(mktemp)
+        actual=$(mktemp "${TMPDIR:-/tmp}/engine-rendering.XXXXXX") || { echo "[tests] ERROR: cannot create a temporary file" >&2; exit 2; }
         pandoc "$built" --to markdown --wrap=none --output "$actual" 2>/dev/null
 
         if [[ $REGENERATE -eq 1 ]]; then
@@ -202,8 +224,8 @@ run_case() {
     local case_dir="$1"
     local name log out status=0 csl=""
     name="$(basename "$(dirname "$case_dir")")/$(basename "$case_dir")"
-    log=$(mktemp)
-    out=$(mktemp -d)
+    log=$(mktemp "${TMPDIR:-/tmp}/engine-log.XXXXXX") || { echo "[tests] ERROR: cannot create a temporary file" >&2; exit 2; }
+    out=$(mktemp -d "${TMPDIR:-/tmp}/engine-case.XXXXXX") || { echo "[tests] ERROR: cannot create a temporary file" >&2; exit 2; }
 
     local opts=()
     csl=$(yq -r '.build.csl // ""' "$case_dir/paper.yml" 2>/dev/null)

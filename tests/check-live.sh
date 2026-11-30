@@ -20,7 +20,7 @@ set -uo pipefail
 ENGINE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FIXTURE="$ENGINE_ROOT/tests/live"
 
-tmp=$(mktemp -d) || { echo "[live] ERROR: cannot create a temporary directory" >&2; exit 2; }
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/engine-live.XXXXXX") || { echo "[live] ERROR: cannot create a temporary directory" >&2; exit 2; }
 trap 'rm -rf "$tmp"' EXIT
 
 mkdir "$tmp/bin"

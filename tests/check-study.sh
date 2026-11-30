@@ -26,7 +26,7 @@ ENGINE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FIXTURE="$ENGINE_ROOT/tests/study"
 
 # The space is deliberate: a study kept under "My Studies/" must build.
-tmp=$(mktemp -d) || { echo "[study] ERROR: cannot create a temporary directory" >&2; exit 2; }
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/engine-study.XXXXXX") || { echo "[study] ERROR: cannot create a temporary directory" >&2; exit 2; }
 STUDY="$tmp/a study"
 
 unlock() {
@@ -129,7 +129,7 @@ for doc in "${documents[@]}"; do
     [[ -n "$journal" ]] && targets+=(submit)
 
     before=$(snapshot "$doc")
-    log=$(mktemp)
+    log=$(mktemp "$tmp/log.XXXXXX") || { echo "[study] ERROR: cannot create a temporary file" >&2; exit 2; }
     lock "$doc"
     for target in "${targets[@]}"; do
         if ! (cd "$STUDY" && make -C "$doc" "$target") > "$log" 2>&1; then
@@ -180,7 +180,7 @@ done
 
 # The root's Makefile, through study.mk, finds every folder that holds a
 # paper.yml and cleans and builds each, without a list of documents to keep.
-root_log=$(mktemp)
+root_log=$(mktemp "$tmp/log.XXXXXX") || { echo "[study] ERROR: cannot create a temporary file" >&2; exit 2; }
 if ! (cd "$STUDY" && make --no-print-directory clean) > "$root_log" 2>&1; then
     fail "root: make clean failed"$'\n'"$(tail -15 "$root_log" | sed 's/^/         /')"
 fi

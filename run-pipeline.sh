@@ -385,7 +385,7 @@ trap 'rm -f "$PANDOC_LOG"' EXIT
 run_pandoc() {
     local out="$1"; shift
     local log
-    log=$(mktemp)
+    log=$(mktemp "${TMPDIR:-/tmp}/engine-pandoc.XXXXXX")
     PANDOC_LOG="$log"
     if ! pandoc "$@" --output "$out" > "$log" 2>&1; then
         cat "$log" >&2
