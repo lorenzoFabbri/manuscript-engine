@@ -337,8 +337,9 @@ def collect_main_docx(paper_root: Path, rules: JournalRules, out_dir: Path) -> P
 def collect_supplement_docx(
     paper_root: Path, rules: JournalRules, out_dir: Path, stats: dict
 ) -> Path | None:
-    # The driver builds a supplementary DOCX for every paper; without a
-    # supplement it holds only the byline's lines, which no journal wants.
+    # A paper without a supplement has no supplementary DOCX to send. The
+    # driver writes none, and one left in build/ by an older engine, holding
+    # only the byline's lines, is not packaged.
     if not stats.get("supplement"):
         return None
     src = paper_root / "build" / "supplement.docx"

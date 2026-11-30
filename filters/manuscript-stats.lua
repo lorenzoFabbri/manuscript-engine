@@ -16,8 +16,8 @@ placeholder div, whose file the packager copies, and a table written in the
 manuscript, marked inline, which the packager counts but has no file to copy.
 `images` lists the images set in the text rather than as a figure, which the
 manuscript does not number and the packager does not copy. `supplement` says
-whether the manuscript has a supplement, a heading labelled {#sec:supp}; the
-driver builds a supplementary DOCX either way.
+whether the manuscript has a supplement, a heading labelled {#sec:supp}, and
+with it whether the driver wrote a supplementary DOCX.
 
 Measured from the parsed document rather than from the Markdown source, so a
 cross-reference label cannot be counted as a citation and a figure's position

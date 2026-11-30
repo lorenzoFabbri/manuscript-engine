@@ -143,8 +143,19 @@ for doc in "${documents[@]}"; do
         || fail "$doc: the build changed something outside $doc/"
 
     build="$STUDY/$doc/build"
-    expected=(main.docx supplement.docx main.pdf)
+    expected=(main.docx main.pdf)
     [[ -n "$journal" ]] && expected+=("submission-$journal.zip")
+    # A supplementary DOCX exactly when the document has a supplement, whose
+    # bundle then carries it.
+    if grep -qF '{#sec:supp}' "$STUDY/$doc/main.md"; then
+        expected+=(supplement.docx)
+        if [[ -n "$journal" ]] && ! unzip -l "$build/submission-$journal.zip" 2>/dev/null \
+            | grep -q 'supplementary-material\.docx'; then
+            fail "$doc: the bundle lacks the supplement"
+        fi
+    elif [[ -e "$build/supplement.docx" ]]; then
+        fail "$doc: $doc has no supplement, and its build wrote supplement.docx"
+    fi
     for out in "${expected[@]}"; do
         [[ -f "$build/$out" ]] || fail "$doc: $doc/build/$out was not written"
     done
@@ -169,6 +180,7 @@ for doc in "${documents[@]}"; do
 
     # Where the study sits on this machine must not travel with the document.
     for out in "$build/main.docx" "$build/supplement.docx"; do
+        [[ -f "$out" ]] || continue
         if docx_xml "$out" | records_path; then
             fail "$doc: $(basename "$out") records a path into the study"
         fi

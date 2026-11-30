@@ -49,6 +49,8 @@ include $(ENGINE)/document.mk
 
 `ENGINE` is `engine` for a paper at the root of its repository and `../engine` for a document in a study. It must hold no space, since make splits an `include` on whitespace; the folders above the document may. The guard is in the document's own Makefile because an engine that was never checked out cannot report its own absence. `make help` lists the targets: `docx`, `docx-live`, `pdf`, `bib`, `submit`, `check`, `lint` and `clean`. A Makefile may add its own targets after the include, and a `help::` rule there appends to the list.
 
+`make docx` writes `build/main.docx`, and `build/supplement.docx` when the manuscript has a supplement: everything from the heading labelled `{#sec:supp}` on. A document without that heading, such as a protocol or an editorial, gets no supplementary DOCX, and the build says so in one line; a supplementary DOCX left in `build/` by an earlier build is removed, and `make submit` packages none.
+
 The root of a study includes `study.mk` the same way, with `ENGINE := engine` and `study.mk` in place of `document.mk`. It treats every folder directly under the root that holds a `paper.yml` as a document, so there is no list of documents to keep: `make docs` builds the DOCX and the PDF of each, `make <folder>` one of them, `make lint` and `make clean` run in each, and `make check` runs the engine's suite once. A document folder's name must hold no space.
 
 `tests/study/document.mk` and `tests/study/root.mk` are those two Makefiles as a study carries them, and `make check` builds every test paper through `document.mk` and the test study from its root through `study.mk`.

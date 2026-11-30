@@ -1112,12 +1112,14 @@ def check_packager_rules(report: Report, paper: Path) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
 
-        # The driver builds a supplementary DOCX for every paper, so the
-        # bundle of one without a supplement must leave it out.
+        # The bundle of a paper without a supplement leaves one out, even
+        # when build/ holds a supplementary DOCX from an earlier build.
         if "{#sec:supp" not in (paper / "main.md").read_text():
-            result, out = package_copy(paper, work, journal)
-            supplement = (paper / "build" / "supplement.docx").read_bytes()
-            shipped = [n for n, b in bundle_files(out).items() if b == supplement]
+            stale = b"a supplementary DOCX left by an earlier build"
+            result, out = package_copy(
+                paper, work, journal, files={"build/supplement.docx": stale}
+            )
+            shipped = [n for n, b in bundle_files(out).items() if b == stale]
             report.check(
                 result.returncode == 0 and out.exists() and not shipped,
                 "a paper without a supplement is packaged without one",
@@ -1543,6 +1545,14 @@ def main() -> None:
 
     supplement = build / "supplement.docx"
     declares_supplement = "{#sec:supp" in (paper / "main.md").read_text()
+    # A supplementary DOCX of a paper without a supplement would hold the
+    # byline alone, and could be sent to a journal as the supplement.
+    report.check(
+        supplement.exists() == declares_supplement,
+        "a supplementary DOCX is built exactly when the manuscript has a supplement",
+        f"supplement.docx exists: {supplement.exists()}; "
+        f"main.md labels a heading {{#sec:supp}}: {declares_supplement}",
+    )
     if supplement.exists() and declares_supplement:
         check_prose_kept(report, paper, supplement, "supplement")
         check_no_unresolved(report, supplement, "supplement")

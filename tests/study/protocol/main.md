@@ -11,5 +11,3 @@ The causal structure assumed is drawn in @fig:dag.
 # Research methods {#sec:methods}
 
 The analysis follows the plan written beside this protocol, after Babbage [@babbage1864].
-
-# Supplementary Material {#sec:supp}

@@ -128,7 +128,8 @@ run_paper() {
         local expected="$paper/expected-$side.md"
         [[ -f "$built" ]] || continue
 
-        # A supplement-less paper builds an empty supplement; nothing to record.
+        # A paper without a supplement has no supplementary DOCX to record;
+        # check-faithful.py fails it if one was built.
         if [[ "$side" == "supplement" ]] && ! grep -q '{#sec:supp' "$paper/main.md"; then
             continue
         fi

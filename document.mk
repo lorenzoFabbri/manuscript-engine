@@ -67,7 +67,7 @@ PDF := $(BUILD)/main.pdf
 .PHONY: help docx docx-live pdf bib submit check lint clean precheck paper-yml have-yq have-typst
 
 help::
-	@echo "make docx       build main.docx + supplement.docx"
+	@echo "make docx       build main.docx, and supplement.docx when there is a supplement"
 	@echo "make docx-live  same, with live Zotero citations you can refresh in Word"
 	@echo "make pdf        build main.pdf via Typst (main text and supplement in one file)"
 	@echo "make bib        refresh references.bib from your Zotero collection"
@@ -117,7 +117,7 @@ docx: precheck
 		--bibliography "$(REFERENCES_BIB)" \
 		--out-main "$(DOCX_MAIN)" --out-supplement "$(DOCX_SUPP)"
 	@echo "[paper] $(DOCX_MAIN)"
-	@echo "[paper] $(DOCX_SUPP)"
+	@test ! -f "$(DOCX_SUPP)" || echo "[paper] $(DOCX_SUPP)"
 
 # Citations become Zotero fields rather than formatted text, so co-authors can
 # add and refresh references in Word during revision. Without build.csl the

@@ -61,7 +61,8 @@ Per paper, against the source rather than a recording:
 - two files given one name stop packaging, with exit 3 and both files named: a checklist name without `{std}`, for a copy of `editorial` that sends two checklists
 - a limit the packager cannot read stops packaging and is named, with exit 9 and no traceback: `main-text` for `main_text`, and `"4,000"`; on copies of `editorial`
 - a tar bundle is written as `submission-<journal>.tar.gz` and a folder as `submission-<journal>`, though `make submit` asks for a `.zip`; on copies of `editorial` with throwaway profiles
-- a paper without a supplement is packaged without a supplementary file, though the driver builds one for every paper; checked once, on a copy of `editorial`, packaged through a copy of the packager
+- a supplementary DOCX is built exactly when the manuscript labels a heading `{#sec:supp}`, so `editorial` has none
+- a paper without a supplement is packaged without a supplementary file, even when `build/` holds one left by an earlier build; checked once, on a copy of `editorial` given such a file, packaged through a copy of the packager
 - over a limit, packaging stops and points at `build.limits` in `paper.yml`, the one way past it `make submit` has, on a copy of the paper with its main-text limit set to one word
 - the bundle carries every checklist the paper names, from `build.checklists` in `paper.yml` or, without it, from the profile; `causal-cohort` names STROBE and RECORD
 - packaging for a profile that awaits a check against its page says so: `ije`, listed in `check-faithful.py`, must print the unverified warning
@@ -73,7 +74,7 @@ Per paper, against the source rather than a recording:
 
 Per document of the study, with the rest of the repository locked:
 
-- every target succeeds and writes its outputs into the document's own `build/`
+- every target succeeds and writes its outputs into the document's own `build/`: a supplementary DOCX for `manuscript`, which has a supplement and whose bundle carries it, and none for `protocol`, which has none
 - nothing outside the document changed, compared by checksum, which catches a write the permissions did not stop, as when the suite runs as root
 - the document carries its own title and not its neighbour's
 - only the document with a `reference-doc.docx` is styled by it
@@ -193,6 +194,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | the packager reading only the limit keys it knows, or comparing a limit that is not a number | the unreadable-limit checks, on `editorial` |
 | the packager keeping the `.zip` that `make submit` passes for a tar or folder bundle | the bundle-name checks, on `editorial` |
 | the packager shipping `supplement.docx` for a paper without a supplement | the supplement check, on `editorial` |
+| the driver writing `supplement.docx` for a manuscript with no `{#sec:supp}` heading | the supplementary-DOCX check, on `editorial`, and the study's outputs check, on `protocol` |
 | telling the author to re-run with `--ignore-limits` | the over-a-limit check |
 | the packager reading only the profile's checklists | the bundle's checklists, on `causal-cohort` |
 | the packager ignoring `max_figures` or `max_tables`, or skipping a table or figure whose file is missing | the packaging stops, on `editorial` |

@@ -8,7 +8,8 @@
 #
 # DOCX builds run pandoc twice on the full document:
 #   Build 1: all filters + split with --metadata=include-supplement:false → main.docx
-#   Build 2: all filters + split with --metadata=include-main:false → supplement.docx
+#   Build 2: all filters + split with --metadata=include-main:false → supplement.docx,
+#            only when the manuscript has a heading labelled {#sec:supp}
 #
 # Every filter sees the full document before the split filter removes sections.
 # crossref-preprocess.lua handles supplementary numbering (Figure S1, Table S1)
@@ -473,6 +474,18 @@ run_pandoc() {
     rm -f "$log"
 }
 
+# "yes" when the manuscript has a supplement: a heading labelled {#sec:supp},
+# at the top level or inside a div, as main-supplement-split finds it. The
+# manuscript is parsed as the build parses it, since a search of the text
+# would also match the label in a code block.
+has_supplement() {
+    pandoc lua -e '
+        local doc = pandoc.read(io.read("a"), "markdown+smart+tex_math_dollars+yaml_metadata_block")
+        local found = false
+        doc:walk({ Header = function(h) found = found or h.identifier == "sec:supp" end })
+        io.write(found and "yes" or "no")' < "$INPUT"
+}
+
 case "$FORMAT" in
     docx)
         [[ -z "$OUT_MAIN" ]] && { echo "[driver] ERROR: --out-main required for --format docx" >&2; exit 2; }
@@ -492,19 +505,28 @@ case "$FORMAT" in
             ${REFERENCE_DOC:+"--reference-doc"} ${REFERENCE_DOC:+"$REFERENCE_DOC"} \
             --to docx
 
-        # Build 2: every filter runs; the split drops the main text.
-        echo "[driver] === Building supplement document ==="
-        collect_filters docx supplement
-        SUPP_FILTERS=("${COLLECTED_FILTERS[@]+"${COLLECTED_FILTERS[@]}"}")
-        build_input_args
-        build_cite_args
+        # A manuscript without a heading labelled {#sec:supp} has no
+        # supplement, and a supplementary DOCX would hold the byline alone. One
+        # left by an earlier build is removed, so build/ never offers a stale
+        # supplement to send.
+        if [[ "$(has_supplement)" != yes ]]; then
+            rm -f "$OUT_SUPPLEMENT"
+            echo "[driver] no heading is labelled {#sec:supp}, so there is no supplement and no $(basename "$OUT_SUPPLEMENT")"
+        else
+            # Build 2: every filter runs; the split drops the main text.
+            echo "[driver] === Building supplement document ==="
+            collect_filters docx supplement
+            SUPP_FILTERS=("${COLLECTED_FILTERS[@]+"${COLLECTED_FILTERS[@]}"}")
+            build_input_args
+            build_cite_args
 
-        run_pandoc "$OUT_SUPPLEMENT" "${INPUT_ARGS[@]}" \
-            "${SUPP_FILTERS[@]+"${SUPP_FILTERS[@]}"}" \
-            "${CITE_ARGS[@]}" \
-            --metadata=include-main:false \
-            ${REFERENCE_DOC:+"--reference-doc"} ${REFERENCE_DOC:+"$REFERENCE_DOC"} \
-            --to docx
+            run_pandoc "$OUT_SUPPLEMENT" "${INPUT_ARGS[@]}" \
+                "${SUPP_FILTERS[@]+"${SUPP_FILTERS[@]}"}" \
+                "${CITE_ARGS[@]}" \
+                --metadata=include-main:false \
+                ${REFERENCE_DOC:+"--reference-doc"} ${REFERENCE_DOC:+"$REFERENCE_DOC"} \
+                --to docx
+        fi
         ;;
 
     typst)
