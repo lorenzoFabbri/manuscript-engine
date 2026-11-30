@@ -1971,7 +1971,16 @@ do
             module.request.params.citekeys = citekeys
             local url = module.url ..
                             utils.urlencode(json.encode(module.request))
-            local mt, body = pandoc.mediabag.fetch(url, '.')
+            -- curl rather than pandoc.mediabag.fetch: pandoc sends every
+            -- request through $http_proxy, whatever no_proxy says, so with a
+            -- proxy set the citekeys would leave the machine and the request
+            -- would never reach Zotero.
+            local fetched, body = pcall(pandoc.pipe, 'curl',
+                {'-s', '-f', '-g', '--noproxy', '*', '-m', '60', url}, '')
+            if not fetched then
+                print('could not fetch Zotero items: ' .. tostring(body))
+                return
+            end
             local ok, response = pcall(json.decode, body)
             if not ok then
                 print('could not fetch Zotero items: ' .. response .. '(' ..

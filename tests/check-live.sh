@@ -2,15 +2,17 @@
 # check-live.sh — build the live-citation DOCX without Zotero.
 #
 # The live-citation build asks Better BibTeX for each citation, so a real build
-# depends on Zotero running and on what is in its library. What the driver adds
-# around those citations does not: the document preferences Zotero reads on
-# the first Refresh, and the build log's account of the fields. So the document
-# under tests/live/ holds its Zotero fields as raw OpenXML and cites nothing,
-# which leaves zotero.lua nothing to ask, and the one probe the driver makes,
-# with curl, is answered by a stand-in on PATH. Nothing here opens a connection.
+# depends on Zotero running and on what is in its library. Every request the
+# build makes, the driver's probe and zotero.lua's lookup, goes through curl,
+# so a stand-in curl first on PATH answers as Better BibTeX would, from a
+# library of its own. Nothing here opens a connection.
 #
-# The document is built once per style shipped in styles/, through document.mk,
-# and then by the steps below the loop, each of which says what it holds.
+# What the driver adds around the citations does not depend on the library:
+# the document preferences Zotero reads on the first Refresh, and the build
+# log's account of the fields. So the document under tests/live/ holds its
+# Zotero fields as raw OpenXML and cites nothing, and it is built once per
+# style shipped in styles/, through document.mk. The steps below the loop each
+# say what they hold; the lookup step cites works the stand-in's library has.
 #
 # Usage: check-live.sh
 # Exit codes: 0 passed, 1 a failure, 2 the harness could not run.
@@ -23,11 +25,45 @@ FIXTURE="$ENGINE_ROOT/tests/live"
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/engine-live.XXXXXX") || { echo "[live] ERROR: cannot create a temporary directory" >&2; exit 2; }
 trap 'rm -rf "$tmp"' EXIT
 
+# Stands in for curl talking to Better BibTeX: "ready" to the probe, and to
+# zotero.lua's JSON-RPC request the items of its library, or for a key it
+# lacks the error code Better BibTeX gives, 0 for none and the count for
+# several. A request without --noproxy '*' fails as one sent to a proxy
+# would, since outside this test it could leave the machine.
 mkdir "$tmp/bin"
 cat > "$tmp/bin/curl" <<'EOF'
-#!/bin/sh
-# Stands in for Better BibTeX's answer to the driver's probe.
-printf 'ready'
+#!/usr/bin/env python3
+import json
+import sys
+import urllib.parse
+
+LIBRARY = {
+    "lovelace1843": {
+        "id": "lovelace1843",
+        "type": "article-journal",
+        "title": "Notes on the analytical engine",
+        "author": [{"family": "Lovelace", "given": "Ada"}],
+        "issued": {"date-parts": [[1843]]},
+        "custom": {"itemID": 1, "uri": "http://zotero.org/users/local/test/items/LOVELACE"},
+    },
+}
+args = sys.argv[1:]
+if "--noproxy" not in args or args[args.index("--noproxy") + 1 :][:1] != ["*"]:
+    sys.exit(7)
+url = next((a for a in args if a.startswith("http://127.0.0.1:23119/")), "")
+if "/better-bibtex/cayw?probe=probe" in url:
+    sys.stdout.write("ready")
+elif "/better-bibtex/json-rpc?" in url:
+    request = json.loads(urllib.parse.unquote(url.split("?", 1)[1]))
+    items, errors = {}, {}
+    for key in request["params"]["citekeys"]:
+        if key in LIBRARY:
+            items[key] = LIBRARY[key]
+        else:
+            errors[key] = 2 if key.startswith("twice") else 0
+    sys.stdout.write(json.dumps({"jsonrpc": "2.0", "result": {"items": items, "errors": errors}}))
+else:
+    sys.exit(7)
 EOF
 chmod +x "$tmp/bin/curl"
 
@@ -176,21 +212,48 @@ elif ! grep -qF "install engine/styles/apa.csl in Zotero" "$doc/log"; then
     fail "no build.csl: the advice names $(grep -o 'install [^ ]*' "$doc/log"), not engine/styles/apa.csl"
 fi
 
+# zotero.lua asks Better BibTeX for every key the document cites, and each
+# answer becomes a Zotero field: here one bracketed citation and one in-text,
+# whose author's name is written before its field. The build runs with a
+# proxy set that nothing answers, so a lookup sent through it fails.
+doc="$tmp/lookup"
+mkdir "$doc"
+printf 'title: "Lookup"\nbuild:\n  csl: apa\n' > "$doc/paper.yml"
+printf 'The engine was described [@lovelace1843], and @lovelace1843 wrote the notes.\n' > "$doc/main.md"
+ln -s "$ENGINE_ROOT" "$doc/engine"
+if ! env -u no_proxy -u NO_PROXY http_proxy=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 \
+    PATH="$tmp/bin:$PATH" make --no-print-directory -C "$doc" \
+    -f "$ENGINE_ROOT/document.mk" ENGINE=engine docx-live > "$doc/log" 2>&1; then
+    fail "lookup: the live build failed: $(tail -3 "$doc/log" | tr '\n' ' ')"
+elif ! grep -qF "[driver] 2 Zotero fields in main.docx" "$doc/log"; then
+    fail "lookup: the log does not count 2 Zotero fields: $(grep 'Zotero fields in main' "$doc/log")"
+elif ! unzip -p "$doc/build/main.docx" word/document.xml | python3 -c '
+import sys
+xml = sys.stdin.read()
+ok = xml.count("http://zotero.org/users/local/test/items/LOVELACE") == 2 \
+    and "<w:t xml:space=\"preserve\">Lovelace </w:t>" in xml
+sys.exit(0 if ok else 1)
+'; then
+    fail "lookup: main.docx lacks the two fields for the item Zotero returned, or the in-text author"
+fi
+
 # refresh-bib.sh, behind `make bib`, against a stand-in for Better BibTeX:
 # a curl that answers the probe with $PROBE_BODY and the collection request
 # with $EXPORT_BODY and status $EXPORT_STATUS, by default one BibTeX entry and
-# 200.
+# 200. Called without --noproxy '*', it fails as a request sent to a proxy
+# would.
 bib="$tmp/bib"
 mkdir -p "$bib/bin"
 cat > "$bib/bin/curl" <<'STUB'
 #!/bin/sh
-out="" fmt="" url=""
+out="" fmt="" url="" noproxy=""
 entry='@article{key2020, title = {T}, year = {2020}}'
 while [ $# -gt 0 ]; do
     case "$1" in
         -o) out="$2"; shift 2 ;;
         -w) fmt="$2"; shift 2 ;;
         -m) shift 2 ;;
+        --noproxy) noproxy="$2"; shift 2 ;;
         -*) shift ;;
         *) url="$1"; shift ;;
     esac
@@ -200,6 +263,7 @@ case "$url" in
     *collection*) body="${EXPORT_BODY-$entry}" ;;
     *) exit 7 ;;
 esac
+[ "$noproxy" = "*" ] || exit 7
 if [ -n "$out" ]; then printf '%s\n' "$body" > "$out"; else printf '%s' "$body"; fi
 [ -n "$fmt" ] && printf '%s' "${EXPORT_STATUS:-200}"
 exit 0

@@ -270,8 +270,10 @@ build_cite_args() {
         }
         # Better BibTeX answers this probe with the literal body "ready". Any
         # other response means the port is open but the plugin is not there,
-        # which would otherwise reach zotero.lua and resolve nothing.
-        if [[ "$(curl -s -m 5 "http://127.0.0.1:23119/better-bibtex/cayw?probe=probe" || true)" != "ready" ]]; then
+        # which would otherwise reach zotero.lua and resolve nothing. curl
+        # sends even a request for 127.0.0.1 through $http_proxy unless
+        # no_proxy lists it, hence --noproxy.
+        if [[ "$(curl -s --noproxy "*" -m 5 "http://127.0.0.1:23119/better-bibtex/cayw?probe=probe" || true)" != "ready" ]]; then
             echo "[driver] ERROR: live citations need Zotero running with Better BibTeX." >&2
             echo "[driver]        127.0.0.1:23119 did not answer as Better BibTeX." >&2
             echo "[driver]        Start Zotero, or use 'make docx'." >&2

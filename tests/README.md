@@ -89,15 +89,17 @@ From the study's root, through `study.mk`:
 
 ## The live-citation build
 
-`make docx-live` asks Better BibTeX for each citation, so a real build depends on Zotero and on its library. What the driver writes around the fields does not, and `check-live.sh` builds it without Zotero, through `make docx-live` on a copy of the document whose `paper.yml` names each style in turn. The document under `live/` holds three Zotero fields as raw OpenXML in one paragraph and cites nothing, so `zotero.lua` has nothing to ask, and the driver's one probe, made with `curl`, is answered by a stand-in placed first on `PATH`. Nothing opens a connection. The document is built once per style in `../styles/`, and each build is checked for three things:
+`make docx-live` asks Better BibTeX for each citation, so a real build depends on Zotero and on its library. Both requests a live build makes, the driver's probe and the lookup in `zotero.lua`, go through `curl`, so `check-live.sh` builds without Zotero: a stand-in `curl` placed first on `PATH` answers as Better BibTeX would, from a library of one item, and fails any request that lacks `--noproxy '*'`, as a request sent to a proxy would. Nothing opens a connection.
+
+What the driver writes around the fields does not depend on the library. The document under `live/` holds three Zotero fields as raw OpenXML in one paragraph and cites nothing, and it is built through `make docx-live` on a copy whose `paper.yml` names each style in `../styles/` in turn. Each build is checked for three things:
 
 - `ZOTERO_PREF_1` names the style by the id its Citation Style Language (CSL) file declares, read from the file with an XML parser. Zotero fetches a style it does not have from zotero.org on the first Refresh, so a guessed id would format the document in whatever that address serves.
 - the build log counts every field, three, though pandoc writes all three on one line of `document.xml`
 - the `{#refs}` div becomes a Zotero bibliography field, one Bibliography paragraph with the code the Word plugin writes, so the first Refresh fills the reference list
 
-Three more builds follow. One uses a copy of a style whose id holds a double quote, which must reach `ZOTERO_PREF_1` escaped under any bash. One holds a citation escaped in the source, which reaches the DOCX as text Word cannot refresh, so the driver must stop with exit 6 and leave none of the temporary files it made, recorded by a stand-in `mktemp`. The last leaves `build.csl` empty, and the advice `make docx-live` prints after it must name `apa.csl`, the style the driver falls back to.
+Four more builds follow. One cites the stand-in's item in brackets and in the text, with `http_proxy` set to an address nothing answers and `no_proxy` unset, and must write two fields naming the item's Zotero URI, the in-text one preceded by the author's name. One uses a copy of a style whose id holds a double quote, which must reach `ZOTERO_PREF_1` escaped under any bash. One holds a citation escaped in the source, which reaches the DOCX as text Word cannot refresh, so the driver must stop with exit 6 and leave none of the temporary files it made, recorded by a stand-in `mktemp`. The last leaves `build.csl` empty, and the advice `make docx-live` prints after it must name `apa.csl`, the style the driver falls back to.
 
-`refresh-bib.sh`, behind `make bib`, runs against a stand-in `curl` too. A probe answered with anything but `ready`, as a server on Zotero's port without Better BibTeX would answer, must stop it with exit 4. A refresh that succeeds must leave `references.bib` with the mode the umask gives a new file, not the owner-only mode of the temporary file it was written to. An export with no entries must stop it with exit 6, and one Better BibTeX answers with HTTP 404 with exit 5, each leaving the existing `references.bib` byte for byte as it was.
+`refresh-bib.sh`, behind `make bib`, runs against a stand-in `curl` too, which also fails a request without `--noproxy '*'`. A probe answered with anything but `ready`, as a server on Zotero's port without Better BibTeX would answer, must stop it with exit 4. A refresh that succeeds must leave `references.bib` with the mode the umask gives a new file, not the owner-only mode of the temporary file it was written to. An export with no entries must stop it with exit 6, and one Better BibTeX answers with HTTP 404 with exit 5, each leaving the existing `references.bib` byte for byte as it was.
 
 ## Results that must stop the build
 
@@ -220,6 +222,8 @@ The checks are worth having only if they fail when they should. Each one was con
 | the driver building on without a `--metadata-file` it was given | `results-cases/paper-yml-absent` |
 | the driver stopping on pandoc's failure with exit 1 instead of 5 | every case with an `exits-with` file, and `check-driver.sh` |
 | a filter stopping the build with `error()`, which pandoc follows with a Lua stack traceback | every case with a `fails-with` file |
+| `zotero.lua` asking Better BibTeX through `pandoc.mediabag.fetch`, which sends the request through `$http_proxy` whatever `no_proxy` says | the live-citation build's lookup step |
+| the driver's probe, or a `curl` in `refresh-bib.sh`, without `--noproxy '*'` | every live-citation build, and the steps for `refresh-bib.sh` in `check-live.sh` |
 | `check-faithful.py` reading `digits` from a result span without asking whether it has one | the checker's own check, on a copy of `kitchen-sink` |
 | a value the Python here may not have, such as a regex match that can be `None`, used as if it were there | `make lint`, whose pyright step checks `tests/` and the packager |
 | a bare `mktemp` in the driver, which macOS answers with a file under `/var/folders` whatever `TMPDIR` says | the suite's stand-in `mktemp`, on every paper, case, study document and live build |

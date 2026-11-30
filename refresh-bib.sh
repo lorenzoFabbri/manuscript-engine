@@ -13,11 +13,15 @@ COLLECTION="${1:?collection path required}"
 OUT="${2:?output path required}"
 BBT="http://127.0.0.1:23119/better-bibtex"
 
+# Every request names --noproxy: curl sends even a request for 127.0.0.1
+# through $http_proxy unless no_proxy lists it, and the request would then
+# leave the machine.
+#
 # Better BibTeX answers this probe with the literal body "ready", as the
 # driver's live-citation build requires too. Any other answer means the port is open but
 # the plugin is not there, and the collection request would then fail with
 # advice about the collection path.
-if [[ "$(curl -s -m 5 "$BBT/cayw?probe=probe" || true)" != "ready" ]]; then
+if [[ "$(curl -s --noproxy "*" -m 5 "$BBT/cayw?probe=probe" || true)" != "ready" ]]; then
     echo "[bib] ERROR: Zotero with Better BibTeX is not answering on 127.0.0.1:23119." >&2
     echo "[bib]        Start Zotero, with Better BibTeX installed, and try again." >&2
     exit 4
@@ -27,7 +31,7 @@ encoded=$(python3 -c 'import urllib.parse,sys; print(urllib.parse.quote(sys.argv
 tmp=$(mktemp "${TMPDIR:-/tmp}/engine-bib.XXXXXX")
 trap 'rm -f "$tmp"' EXIT
 
-status=$(curl -s -m 120 -o "$tmp" -w '%{http_code}' "$BBT/collection?/1/${encoded}.bibtex")
+status=$(curl -s --noproxy "*" -m 120 -o "$tmp" -w '%{http_code}' "$BBT/collection?/1/${encoded}.bibtex")
 
 if [[ "$status" != "200" ]]; then
     echo "[bib] ERROR: Better BibTeX returned HTTP $status for '$COLLECTION'." >&2

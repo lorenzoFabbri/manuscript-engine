@@ -1,6 +1,6 @@
 # filters/
 
-Each filter does one thing to the document tree. `pipeline.yml` declares the order they run in, and the complete papers under `tests/papers/` exercise every filter except `zotero.lua`, which runs only in the live-citation build, `make docx-live`, and needs a running Zotero.
+Each filter does one thing to the document tree. `pipeline.yml` declares the order they run in, and the complete papers under `tests/papers/` exercise every filter except `zotero.lua`, which runs only in the live-citation build, `make docx-live`. `../tests/check-live.sh` runs it against a stand-in for Better BibTeX.
 
 Filters transform the abstract syntax tree and nothing else. Cross-references are pandoc-crossref's job, citation rendering is citeproc's, and checking prose is not a build-time concern.
 
@@ -35,7 +35,7 @@ A Lua filter has no dependency mechanism — pandoc takes a path — so third-pa
 
 `scholarly-metadata.lua` and `author-info-blocks.lua` last changed upstream in December 2021 and February 2021, and `pandoc/lua-filters` has cut no release since November 2021. Treat them as forks: the problem they solve — turning `author:` and `institute:` into a byline with affiliations, correspondence and ORCIDs — has not moved, and neither have they. Nothing upstream is worth watching for. `pandoc-scholar`, which repackaged the same filters, says in its own README that it is unmaintained.
 
-`zotero.lua` is the opposite: Better BibTeX ships releases monthly. The copy here is upstream's file of March 2026, which still reported revision `199d652`. Upstream has changed it three times since, in October 2026, and now reports `5904ae6`; none of the three reaches a DOCX built here. The first, of 5 October, re-bundled the file's modules without changing them, removed the `print(url)` debug line that this copy had already removed, and fixed issue #3623, under which `transferable` always failed; the driver never sets that option. The other two, of 5 and 6 October, make the OpenDocument Text (ODT) writer's document handler run at all (upstream had named it `Doc`, which pandoc never calls) and move the ODT transfer notice into a paragraph, and this engine does not build ODT. Re-vendoring at revision `5904ae6` would change nothing in a DOCX or a PDF, and the filter runs in no test, so `make check` could not check a refresh. Check again when Better BibTeX changes behaviour you need, not on a schedule.
+`zotero.lua` is the opposite: Better BibTeX ships releases monthly. The copy here is upstream's file of March 2026, which still reported revision `199d652`. Upstream has changed it three times since, in October 2026, and now reports `5904ae6`; none of the three reaches a DOCX built here. The first, of 5 October, re-bundled the file's modules without changing them, removed the `print(url)` debug line that this copy had already removed, and fixed issue #3623, under which `transferable` always failed; the driver never sets that option. The other two, of 5 and 6 October, make the OpenDocument Text (ODT) writer's document handler run at all (upstream had named it `Doc`, which pandoc never calls) and move the ODT transfer notice into a paragraph, and this engine does not build ODT. Re-vendoring at revision `5904ae6` would change nothing in a DOCX or a PDF. `make check` checks a refresh only as far as its stand-in for Better BibTeX reaches: the lookup and the fields written for the answer; what Zotero's Word plugin does with the fields on Refresh it cannot check. Check again when Better BibTeX changes behaviour you need, not on a schedule.
 
 All three have been reformatted to the layout used here, so a refresh is a re-application rather than a diff. Two carry behavioural changes as well, listed below; `scholarly-metadata.lua` has none recorded.
 
@@ -52,8 +52,9 @@ All three have been reformatted to the layout used here, so a refresh is a re-ap
 - a debug line that printed the request URL is removed
 - `author_in_text_name` is added and called in place of upstream's `itemData.custom.author`, which Better BibTeX returns empty. Without it an in-text `@key` is silently left as plain text instead of becoming a Zotero field.
 - in a DOCX, the `{#refs}` div becomes a Zotero bibliography field, `zotero_bibl_docx`, written as the Word plugin's Add/Edit Bibliography writes one; upstream writes the field for ODT only, which left the live DOCX's reference list empty
+- the request to Better BibTeX goes through `curl` with `--noproxy '*'`, where upstream calls `pandoc.mediabag.fetch`. Pandoc sends every request through `$http_proxy` whatever `no_proxy` says, so with a proxy set the citekeys left the machine and the request never reached Zotero.
 
-To refresh it, download the file from the Better BibTeX link above, re-apply all four changes, and update the revision recorded here and in the file's header. The added function is the one easiest to lose.
+To refresh it, download the file from the Better BibTeX link above, re-apply all five changes, and update the revision recorded here and in the file's header. The added function is the one easiest to lose.
 
 ## Why lunajson stays
 
