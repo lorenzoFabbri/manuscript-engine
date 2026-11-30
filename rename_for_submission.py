@@ -190,7 +190,15 @@ def measure(paper_root: Path) -> dict:
 LIMIT_KEYS = ("abstract", "main_text", "references")
 
 
-def read_limits(paper_root: Path) -> dict:
+def read_build(paper_root: Path) -> dict:
+    """The build block of paper.yml, or nothing when there is no paper.yml."""
+    paper_yml = paper_root / "paper.yml"
+    if not paper_yml.exists():
+        return {}
+    return read_yaml(paper_yml).get("build") or {}
+
+
+def read_limits(build: dict) -> dict:
     """The journal's limits, as recorded by the author in paper.yml.
 
     A limit the packager cannot read stops it: one under a key it does not
@@ -198,11 +206,7 @@ def read_limits(paper_root: Path) -> dict:
     "4,000", would otherwise be skipped and a paper over the journal's limit
     packaged without a word.
     """
-    paper_yml = paper_root / "paper.yml"
-    if not paper_yml.exists():
-        return {}
-    data = read_yaml(paper_yml)
-    limits = (data.get("build") or {}).get("limits") or {}
+    limits = build.get("limits") or {}
     if not isinstance(limits, dict):
         sys.stderr.write(
             "[packager] ERROR: build.limits in paper.yml must map each limit to a "
@@ -231,7 +235,7 @@ def read_limits(paper_root: Path) -> dict:
     return {k: limits[k] for k in LIMIT_KEYS if limits.get(k)}
 
 
-def read_checklists(paper_root: Path, rules: JournalRules) -> list[str]:
+def read_checklists(build: dict, rules: JournalRules) -> list[str]:
     """The reporting checklists this paper sends.
 
     A journal's profile names the checklists its usual article needs, but which
@@ -240,9 +244,7 @@ def read_checklists(paper_root: Path, rules: JournalRules) -> list[str]:
     under build.checklists in paper.yml, the one file a paper edits, replaces
     the profile's.
     """
-    paper_yml = paper_root / "paper.yml"
-    data = read_yaml(paper_yml) if paper_yml.exists() else {}
-    own = (data.get("build") or {}).get("checklists")
+    own = build.get("checklists")
     if own is None:
         return list(rules.checklist_required)
     if isinstance(own, str):
@@ -522,10 +524,10 @@ def collect_cover_letter(
 
 
 def collect_checklists(
-    paper_root: Path, rules: JournalRules, out_dir: Path
+    paper_root: Path, rules: JournalRules, out_dir: Path, wanted: list[str]
 ) -> list[Path]:
     collected = []
-    for std in read_checklists(paper_root, rules):
+    for std in wanted:
         for ext in ("pdf", "docx", "md"):
             src = paper_root / "checklists" / f"{std}.{ext}"
             if src.exists():
@@ -613,7 +615,8 @@ def main() -> None:
             sys.stderr.write(f"[packager]       {rules.source_url}\n")
 
     stats = measure(paper_root)
-    limits = read_limits(paper_root)
+    build = read_build(paper_root)
+    limits = read_limits(build)
     if not limits:
         sys.stderr.write(
             "[packager] WARN: no build.limits in paper.yml, so nothing is checked "
@@ -641,7 +644,9 @@ def main() -> None:
         figures = collect_figures(paper_root, rules, staging, stats)
         tables = collect_tables(paper_root, rules, staging, stats)
         cover = collect_cover_letter(paper_root, rules, staging)
-        checklists = collect_checklists(paper_root, rules, staging)
+        checklists = collect_checklists(
+            paper_root, rules, staging, read_checklists(build, rules)
+        )
         written = bundle(staging, rules.bundle_format, args.out)
 
     sys.stderr.write(f"[packager] wrote {written}\n")
