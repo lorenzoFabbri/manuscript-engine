@@ -224,11 +224,24 @@ results_args() {
 # document property named ZOTERO_PREF_1, and refuses to refresh citations
 # without one. fieldType is `Field` because that is what the Word plugin
 # accepts; `ReferenceMark` is the OpenDocument equivalent.
+#
+# The style is named by the id its CSL file declares, which need not end in the
+# file's name: vancouver.csl is nlm-citation-sequence. Zotero looks the id up
+# among its installed styles, and when it has none of that id on zotero.org it
+# downloads one from there on the first Refresh without asking. Naming the id
+# of the file the static build used is what lets a Zotero holding that file use
+# it, rather than whatever zotero.org serves under a guessed name.
 zotero_prefs() {
     printf '<data data-version="3" zotero-version="5.0.89">%s%s%s</data>' \
         '<session id="OGe1IYVe"/>' \
-        "<style id=\"http://www.zotero.org/styles/${1}\" locale=\"en-US\" hasBibliography=\"1\" bibliographyStyleHasBeenSet=\"0\"/>" \
+        "<style id=\"${1//\"/&quot;}\" locale=\"en-US\" hasBibliography=\"1\" bibliographyStyleHasBeenSet=\"0\"/>" \
         '<prefs><pref name="fieldType" value="Field"/></prefs>'
+}
+
+# The first <id> in a CSL file is the style's own, in <info>. The text is
+# already XML-escaped, as it was in the file.
+csl_style_id() {
+    sed -n 's:.*<id>[[:space:]]*\([^<]*[^<[:space:]]\)[[:space:]]*</id>.*:\1:p' "$1" | head -1
 }
 
 build_cite_args() {
@@ -248,15 +261,27 @@ build_cite_args() {
             exit 4
         fi
         local style="${CSL_NAME:-apa}"
+        local style_file="${CSL:-$ENGINE_ROOT/styles/$style.csl}" style_id=""
+        [[ -f "$style_file" ]] && style_id=$(csl_style_id "$style_file")
+        if [[ -z "$style_id" ]]; then
+            echo "[driver] ERROR: live citations name their style to Zotero by the id in its CSL file," >&2
+            if [[ -f "$style_file" ]]; then
+                echo "[driver]        and $style_file declares no <id>." >&2
+            else
+                echo "[driver]        and $style_file is not there." >&2
+            fi
+            echo "[driver]        Check build.csl in paper.yml against the engine's styles/ directory." >&2
+            exit 3
+        fi
         args+=(
             --lua-filter "$ENGINE_ROOT/filters/zotero.lua"
             --metadata "zotero-csl-style=$style"
             # Without this an in-text "@key showed that" is left as literal
             # text while bracketed citations become fields.
             --metadata "zotero-author-in-text=true"
-            --metadata "ZOTERO_PREF_1=$(zotero_prefs "$style")"
+            --metadata "ZOTERO_PREF_1=$(zotero_prefs "$style_id")"
         )
-        echo "[driver] citations: live Zotero fields (style: $style)"
+        echo "[driver] citations: live Zotero fields (style: $style, Zotero id $style_id)"
     else
         args+=(--citeproc)
         echo "[driver] citations: citeproc against $BIBLIOGRAPHY"

@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# check-live.sh — build the live-citation DOCX without Zotero.
+#
+# The live lane asks Better BibTeX for each citation, so a real build depends
+# on Zotero running and on what is in its library. What the driver adds around
+# those citations does not: the document preferences Zotero reads on the first
+# Refresh, and the build log's account of the fields. So the document under
+# tests/live/ holds its Zotero fields as raw OpenXML and cites nothing, which
+# leaves zotero.lua nothing to ask, and the one probe the driver makes, with
+# curl, is answered by a stand-in on PATH. Nothing here opens a connection.
+#
+# The document is built once per style shipped in styles/.
+#
+# Usage: check-live.sh
+# Exit codes: 0 passed, 1 a failure, 2 the harness could not run.
+
+set -uo pipefail
+
+ENGINE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+FIXTURE="$ENGINE_ROOT/tests/live"
+
+tmp=$(mktemp -d) || { echo "[live] ERROR: cannot create a temporary directory" >&2; exit 2; }
+trap 'rm -rf "$tmp"' EXIT
+
+mkdir "$tmp/bin"
+cat > "$tmp/bin/curl" <<'EOF'
+#!/bin/sh
+# Stands in for Better BibTeX's answer to the driver's probe.
+printf 'ready'
+EOF
+chmod +x "$tmp/bin/curl"
+
+failures=()
+fail() { failures+=("$1"); }
+
+# The style a CSL file names itself by, read with an XML parser rather than
+# the driver's own extraction, so the check is not the driver asked about
+# itself.
+csl_id() {
+    python3 - "$1" <<'EOF'
+import sys
+import xml.etree.ElementTree as ET
+ns = {"csl": "http://purl.org/net/xbiblio/csl"}
+node = ET.parse(sys.argv[1]).getroot().find("csl:info/csl:id", ns)
+print(node.text.strip() if node is not None and node.text else "")
+EOF
+}
+
+# The style the built document's ZOTERO_PREF_1 names, or nothing.
+pref_style_id() {
+    unzip -p "$1" docProps/custom.xml 2>/dev/null | python3 -c '
+import sys
+import xml.etree.ElementTree as ET
+custom = ET.fromstring(sys.stdin.read() or "<x/>")
+for prop in custom:
+    if prop.get("name") == "ZOTERO_PREF_1":
+        style = ET.fromstring("".join(prop.itertext())).find("style")
+        print(style.get("id") if style is not None else "")
+'
+}
+
+styles=()
+for csl in "$ENGINE_ROOT"/styles/*.csl; do
+    name=$(basename "$csl" .csl)
+    styles+=("$name")
+    out="$tmp/$name"
+    mkdir "$out"
+
+    if ! PATH="$tmp/bin:$PATH" "$ENGINE_ROOT/run-pipeline.sh" \
+        --input "$FIXTURE/main.md" --metadata-file "$FIXTURE/paper.yml" \
+        --pipeline "$ENGINE_ROOT/pipeline.yml" --format docx --bib-mode live \
+        --csl-name "$name" --csl "$csl" \
+        --out-main "$out/main.docx" --out-supplement "$out/supplement.docx" \
+        > "$out/log" 2>&1; then
+        fail "$name: the live build failed: $(tail -3 "$out/log" | tr '\n' ' ')"
+        continue
+    fi
+
+    # Zotero looks a document's style up by this id, and fetches it from
+    # zotero.org when it has no style of that id. The id the engine's own file
+    # declares is the one that names the style the static build used.
+    want=$(csl_id "$csl")
+    got=$(pref_style_id "$out/main.docx")
+    if [[ -z "$want" ]]; then
+        fail "$name: styles/$name.csl declares no <id>"
+    elif [[ "$got" != "$want" ]]; then
+        fail "$name: ZOTERO_PREF_1 names ${got:-no style}, but styles/$name.csl is $want"
+    fi
+done
+
+if [[ ${#failures[@]} -gt 0 ]]; then
+    echo "[tests] FAIL live — the live-citation DOCX, built without Zotero"
+    for f in "${failures[@]}"; do echo "       $f"; done
+    exit 1
+fi
+echo "[tests] PASS live (${styles[*]})"
+exit 0

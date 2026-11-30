@@ -22,7 +22,7 @@ Every dependency is a binary on `PATH`, never a library inside an interpreter. T
 | `run-pipeline.sh` | invokes pandoc, once per output, twice for DOCX |
 | `filters/` | one job each. `README.md` there explains each and how to add one. |
 | `styles/` | CSL files, and `submission-rules/` per journal |
-| `tests/` | the complete papers under `tests/papers/`, each with its recorded rendering, and checks against the source; the study under `tests/study/`, built from an engine one level up; the documents under `tests/results-cases/`, which must stop on a number they cannot trace |
+| `tests/` | the complete papers under `tests/papers/`, each with its recorded rendering, and checks against the source; the study under `tests/study/`, built from an engine one level up; the documents under `tests/results-cases/`, which must stop on a number they cannot trace; the live-citation document under `tests/live/`, built with a stand-in for Zotero's answer |
 | `templates/` | the Typst theme, and where a Word reference-doc goes if you add one |
 | `crossref.yml` | pandoc-crossref's caption settings; it reads them only from a metadata file |
 

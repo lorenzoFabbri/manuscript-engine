@@ -49,7 +49,13 @@ Per document of the study, with the rest of the repository locked:
 - only the document with a `reference-doc.docx` is styled by it
 - no path into the study, absolute or `../engine`, reaches the DOCX or the PDF
 
-`make bib` and `make docx-live` are not run, because both talk to Zotero and the result would depend on whether it is running on the machine. `refresh-bib.sh` takes the collection and the output file as arguments and touches nothing else, and `docx-live` goes through the same driver as `docx`.
+`make bib` is not run, because it talks to Zotero and the result would depend on whether it is running on the machine. `refresh-bib.sh` takes the collection and the output file as arguments and touches nothing else.
+
+## The live-citation lane
+
+`make docx-live` asks Better BibTeX for each citation, so a real build depends on Zotero and on its library. What the driver writes around the fields does not, and `check-live.sh` builds it without Zotero. The document under `live/` holds three Zotero fields as raw OpenXML in one paragraph and cites nothing, so `zotero.lua` has nothing to ask, and the driver's one probe, made with `curl`, is answered by a stand-in placed first on `PATH`. Nothing opens a connection. The document is built once per style in `../styles/`, and each build is checked for one thing:
+
+- **`ZOTERO_PREF_1` names the style by the id its CSL file declares**, read from the file with an XML parser. Zotero fetches a style it does not have from zotero.org on the first Refresh, so a guessed id would format the document in whatever that address serves.
 
 ## Results that must stop the build
 
@@ -82,6 +88,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | the packager reading `paper.yml` from the folder above the document | the study's lock |
 | the driver writing a log beside the document's folder | the study's lock, and its snapshot when the lock is removed |
 | the driver writing a file into the engine | the study's lock |
+| naming the live document's style `http://www.zotero.org/styles/` followed by the file's name | the live lane's style id |
 | the driver dropping `--metadata-file` | the study's own-title check |
 | the driver dropping `--reference-doc` | the study's reference-document check |
 | the driver putting the document's folder into the DOCX's `subject` | the study's path check |

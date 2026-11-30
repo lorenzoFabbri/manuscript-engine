@@ -219,6 +219,14 @@ else
     fail=$((fail + 1)); failed_names+=("study")
 fi
 
+# The live-citation lane, built with a stand-in for Zotero's answer, for what
+# the driver writes around the fields: the style Zotero is told to use.
+if "$ENGINE_ROOT/tests/check-live.sh"; then
+    pass=$((pass + 1))
+else
+    fail=$((fail + 1)); failed_names+=("live")
+fi
+
 echo ""
 echo "[tests] summary: $pass passed, $fail failed"
 

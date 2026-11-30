@@ -4,6 +4,10 @@ Changes to the engine. A paper carries this file at `engine/CHANGELOG.md`; it is
 
 Releases are tagged from 2.3.0 onwards. The entries below that predate the split, when this repository was the paper template rather than the engine, have no tag and nothing pins them.
 
+## Unreleased
+
+- **`make docx-live` names the style Zotero should use by the id in its CSL file.** It wrote `http://www.zotero.org/styles/` followed by the file's name, but `vancouver.csl`, the template's default, declares `nlm-citation-sequence`, and `ama.csl` declares `american-medical-association`. A Zotero without a style of the named id downloads, on the first Refresh and without asking, whatever zotero.org serves at that address, or shows an error and then its preferences when nothing is served there. A live build whose style file is missing or declares no `<id>` now stops. `README.md` says what Zotero does with the id, and that installing the engine's own CSL file in Zotero once, from Settings, Cite, Add from File…, is what keeps the first Refresh from fetching anything. `tests/check-live.sh` builds the live document without Zotero for each shipped style and checks the id against the file.
+
 ## 3.4.0
 
 Numbers filled from the analysis's exported results, several documents of a study built from one engine, and checklist anchors that reach the DOCX under pandoc 3.12 and later.

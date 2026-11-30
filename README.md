@@ -37,6 +37,14 @@ The engine relies on one thing only: that it runs with the document folder as th
 
 Tags are never moved or deleted, because a paper's pin has to stay reachable from a ref this repository advertises. A pinned commit that stops being reachable is a paper nobody can clone.
 
+## Live citations in Word
+
+`make docx-live` writes each citation as a Zotero field and names the citation style in the document's preferences, the custom property `ZOTERO_PREF_1` that Zotero's Word plugin reads on the first Refresh. The style is named by the id its CSL file in `styles/` declares, which need not match the file's name: `vancouver.csl` is `http://www.zotero.org/styles/nlm-citation-sequence`, and `ama.csl` is `http://www.zotero.org/styles/american-medical-association`.
+
+Zotero formats the document with its installed style of that id. When it has none, Zotero downloads the style published at that address on zotero.org, without asking, as Zotero 10.0.9's integration code does for any id on zotero.org or citationstyles.org, and the document may then be formatted by a different revision of the style from the one `make docx` used. Opening the document preferences in Word first does not prevent the download, because Zotero checks the style before it shows them. To refresh with the engine's own style and nothing fetched, install its file in Zotero once, before the first Refresh: in Zotero's Settings, Cite, choose Add from File… and pick `engine/styles/<name>.csl`. Every later document in that style then refreshes directly.
+
+The build itself reaches nothing but Zotero on `127.0.0.1`.
+
 ## Numbers from the analysis
 
 A number the study reports is written in the manuscript as a pointer into the analysis's output, with the number of decimal places to print, and the build writes the value:
@@ -74,7 +82,7 @@ The build stops when a key resolves to nothing in the file, when `digits` is mis
 | `filters/` | one job each. `filters/README.md` explains each, and how to add one. |
 | `styles/` | CSL files, and `submission-rules/` — one profile per journal |
 | `templates/` | the Typst theme, and where a Word reference-doc goes if you add one |
-| `tests/` | five complete papers, a golden diff, and checks against the source; a study of two documents built from an engine one level up; documents that must stop on a number they cannot trace |
+| `tests/` | five complete papers, a golden diff, and checks against the source; a study of two documents built from an engine one level up; documents that must stop on a number they cannot trace; a live-citation document built without Zotero |
 | `rename_for_submission.py` | packages the journal bundle behind a paper's `make submit` |
 | `refresh-bib.sh` | rebuilds `references.bib` from a Zotero collection, behind a paper's `make bib` |
 | `crossref.yml` | pandoc-crossref's caption settings, which it reads only from a metadata file |
@@ -89,7 +97,7 @@ make check    # build the five test papers, the results cases and the study; dif
 make lint     # shellcheck, ruff, yamllint
 ```
 
-`make check` takes about twenty seconds and builds twenty-one documents, a DOCX pair and a PDF for each of the five papers and the two study documents, plus a submission bundle for each that names a journal and has figures. It also builds the eight documents under `tests/results-cases/` to DOCX: seven must stop with the message their case states, and one must build. `CLAUDE.md` holds the rules that are easy to break by accident, and how to cut a release.
+`make check` takes about twenty seconds and builds twenty-one documents, a DOCX pair and a PDF for each of the five papers and the two study documents, plus a submission bundle for each that names a journal and has figures. It also builds the eight documents under `tests/results-cases/` to DOCX: seven must stop with the message their case states, and one must build. Last, it builds the live-citation DOCX of `tests/live/` once per style in `styles/`, with a stand-in answering for Zotero, and checks the style its preferences name against the style's CSL file. `CLAUDE.md` holds the rules that are easy to break by accident, and how to cut a release.
 
 ## Requirements
 
