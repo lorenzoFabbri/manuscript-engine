@@ -277,7 +277,11 @@ def collect_figures(
         )
         sys.exit(5)
 
+    # One format, or the list a journal accepts: IJE takes eps, tiff, png or
+    # jpg and refuses PDF.
     wanted = rules.figure_rules.get("format", "pdf")
+    accepted = [wanted] if isinstance(wanted, str) else list(wanted)
+    accepted_text = " or ".join(f".{f}" for f in accepted)
 
     def copy_series(sources: list[str], template: str) -> list[Path]:
         collected = []
@@ -289,10 +293,10 @@ def collect_figures(
                 sys.stderr.write(f"[packager] ERROR: {rel} referenced but missing.\n")
                 sys.exit(5)
             fmt = src.suffix.lstrip(".")
-            if fmt != wanted:
+            if fmt.lower() not in accepted:
                 sys.stderr.write(
                     f"[packager] WARN: {src.name} is .{fmt}; "
-                    f"{rules.display_name} asks for .{wanted}.\n"
+                    f"{rules.display_name} asks for {accepted_text}.\n"
                 )
             name = _expand(template, i)
             name = f"{Path(name).stem}.{fmt}"

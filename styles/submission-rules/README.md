@@ -60,7 +60,7 @@ special_requirements: |
   Printed after packaging, as a reminder of what the build cannot check.
 ```
 
-Only the stem of a `figure_{i}` or `checklist` name is used: the packaged file keeps the source file's extension, and `figure_rules.format` only warns when the source is in another format. Nothing is converted.
+Only the stem of a `figure_{i}` or `checklist` name is used: the packaged file keeps the source file's extension, and `figure_rules.format` only warns when the source is in another format. Nothing is converted. `format` is one extension, or the list a journal accepts, as in `ije.yml`: `[eps, tiff, tif, png, jpg, jpeg]`.
 
 `max_figures` counts main-text figures only; supplementary ones are packaged as `FigureS1`, `FigureS2` and are not capped.
 

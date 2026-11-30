@@ -29,7 +29,7 @@ institute:
 keywords: [air pollution, bladder cancer, cohort study, causal inference]
 
 build:
-  journal: aje
+  journal: ije
   csl: vancouver
   typst-theme: default
   zotero-collection: ""

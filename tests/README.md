@@ -45,6 +45,7 @@ Per paper, against the source rather than a recording:
 - **each DOCX's Author property holds the authors' names alone**, with none of the byline's marks
 - **nothing leaks from the main DOCX** — no build settings in its document properties, no `/Users/` or `/home/` path in any of its XML parts
 - **the bundle numbers figures as the manuscript does**, compared by content
+- **figures in a format the journal's own page accepts are packaged without a warning**, for the journals listed with a quotation from their page in `check-faithful.py`; `causal-cohort` submits PNG figures to IJE
 - **every result the manuscript points at is printed** in the DOCX, the supplement and the PDF. The check formats each value from the results file in Python, a second implementation of the rounding rule, so the filter is not asked about itself.
 
 Per document of the study, with the rest of the repository locked:
@@ -106,6 +107,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | leaving the named bookmark to pandoc 3.12 or later, which hides and hashes it | the checklist contract |
 | giving every checklist bookmark the same id | checklist bookmarks |
 | sorting packaged figures by filename | the bundle |
+| IJE's profile asking for PDF figures, which its page refuses | the figure-format check, on `causal-cohort` |
 | the packager reading `paper.yml` from the folder above the document | the study's lock |
 | the driver writing a log beside the document's folder | the study's lock, and its snapshot when the lock is removed |
 | the driver writing a file into the engine | the study's lock |

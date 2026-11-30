@@ -688,6 +688,28 @@ def check_bundle(report: Report, paper: Path, facts: dict) -> None:
         "; ".join(problems),
     )
 
+    # Figure formats a journal's own page names as accepted, quoted here
+    # independently of its profile, for the journals the test papers submit to.
+    accepted = PAGE_FIGURE_FORMATS.get(journal)
+    if accepted:
+        formats = {
+            Path(f).suffix.lstrip(".").lower() for f in main_figures + supp_figures
+        }
+        if formats <= accepted:
+            warned = re.findall(r"WARN: (\S+) is \.\w+; .* asks for", result.stderr)
+            report.check(
+                not warned,
+                f"figures in a format {journal} accepts pass without a warning",
+                f"warned about {warned[:3]}",
+            )
+
+
+# IJE, https://academic.oup.com/ije/pages/General_Instructions: "Each figure
+# should be submitted separately from the text in an image format such as eps
+# or high-resolution tiff, png or jpg files. Please do not submit figures in
+# PDF, docx or pptx format."
+PAGE_FIGURE_FORMATS = {"ije": {"eps", "tiff", "png", "jpg"}}
+
 
 def expected_results(paper: Path, source: str) -> list[str]:
     """Each result span in `source`, written as the build should write it.
