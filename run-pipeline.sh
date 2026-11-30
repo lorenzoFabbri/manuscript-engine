@@ -428,6 +428,20 @@ run_pandoc() {
     fi
     cat "$log"
 
+    # A ::: div that is never closed swallows everything after it, and pandoc
+    # closes it at the end of the document with a warning. A wrapper that
+    # takes in the supplement heading moves the split, and a style div
+    # restyles the rest of the paper, so it stops the build here.
+    local unclosed
+    unclosed=$(sed -n 's/^\[WARNING\] Div at .* line \([0-9]*\) column [0-9]* unclosed at .*/\1/p' "$log")
+    if [[ -n "$unclosed" ]]; then
+        while IFS= read -r line; do
+            echo "[divs] ERROR $INPUT, line $line: this ::: div is never closed, so it runs to the end of the document" >&2
+        done <<< "$unclosed"
+        echo "[divs]        Close it with a line holding ::: alone where the div ends." >&2
+        exit 7
+    fi
+
     # pandoc-crossref reports an unresolved reference and carries on, leaving
     # ¿fig:whatever? in the text. That is a typo the author has to see, not a
     # line to lose among the filter log.
