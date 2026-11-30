@@ -1,13 +1,16 @@
 {
   "permissions": {
     "allow": [
-      "Bash(make:*)",
+      "Bash(make check)",
+      "Bash(make lint)",
+      "Bash(make help)",
       "Bash(pandoc:*)",
       "Bash(typst:*)",
       "Bash(yq:*)",
-      "Bash(python3:*)",
-      "Bash(uvx:*)",
-      "Bash(unzip:*)",
+      "Bash(python3 tests/check-faithful.py:*)",
+      "Bash(python3 rename_for_submission.py:*)",
+      "Bash(unzip -l:*)",
+      "Bash(unzip -p:*)",
       "Bash(pdftotext:*)",
       "Bash(pdfinfo:*)",
       "Bash(xmllint:*)",
