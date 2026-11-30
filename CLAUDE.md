@@ -43,7 +43,7 @@ Three filters are vendored from upstream projects, all recorded in `filters/READ
 ## Before committing
 
 ```sh
-make lint    # shellcheck, ruff, yamllint
+make lint    # shellcheck, ruff, pyright, yamllint
 make check   # the whole test suite
 ```
 

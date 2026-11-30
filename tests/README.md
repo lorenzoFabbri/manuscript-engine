@@ -187,5 +187,6 @@ The checks are worth having only if they fail when they should. Each one was con
 | resolving `results-file` against the working directory instead of `paper.yml`'s folder | `results-cases/` |
 | the driver building on without a `--metadata-file` it was given | `results-cases/paper-yml-absent` |
 | `check-faithful.py` reading `digits` from a result span without asking whether it has one | the checker's own check, on a copy of `kitchen-sink` |
+| a value the Python here may not have, such as a regex match that can be `None`, used as if it were there | `make lint`, whose pyright step checks `tests/` and the packager |
 
 Do the same for anything you add. A check that has never failed has not been tested.

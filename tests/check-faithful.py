@@ -358,7 +358,7 @@ def check_section_references(report: Report, paper: Path, built: list[Path]) -> 
             r"^#+\s+(.*?)\s*\{[^}]*#(sec:[\w-]+)[^}]*\}\s*$", source, re.MULTILINE
         )
     }
-    refs = re.findall(r"@(sec:[\w-]+)", source)
+    refs: list[str] = re.findall(r"@(sec:[\w-]+)", source)
     if not refs:
         return
 
@@ -569,6 +569,8 @@ def check_figures_after_word(report: Report, built: Path, label: str) -> None:
     def into_next_paragraph(match: re.Match) -> str:
         marks, para = match.group(1), match.group(2)
         ppr = re.match(r"<w:p(?: [^>]*)?>(?:<w:pPr>.*?</w:pPr>)?", para, re.DOTALL)
+        if ppr is None:
+            return match.group(0)
         return para[: ppr.end()] + marks + para[ppr.end() :]
 
     moved = re.sub(

@@ -6,6 +6,7 @@ Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. 
 
 ## Unreleased
 
+- `make lint` runs pyright 1.1.414 over the packager and `tests/`, so a value the code may not have, such as a regex match that can be `None`, fails the lint rather than a build. The two such places left in the checker now say what they do without one.
 - `make check` reports a test paper's result span without `digits`, or one whose key names no number, as a failed check. The checker ended in a Python traceback there, which hid every check after it.
 - The study check's search for a path in a built document reads the whole document. It stopped at the first match, and under `pipefail` the closed pipe killed the program writing the document, so a path found early in a long one was reported as no path.
 - `LICENSE` holds the MIT licence alone, so GitHub recognises it. The paragraph appended to it about third-party components repeated what `README.md` and `filters/README.md` record.

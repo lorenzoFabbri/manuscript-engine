@@ -8,3 +8,4 @@
 SHELLCHECK := shellcheck-py==0.11.0.1
 RUFF := ruff@0.16.2
 YAMLLINT := yamllint@1.38.0
+PYRIGHT := pyright@1.1.414

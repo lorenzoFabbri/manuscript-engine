@@ -13,7 +13,7 @@ ENGINE := $(CURDIR)
 help:
 	@echo "make check             run the engine's test suite, described in tests/README.md"
 	@echo "make check-regenerate  record the renderings again, then read the diff"
-	@echo "make lint              shellcheck, ruff and yamllint"
+	@echo "make lint              shellcheck, ruff, pyright and yamllint"
 
 # Runs the suite tests/README.md describes.
 check:
@@ -36,6 +36,7 @@ lint:
 		"$(ENGINE)/tests/check-live.sh"
 	@uvx --quiet "$(RUFF)" check "$(ENGINE)"
 	@uvx --quiet "$(RUFF)" format --check "$(ENGINE)"
+	@uvx --quiet "$(PYRIGHT)" "$(ENGINE)/rename_for_submission.py" "$(ENGINE)/tests/"
 	@uvx --quiet "$(YAMLLINT)" -c "$(ENGINE)/.yamllint" \
 		"$(ENGINE)/pipeline.yml" "$(ENGINE)/crossref.yml" \
 		"$(ENGINE)/styles/submission-rules/" "$(ENGINE)/.github/workflows/"
