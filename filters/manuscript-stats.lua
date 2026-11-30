@@ -9,6 +9,7 @@ Writes a JSON summary to the path given in the `stats_out` metadata key:
     "figures": [{"src": "figures/flow.png", "supplement": false, "labelled": true}, …],
     "images":  [{"src": "img/logo.png", "supplement": false}, …],
     "tables":  [{"id": "baseline", "supplement": false, "inline": false}, …],
+    "notes":   [{"author": "AL", "text": "check the 2024 wave", "metadata": false}, …],
     "supplement": false }
 
 Tables are listed in the one sequence the manuscript numbers them in: a
@@ -17,7 +18,9 @@ manuscript, marked inline, which the packager counts but has no file to copy.
 `images` lists the images set in the text rather than as a figure, which the
 manuscript does not number and the packager does not copy. `supplement` says
 whether the manuscript has a supplement, a heading labelled {#sec:supp}, and
-with it whether the driver wrote a supplementary DOCX.
+with it whether the driver wrote a supplementary DOCX. `notes` lists the
+notes to a co-author still in the manuscript, in document order, those in
+paper.yml marked `metadata`, so the packager can refuse to send them.
 
 Measured from the parsed document rather than from the Markdown source, so a
 cross-reference label cannot be counted as a citation and a figure's position
@@ -34,6 +37,7 @@ local stats = {
     figures = {},
     tables = {},
     images = {},
+    notes = {},
     supplement = false,
 }
 
@@ -157,8 +161,24 @@ local function scan(blocks, ctx)
     end
 end
 
+--- Record each note to a co-author in a run of the document.
+local function record_notes(part, metadata)
+    part:walk({
+        Span = function(span)
+            if not span.classes:includes("coauthor-comment") then return end
+            table.insert(stats.notes, {
+                author = span.attributes.author or "",
+                text = pandoc.utils.stringify(span.content),
+                metadata = metadata,
+            })
+        end,
+    })
+end
+
 function Pandoc(doc)
     scan(doc.blocks, { supplement = false, abstract = false, references = false })
+    record_notes(pandoc.Pandoc({}, doc.meta), true)
+    record_notes(pandoc.Pandoc(doc.blocks), false)
 
     -- An abstract given as metadata rather than as a div still counts.
     if doc.meta.abstract and stats.abstract_words == 0 then

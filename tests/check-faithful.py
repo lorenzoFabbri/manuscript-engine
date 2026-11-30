@@ -950,6 +950,61 @@ def check_bundle(report: Report, paper: Path) -> None:
     if not journal or not (main_figures or supp_figures):
         return
 
+    # A paper with notes to a co-author must not be packaged, so the bundle
+    # is checked on a copy whose notes have been resolved.
+    source = (paper / "main.md").read_text()
+    if not NOTE_SPAN.search(source):
+        check_bundle_of(report, paper, journal)
+        return
+    check_notes_stop(report, paper, journal, source)
+    with tempfile.TemporaryDirectory() as tmp:
+        resolved = Path(tmp) / paper.name
+        shutil.copytree(paper, resolved)
+        (resolved / "main.md").write_text(NOTE_SPAN.sub("", source))
+        check_bundle_of(report, resolved, journal)
+
+
+# A note to a co-author, `[text]{.coauthor-comment …}`, whose text may hold a
+# bracketed span one level deep.
+NOTE_SPAN = re.compile(rf"\[{CAPTION}\]\{{\.coauthor-comment[^}}]*\}}")
+
+
+def check_notes_stop(report: Report, paper: Path, journal: str, source: str) -> None:
+    """Packaging stops while a note remains, naming each note's line."""
+    lines = [
+        number
+        for number, line in enumerate(source.splitlines(), start=1)
+        for _ in NOTE_SPAN.finditer(line)
+    ]
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "bundle.zip"
+        result = subprocess.run(
+            [
+                "python3",
+                str(ENGINE / "rename_for_submission.py"),
+                "--paper-root",
+                str(paper),
+                "--journal",
+                journal,
+                "--out",
+                str(out),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        named = re.findall(r"main\.md, line (\d+): \[", result.stderr)
+        report.check(
+            result.returncode == 5
+            and named == [str(n) for n in lines]
+            and not out.exists(),
+            "packaging stops while a note to a co-author remains, naming each line",
+            f"exit {result.returncode}; notes on lines {lines}; named {named}",
+        )
+
+
+def check_bundle_of(report: Report, paper: Path, journal: str) -> None:
+    main_figures, supp_figures = figures_from_source(paper)
     profile = ENGINE / "styles" / "submission-rules" / f"{journal}.yml"
     out = paper / "build" / f"submission-{journal}.zip"
     result = subprocess.run(
@@ -1495,6 +1550,37 @@ def check_packager_stops(report: Report, paper: Path) -> None:
             "missing: "
             + "; ".join(w for w in wanted if w not in result.stderr)
             + f"\nexit {result.returncode}",
+        )
+
+        # A note in main.md is named with its line, one in a fenced example
+        # is not a note, and one in paper.yml is named as being there.
+        noted = (
+            source
+            + '\nA claim [verify this]{.coauthor-comment author="AL"} stands.\n'
+            + "\n```\n[an example]{.coauthor-comment}\n```\n"
+        )
+        line = len(source.splitlines()) + 2
+        result, out = package_copy(
+            paper,
+            work,
+            "lancet-comment",
+            edits=('.abstract = "A [fix]{.coauthor-comment author=\\"EN\\"} one."',),
+            files={"main.md": noted.encode()},
+        )
+        wanted = [
+            f"main.md, line {line}: [AL: verify this]",
+            "paper.yml: [EN: fix]",
+            "2 note(s) to a co-author remain",
+        ]
+        report.check(
+            result.returncode == 5
+            and all(w in result.stderr for w in wanted)
+            and "an example" not in result.stderr
+            and not out.exists(),
+            "packaging stops on notes in main.md and paper.yml, not on a fenced example",
+            "missing: "
+            + "; ".join(w for w in wanted if w not in result.stderr)
+            + f"\nexit {result.returncode}\n{result.stderr[-300:]}",
         )
 
         # A checklist named as a string rather than a list is sent.

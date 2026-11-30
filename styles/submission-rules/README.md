@@ -86,7 +86,7 @@ Most publishers refuse automated requests, and a page read through a fetcher tha
 
 ## What stops `make submit`
 
-The packager checks everything before it copies anything: the limits under `build.limits`, the figure and table caps, every figure, table and checklist the paper needs, and the names the files would take in the bundle. It reports every problem it finds, then stops with one exit code and writes no bundle, so a paper with three problems hears of all three in one run.
+The packager checks everything before it copies anything: the limits under `build.limits`, the notes to a co-author left in the manuscript, the figure and table caps, every figure, table and checklist the paper needs, and the names the files would take in the bundle. It reports every problem it finds, then stops with one exit code and writes no bundle, so a paper with three problems hears of all three in one run.
 
 | Exit | Means |
 |---|---|
@@ -95,6 +95,8 @@ The packager checks everything before it copies anything: the limits under `buil
 | 3 | the profile or `paper.yml` cannot be used: no profile for the journal, a key the packager does not know, no `display_name`, a `bundle_format` other than `zip`, `tar` or `none`, or a `paper.yml` that is not one YAML document |
 | 5 | the paper is not ready to send; every problem is listed above the last line |
 | 8 | `main.md` is missing, or pandoc cannot measure it |
+
+A note to a co-author, `[check the 2024 wave]{.coauthor-comment}`, stops `make submit` while it is in `main.md` or `paper.yml`, each named with its line in `main.md`, because the DOCX shows it to the journal as highlighted text. There is no way past it but to resolve the note and delete it. A note inside a fenced code block is an example and is not counted.
 
 ## How the manuscript is measured
 

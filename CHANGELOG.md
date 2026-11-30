@@ -6,6 +6,7 @@ Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. 
 
 ## Unreleased
 
+- `make submit` stops while a note to a co-author remains in `main.md` or `paper.yml`, listing each note with its line in `main.md`. The DOCX shows a note as highlighted text, so the journal received every note left in the manuscript. There is no override; resolve the note and delete it.
 - When a checklist has no file, `make submit` says whether `build.checklists` in `paper.yml` or the journal's profile asked for it. It said only that the journal required it, so an author who had named the checklist in `paper.yml` was sent to look at the journal's rules.
 - `make submit` with a `build.limits` block whose every value is empty or `~` warns that the block sets no limit. It said there was no `build.limits` in `paper.yml`, so an author looking at the block was told it was not there.
 - `make submit` checks everything before it copies anything and reports every problem it finds in one run, then stops with exit 5 and writes no bundle. It stopped at the first problem, so a paper with a missing table, a missing checklist and a limit exceeded took three runs to hear of all three, and each kind stopped with its own code: 4, 6 or 9. A profile with a `bundle_format` the packager does not know now stops it with exit 3 before anything is checked. `styles/submission-rules/README.md` lists the exit codes.

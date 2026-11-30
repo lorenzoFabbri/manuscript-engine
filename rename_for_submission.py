@@ -15,9 +15,9 @@ requires. The paper's own paper.yml holds the word and reference limits under
 build.limits, and may name its own checklists; the README beside the profiles
 says why the limits live there.
 
-Every check runs before any file is copied: the limits, the figure and table
-caps, each figure, table and checklist the paper needs, and the names the
-files would take. Every problem found is reported, and then packaging stops
+Every check runs before any file is copied: the limits, the notes to a
+co-author left in the manuscript, the figure and table caps, each figure,
+table and checklist the paper needs, and the names the files would take. Every problem found is reported, and then packaging stops
 with one exit code and writes no bundle.
 
 Exit codes:
@@ -575,6 +575,59 @@ def plan_cover_letter(paper_root: Path, plan: Plan) -> str | None:
     return None
 
 
+NOTE_ATTRIBUTES = re.compile(r"\{[^}]*\.coauthor-comment\b")
+
+
+def note_lines(main_md: Path) -> list[int]:
+    """The line of main.md that closes each note to a co-author, in order.
+
+    Pandoc's Markdown reader keeps no source positions, so a note is found by
+    the attribute block that makes it one, which ends the note. Fenced code is
+    skipped, since a note there is an example rather than a note.
+    """
+    lines: list[int] = []
+    fence = ""
+    for number, line in enumerate(main_md.read_text().splitlines(), start=1):
+        marker = re.match(r"\s*(`{3,}|~{3,})", line)
+        if marker and (not fence or marker.group(1).startswith(fence)):
+            fence = "" if fence else marker.group(1)[:3]
+            continue
+        if not fence:
+            lines += [number] * len(NOTE_ATTRIBUTES.findall(line))
+    return lines
+
+
+def check_notes(paper_root: Path, plan: Plan, stats: dict) -> None:
+    """Refuse to send a manuscript that still holds a note to a co-author.
+
+    The DOCX renders a note as highlighted text, so the journal would read it;
+    there is no override, since a note is resolved by deleting it.
+    """
+    notes = stats.get("notes") or []
+    if not notes:
+        return
+    in_text = [n for n in notes if not n.get("metadata")]
+    lines = note_lines(paper_root / "main.md")
+    if len(lines) != len(in_text):
+        lines = []
+
+    def shown(note: dict) -> str:
+        who = f"{note['author']}: " if note.get("author") else ""
+        return f"[{who}{note['text']}]"
+
+    listed = [
+        f"main.md, line {lines[i]}: {shown(n)}" if lines else f"main.md: {shown(n)}"
+        for i, n in enumerate(in_text)
+    ]
+    listed += [f"paper.yml: {shown(n)}" for n in notes if n.get("metadata")]
+    plan.problem(
+        f"{len(notes)} note(s) to a co-author remain, and the journal would read "
+        f"each one highlighted in the manuscript:\n"
+        + "\n".join(listed)
+        + "\nResolve each note and delete it."
+    )
+
+
 def plan_checklists(
     paper_root: Path, plan: Plan, named: tuple[list[str], str]
 ) -> list[str]:
@@ -689,6 +742,7 @@ def main() -> None:
     over = check_limits(stats, limits)
     for problem in over:
         plan.problem(problem)
+    check_notes(paper_root, plan, stats)
     main_docx = plan_main_docx(paper_root, plan)
     supp_docx = plan_supplement_docx(paper_root, plan, stats)
     figures = plan_figures(paper_root, plan, stats)
