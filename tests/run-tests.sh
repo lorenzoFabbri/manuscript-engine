@@ -197,6 +197,13 @@ run_case() {
     elif [[ $status -ne 0 ]]; then
         echo "[tests] FAIL $name — did not build"
         ok=0
+    # A case that builds also builds its PDF, into a folder outside the
+    # document, as the driver allows a caller to ask.
+    elif ! "$DRIVER" --input "$case_dir/main.md" --metadata-file "$case_dir/paper.yml" \
+        --pipeline "$PIPELINE_YML" --format typst --bib-mode static \
+        "${opts[@]+"${opts[@]}"}" --out "$out/main.pdf" >> "$log" 2>&1; then
+        echo "[tests] FAIL $name — the PDF did not build outside the document's folder"
+        ok=0
     fi
 
     if [[ $ok -eq 1 ]]; then

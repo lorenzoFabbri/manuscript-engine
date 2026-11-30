@@ -458,20 +458,18 @@ case "$FORMAT" in
             --to typst \
             --template "$THEME_PATH"
 
-        # Typst resolves relative image paths from the .typ file's directory,
-        # but the .typ lands in build/ while images are referenced as
-        # figures/… relative to the paper root. Link them in before compiling.
-        # The links are relative and rewritten every build, so moving or copying
-        # the paper cannot leave one pointing at the directory it came from.
-        TYPST_BUILD_DIR="$(dirname "$TYP_INTERMEDIATE")"
+        # Image paths in the manuscript are relative to its folder, wherever
+        # --out puts the .typ. Typst resolves a path against the directory of
+        # the file being compiled, and treats standard input as a file at the
+        # top of --root, so the .typ is compiled from standard input with the
+        # document's folder as the root: any folder of images resolves, and
+        # the .typ need not sit inside the document.
         TYPST_ROOT="$(cd "$(dirname "$INPUT")" && pwd)"
-        for img_dir in figures tables; do
-            if [[ -d "$TYPST_ROOT/$img_dir" ]]; then
-                ln -sfn "../$img_dir" "$TYPST_BUILD_DIR/$img_dir"
-            fi
-        done
-
-        typst compile --root "$TYPST_ROOT" "$TYP_INTERMEDIATE" "$OUT"
+        typst compile --root "$TYPST_ROOT" - "$OUT" < "$TYP_INTERMEDIATE" || {
+            status=$?
+            echo "[driver] ERROR: typst stopped; <stdin> in its message is $TYP_INTERMEDIATE" >&2
+            exit "$status"
+        }
         ;;
 
     *)

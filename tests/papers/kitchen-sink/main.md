@@ -57,6 +57,8 @@ An unlabelled figure, which the manuscript does not number:
 
 An image with no caption at all: ![](figures/decorative.png)
 
+An image kept in a folder of its own, outside figures/: ![](img/outside.png)
+
 # Results {#sec:results}
 
 The findings would stand here.

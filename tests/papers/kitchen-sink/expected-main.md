@@ -59,6 +59,8 @@ An unlabelled figure, which the manuscript does not number:
 
 An image with no caption at all: ![](media/rId25.png){width="0.1527777777777778in" height="0.1388888888888889in"}
 
+An image kept in a folder of its own, outside figures/: ![](media/rId28.png){width="0.18055555555555555in" height="0.125in"}
+
 # Results
 
 The findings would stand here.
