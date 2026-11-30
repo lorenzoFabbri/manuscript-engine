@@ -72,7 +72,7 @@ help::
 	@echo "make pdf        build main.pdf via Typst (main text and supplement in one file)"
 	@echo "make bib        refresh references.bib from your Zotero collection"
 	@echo "make submit     package a journal-ready bundle for build.journal"
-	@echo "make check      build the engine's test papers and check them against their manuscripts"
+	@echo "make check      run the engine's test suite"
 	@echo "make lint       yamllint over paper.yml"
 	@echo "make clean      remove build/"
 

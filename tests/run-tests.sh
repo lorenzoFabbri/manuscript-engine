@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# run-tests.sh — build every test paper, then check it two ways.
+# run-tests.sh — the engine's test suite: the papers, the results and citation
+# cases, the study and the live-citation document.
 #
 # Each paper under papers/ is built through document.mk, the targets a paper's
 # own Makefile includes, so what is tested is what ships: the same settings read
@@ -229,8 +230,9 @@ else
     fail=$((fail + 1)); failed_names+=("study")
 fi
 
-# The live-citation lane, built with a stand-in for Zotero's answer, for what
-# the driver writes around the fields: the style Zotero is told to use.
+# The live-citation build, with a stand-in for Zotero's answer, for what the
+# driver writes around the fields: the style Zotero is told to use, the count
+# of fields in the build log, and the bibliography field.
 if "$ENGINE_ROOT/tests/check-live.sh"; then
     pass=$((pass + 1))
 else
@@ -241,7 +243,7 @@ echo ""
 echo "[tests] summary: $pass passed, $fail failed"
 
 if [[ $fail -gt 0 ]]; then
-    echo "[tests] failed papers:"
+    echo "[tests] failed:"
     for name in "${failed_names[@]}"; do echo "  - $name"; done
     exit 1
 fi

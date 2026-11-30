@@ -4,7 +4,7 @@ The machinery that turns a Markdown manuscript into a submission-ready DOCX, a T
 
 To write a paper, clone [paper-template](https://github.com/lorenzoFabbri/paper-template) instead. It carries this repository as a submodule at `engine/`, and everything below describes what it finds there.
 
-Cloning this repository on its own gives you the machinery and no manuscript to run it against. That is the right thing to clone to work *on* the engine — `make check` builds five complete papers out of `tests/papers/` — and the wrong thing to clone to write a paper.
+Cloning this repository on its own gives you the machinery and no manuscript to run it against. That is the right thing to clone to work *on* the engine, since `make check` builds the complete papers under `tests/papers/`, and the wrong thing to clone to write a paper.
 
 ## How a paper consumes it
 
@@ -110,7 +110,7 @@ The build stops when a key resolves to nothing in the file, when `digits` is mis
 | `filters/` | one job each. `filters/README.md` explains each, and how to add one. |
 | `styles/` | CSL files, and `submission-rules/` — one profile per journal |
 | `templates/` | the Typst theme, and where a Word reference-doc goes if you add one |
-| `tests/` | five complete papers, a golden diff, and checks against the source; a study of two documents built from an engine one level up; documents that must stop on a number they cannot trace; a live-citation document built without Zotero |
+| `tests/` | the test suite `make check` runs, which `tests/README.md` describes |
 | `rename_for_submission.py` | packages the journal bundle behind a paper's `make submit` |
 | `refresh-bib.sh` | rebuilds `references.bib` from a Zotero collection, behind a paper's `make bib` |
 | `crossref.yml` | pandoc-crossref's caption settings, which it reads only from a metadata file |
@@ -124,11 +124,11 @@ Each directory documents itself: `filters/README.md`, `styles/README.md`, `style
 ## Developing it
 
 ```sh
-make check    # build the five test papers, the results cases and the study; diff the papers and check them against their sources
+make check    # run the test suite
 make lint     # shellcheck, ruff, yamllint
 ```
 
-`make check` takes about thirty seconds. It builds a DOCX pair and a PDF for each of the five papers through `document.mk`, and for each of the two study documents twice, once on its own and once from the study's root, plus a submission bundle for each that names a journal and has figures. It also builds the nine documents under `tests/results-cases/` to DOCX: eight must stop with the message their case states, and one must build, together with its PDF, written to a folder outside the document; and the two under `tests/citation-cases/`, of which the one with in-text citations under Vancouver must stop and the other must build its DOCX and its PDF. Last, it builds the live-citation DOCX of `tests/live/` once per style in `styles/`, with a stand-in answering for Zotero, and checks the style its preferences name against the style's CSL file. `CLAUDE.md` holds the rules that are easy to break by accident, and how to cut a release.
+`tests/README.md` describes what `make check` builds and checks, and how long it takes. `CLAUDE.md` holds the rules that are easy to break by accident, and how to cut a release.
 
 ## Requirements
 

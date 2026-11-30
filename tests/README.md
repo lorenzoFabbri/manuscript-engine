@@ -1,6 +1,6 @@
 # tests/
 
-The suite has five parts. Five complete papers are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Nine documents under `results-cases/` test numbers that cannot be traced: eight must stop and one must build. Two under `citation-cases/` test in-text citations: under a numeric style the build must stop, under an author-date style it must build. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, with a stand-in answering in Zotero's place.
+The suite has five parts, and `make check` runs them all in about 45 seconds. The complete papers under `papers/` are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Nine documents under `results-cases/` test numbers that cannot be traced: eight must stop and one must build. Two under `citation-cases/` test in-text citations: under a numeric style the build must stop, under an author-date style it must build. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, with a stand-in answering in Zotero's place.
 
 ## Why two ways
 
@@ -103,7 +103,7 @@ A number that cannot be traced to the results file must stop the build. A paper 
 ## Running
 
 ```sh
-make check              # build every paper, diff, and check
+make check              # run all five parts
 make check-regenerate   # record the renderings again, then read the diff
 ```
 

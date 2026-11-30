@@ -11,12 +11,11 @@ ENGINE := $(CURDIR)
 .PHONY: help check check-regenerate lint
 
 help:
-	@echo "make check             build the test papers and check them against their manuscripts"
+	@echo "make check             run the engine's test suite, described in tests/README.md"
 	@echo "make check-regenerate  record the renderings again, then read the diff"
 	@echo "make lint              shellcheck, ruff and yamllint"
 
-# Builds every test paper with the driver a real build uses, diffs each against
-# its recorded rendering, and checks each built document against its source.
+# Runs the suite tests/README.md describes.
 check:
 	@"$(ENGINE)/tests/run-tests.sh"
 

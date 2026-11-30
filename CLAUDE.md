@@ -53,10 +53,10 @@ Three filters are vendored from upstream projects, all recorded in `filters/READ
 
 ```sh
 make lint    # shellcheck, ruff, yamllint
-make check   # build every test paper, diff it, and check it against its source
+make check   # the whole test suite
 ```
 
-`make check` takes about twenty seconds. For each paper under `tests/papers/`, and each document of the study under `tests/study/`, it builds the main DOCX, the supplementary DOCX and the PDF. Each document under `tests/results-cases/` and `tests/citation-cases/` it builds to DOCX, and each with a `fails-with` file must stop with the message that file states.
+`tests/README.md` describes what `make check` builds and checks, and how long it takes.
 
 ## Journal profiles
 

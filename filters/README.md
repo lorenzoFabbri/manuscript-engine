@@ -1,6 +1,6 @@
 # filters/
 
-Each filter does one thing to the document tree. `pipeline.yml` declares the order they run in, and `tests/papers/` holds five complete papers that exercise every filter except `zotero.lua`, which runs only in the live-citation lane and needs a running Zotero.
+Each filter does one thing to the document tree. `pipeline.yml` declares the order they run in, and the complete papers under `tests/papers/` exercise every filter except `zotero.lua`, which runs only in the live-citation lane and needs a running Zotero.
 
 Filters transform the abstract syntax tree and nothing else. Cross-references are pandoc-crossref's job, citation rendering is citeproc's, and checking prose is not a build-time concern.
 
