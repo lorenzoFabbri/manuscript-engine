@@ -30,6 +30,8 @@ keywords: [air pollution, bladder cancer, cohort study, causal inference]
 
 build:
   journal: ije
+  # IJE wants RECORD as well as STROBE for routinely collected data.
+  checklists: [strobe, record]
   csl: vancouver
   typst-theme: default
   zotero-collection: ""

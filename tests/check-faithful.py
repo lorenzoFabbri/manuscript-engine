@@ -688,6 +688,36 @@ def check_bundle(report: Report, paper: Path, facts: dict) -> None:
         "; ".join(problems),
     )
 
+    # The checklists paper.yml names, or without that list the profile's,
+    # each read from the profile and paper.yml here rather than asked of the
+    # packager.
+    rules = subprocess.run(
+        [
+            "yq",
+            "-o=json",
+            ".checklist_required // []",
+            str(ENGINE / "styles" / "submission-rules" / f"{journal}.yml"),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    own = subprocess.run(
+        ["yq", "-o=json", ".build.checklists", str(paper / "paper.yml")],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    wanted = json.loads(own.stdout)
+    if wanted is None:
+        wanted = json.loads(rules.stdout)
+    absent = [s for s in wanted if not any(n.startswith(f"{s}-") for n in names)]
+    report.check(
+        not absent,
+        "the bundle carries every checklist the paper names",
+        f"missing: {absent}",
+    )
+
     # Figure formats a journal's own page names as accepted, quoted here
     # independently of its profile, for the journals the test papers submit to.
     accepted = PAGE_FIGURE_FORMATS.get(journal)

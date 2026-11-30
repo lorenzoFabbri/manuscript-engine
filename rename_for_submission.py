@@ -196,6 +196,37 @@ def read_limits(paper_root: Path) -> dict:
     return {k: v for k, v in limits.items() if v}
 
 
+def read_checklists(paper_root: Path, rules: JournalRules) -> list[str]:
+    """The reporting checklists this paper sends.
+
+    A journal's profile names the checklists its usual article needs, but which
+    apply depends on the study's design: IJE wants STROBE for an observational
+    study and RECORD as well when the data were routinely collected. So a list
+    under build.checklists in paper.yml, the one file a paper edits, replaces
+    the profile's.
+    """
+    paper_yml = paper_root / "paper.yml"
+    data = read_yaml(paper_yml) if paper_yml.exists() else {}
+    own = (data.get("build") or {}).get("checklists")
+    if own is None:
+        return list(rules.checklist_required)
+    if isinstance(own, str):
+        own = [own]
+    if not isinstance(own, list) or not all(isinstance(s, str) for s in own):
+        sys.stderr.write(
+            "[packager] ERROR: build.checklists in paper.yml must be a list of "
+            "checklist names, such as [strobe, record].\n"
+        )
+        sys.exit(6)
+    if sorted(own) != sorted(rules.checklist_required):
+        profile = ", ".join(rules.checklist_required) or "none"
+        sys.stderr.write(
+            f"[packager] checklists from paper.yml: {', '.join(own) or 'none'} "
+            f"(the {rules.journal_key} profile names {profile})\n"
+        )
+    return [s.lower() for s in own]
+
+
 def check_limits(stats: dict, limits: dict) -> list[str]:
     """Return the limits the manuscript exceeds; empty means it fits."""
     problems: list[str] = []
@@ -389,7 +420,7 @@ def collect_checklists(
     paper_root: Path, rules: JournalRules, out_dir: Path
 ) -> list[Path]:
     collected = []
-    for std in rules.checklist_required:
+    for std in read_checklists(paper_root, rules):
         for ext in ("pdf", "docx", "md"):
             src = paper_root / "checklists" / f"{std}.{ext}"
             if src.exists():

@@ -29,7 +29,7 @@ source_url: "https://academic.oup.com/ije/pages/General_Instructions"
 special_requirements: |
   Tables and figures share a single limit of 8 items; the packager checks each against 8 separately, so confirm the combined count by hand.
   A separate Key Messages section of 3 bullet points is required.
-  STROBE is required for observational studies, RECORD for routinely-collected health data, PRISMA for systematic reviews and meta-analyses. Swap the checklist_required entry to match the design.
+  STROBE is required for observational studies, and RECORD as well where they use routinely collected health data; PRISMA is encouraged for systematic reviews and meta-analyses of trials, MOOSE for meta-analyses of observational studies. A paper whose design needs another list than STROBE alone names it in its own paper.yml, as build.checklists: [strobe, record].
   References follow Oxford SCIMED style.
   Figures go as eps, tiff, png or jpg, at least 300 dpi and 300 mm (3600 pixels) wide; the page refuses PDF, docx and pptx figures. Tables go in editable Word or Excel format, not PDF.
   The page refuses scripted requests, so on 30 November 2026 it was read through a fetching tool that returned its sentences quoted; open it in a browser before submitting.

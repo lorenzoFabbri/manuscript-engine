@@ -62,6 +62,14 @@ special_requirements: |
 
 Only the stem of a `figure_{i}` or `checklist` name is used: the packaged file keeps the source file's extension, and `figure_rules.format` only warns when the source is in another format. Nothing is converted. `format` is one extension, or the list a journal accepts, as in `ije.yml`: `[eps, tiff, tif, png, jpg, jpeg]`.
 
+`checklist_required` names the checklists the journal's usual article needs. Which apply depends on the study's design, so a paper names its own in `paper.yml`, and that list replaces the profile's; `make submit` then says which list it used beside the profile's:
+
+```yaml
+build:
+  journal: ije
+  checklists: [strobe, record]      # files expected in checklists/
+```
+
 `max_figures` counts main-text figures only; supplementary ones are packaged as `FigureS1`, `FigureS2` and are not capped.
 
 ## Verification
