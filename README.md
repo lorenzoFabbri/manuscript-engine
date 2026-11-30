@@ -61,7 +61,7 @@ The root of a study includes `study.mk` the same way, with `ENGINE := engine` an
 Dickerman et al. [@dickerman2020] applied the idea.
 ```
 
-and bracket the key, `[@dickerman2020]`, where the sentence needs only the number. The build stops on an in-text `@key` under a style whose CSL file declares `citation-format="numeric"`, in `make docx`, `make pdf` and `make docx-live` alike, and names each key with its line, so a sentence that stops one of the three builds stops the other two.
+and bracket the key, `[@dickerman2020]`, where the sentence needs only the number. The build stops on an in-text `@key` under a style whose Citation Style Language (CSL) file declares `citation-format="numeric"`, in `make docx`, `make pdf` and `make docx-live` alike, and names each key with its line, so a sentence that stops one of the three builds stops the other two.
 
 ## Live citations in Word
 

@@ -8,7 +8,7 @@ Four styles are committed here, so a fresh clone builds without a network fetch:
 
 | File | Style | Typical use |
 |---|---|---|
-| `vancouver.csl` | NLM/Vancouver, Citing Medicine 2nd edition, citation-sequence | most medical and epidemiological journals |
+| `vancouver.csl` | National Library of Medicine (NLM)/Vancouver, Citing Medicine 2nd edition, citation-sequence | most medical and epidemiological journals |
 | `ama.csl` | AMA Manual of Style, 11th edition | AMA journals, and much of oncology |
 | `nature.csl` | Nature | Nature titles |
 | `apa.csl` | APA 7th edition | author-date journals, social-science crossovers |

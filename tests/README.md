@@ -50,7 +50,7 @@ Per paper, against the source rather than a recording:
 - the settings `paper.yml` gives the writers reach the output: `abstract-title` and `toc-title` in the DOCX, `header-includes` and the outline in the `.typ` the PDF is compiled from
 - nothing leaks from the main DOCX: no build settings in its document properties, no `/Users/` or `/home/` path in any of its XML parts
 - the bundle numbers figures and tables as the manuscript does, compared by content, and each keeps its own file's extension; `causal-cohort` has a table written as `.xlsx`
-- figures in a format the journal's own page accepts are packaged without a warning, for the journals listed with a quotation from their page in `check-faithful.py`, and no figure is warned about when the profile states no format; `causal-cohort` submits PNG figures to IJE, `systematic-review` to a profile that states none
+- figures in a format the journal's own page accepts are packaged without a warning, for the journals listed with a quotation from their page in `check-faithful.py`, and no figure is warned about when the profile states no format; `causal-cohort` submits PNG figures to the International Journal of Epidemiology (IJE), `systematic-review` to a profile that states none
 - every image the bundle leaves out is named in a warning: each image in `main.md` that is not a labelled figure, which on `kitchen-sink` are an unlabelled figure and an image set in the text
 - packaging with a profile that names no files says the names are the engine's
 - a file the profile names keeps its own extension: a `cover-letter.pdf` stays a `.pdf` under a profile that names `cover-letter.docx`, and `main_docx: Main` gives `Main.docx`; checked on a copy of `editorial` with a profile written into a copy of the packager
@@ -84,7 +84,7 @@ From the study's root, through `study.mk`:
 
 `make docx-live` asks Better BibTeX for each citation, so a real build depends on Zotero and on its library. What the driver writes around the fields does not, and `check-live.sh` builds it without Zotero, through `make docx-live` on a copy of the document whose `paper.yml` names each style in turn. The document under `live/` holds three Zotero fields as raw OpenXML in one paragraph and cites nothing, so `zotero.lua` has nothing to ask, and the driver's one probe, made with `curl`, is answered by a stand-in placed first on `PATH`. Nothing opens a connection. The document is built once per style in `../styles/`, and each build is checked for three things:
 
-- `ZOTERO_PREF_1` names the style by the id its CSL file declares, read from the file with an XML parser. Zotero fetches a style it does not have from zotero.org on the first Refresh, so a guessed id would format the document in whatever that address serves.
+- `ZOTERO_PREF_1` names the style by the id its Citation Style Language (CSL) file declares, read from the file with an XML parser. Zotero fetches a style it does not have from zotero.org on the first Refresh, so a guessed id would format the document in whatever that address serves.
 - the build log counts every field, three, though pandoc writes all three on one line of `document.xml`
 - the `{#refs}` div becomes a Zotero bibliography field, one Bibliography paragraph with the code the Word plugin writes, so the first Refresh fills the reference list
 
