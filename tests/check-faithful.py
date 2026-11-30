@@ -208,6 +208,41 @@ def reference_section(text: str) -> str:
     return text[match.end() :] if match else text
 
 
+def check_references_position(
+    report: Report, paper: Path, main_docx: Path, pdf: Path, facts: dict
+) -> None:
+    """Without a {#refs} div, the bibliography closes the main text in both outputs.
+
+    It sits under a References heading, before the supplement heading in the
+    PDF, where the main DOCX also has it.
+    """
+    source = (paper / "main.md").read_text()
+    if "{#refs}" in source or not facts.get("references"):
+        return
+    heading = re.compile(r"^#+\s+(.*?)\s*\{[^}]*#sec:supp\b[^}]*\}\s*$", re.MULTILINE)
+    supp = heading.search(source)
+    problems = []
+    if not re.search(r"^\s*References\s*$", pandoc_text(main_docx), re.MULTILINE):
+        problems.append("the main DOCX has no References heading")
+    if pdf.exists():
+        # The PDF numbers its lines, so a heading's line may open with one.
+        text = pdf_text(pdf)
+        refs = re.search(r"^\s*(?:\d+\s+)?References\s*$", text, re.MULTILINE)
+        if not refs:
+            problems.append("the PDF has no References heading")
+        elif supp:
+            title = re.search(
+                rf"^\s*(?:\d+\s+)?{re.escape(supp.group(1))}\s*$", text, re.MULTILINE
+            )
+            if title and title.start() < refs.start():
+                problems.append("the PDF puts the bibliography after the supplement")
+    report.check(
+        not problems,
+        "the bibliography closes the main text in the DOCX and the PDF",
+        "; ".join(problems),
+    )
+
+
 def check_bibliography(report: Report, paper: Path, built: Path, facts: dict) -> None:
     """Every key cited in the main text is represented in the reference list."""
     cited = facts.get("references") or []
@@ -760,6 +795,7 @@ def main() -> None:
         paper,
         [p for p in (main_docx, supplement, pdf) if p.exists()],
     )
+    check_references_position(report, paper, main_docx, pdf, facts)
     if pdf.exists():
         check_no_unresolved(report, pdf, "pdf")
         check_results(report, paper, pdf, "pdf", main_src + supp_src)

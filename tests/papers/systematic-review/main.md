@@ -80,11 +80,6 @@ Engineering controls reduced exposure by a standardised mean difference of 0.82 
 
 The ordering implied by the hierarchy of controls was supported for the contrast between engineering and administrative measures [@noether1918]. Heterogeneity was substantial and only partly explained by intervention category.
 
-# References {.unnumbered}
-
-::: {#refs}
-:::
-
 # Supplementary Material {#sec:supp}
 
 ## Supplementary methods

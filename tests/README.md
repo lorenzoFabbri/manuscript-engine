@@ -15,7 +15,7 @@ Each of `papers/<name>/` is a paper: `paper.yml`, `main.md` and `references.bib`
 | Paper | Holds against |
 |---|---|
 | `causal-cohort` | the ordinary case at realistic scale: five main figures, four main tables, a supplement with its own, cross-references between the two, checklist anchors on headings and divs, and a bibliography long enough for an off-by-one to show |
-| `systematic-review` | ordered and bullet lists, block quotes, an inline table alongside placeholder divs, `@sec:` references, a required PRISMA checklist |
+| `systematic-review` | ordered and bullet lists, block quotes, an inline table alongside placeholder divs, `@sec:` references, a required PRISMA checklist, and no `{#refs}` div, so the engine places the bibliography |
 | `editorial` | the short path: one author, no supplement, no figures, no tables, absent directories |
 | `skeleton` | what a paper is the moment it is cloned: headings, the supplement marker, no citations, an empty bibliography, no figures or tables. The state every paper passes through, and the one a fixture is least likely to have. |
 | `kitchen-sink` | everything hostile at once — maths inline and display, footnotes, links, code, accented and non-Latin text, a citation with a locator, a mixed cross-reference and citation group, a group of three consecutive section references and a reference to a supplementary heading, an unlabelled figure, an image with no caption, a div spanning the supplement boundary, co-author comments with and without attributes, a two-word style name, a checklist anchor on a paragraph, three authors with ORCIDs in both accepted forms, and numbers filled from `results/results.json` in the abstract, a footnote, a caption, a co-author comment and the supplement, among them a negative value, an exact tie and a narrow no-break space as the thousands separator |
@@ -37,6 +37,7 @@ Per paper, against the source rather than a recording:
 - **numbering is gapless and in document order**, separately for the main text and the supplement
 - **captions keep their inline formatting**
 - **a figure reads back with one caption after Word saves the file**: the check moves every bookmark that sits between paragraphs into the next paragraph, as Word does on saving, and reads the copy back with pandoc
+- **without a `{#refs}` div, the bibliography closes the main text** under a References heading, in the main DOCX and, before the supplement heading, in the PDF
 - **captions take Word's caption styles**: every paragraph that opens with a figure label is "Image Caption" and every one that opens with a table label "Table Caption"
 - **a section reference prints the heading's title**: each referenced title appears once for its heading and once more per reference across the DOCX pair, and no output prints a section number, since no heading carries one
 - **checklist anchors reach the document** as Word bookmarks named after the class, each named once, with an id no other bookmark shares; and every anchor a file in `checklists/` cites exists
@@ -96,6 +97,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | writing the byline's marks as a `Superscript` in a DOCX | the Author property |
 | leaving a table placeholder in the body-text style | caption styles |
 | keeping a figure's identifier in the DOCX | figures after Word saves |
+| leaving the bibliography's place to citeproc when the manuscript names none | the bibliography's position |
 | a table caption directly before a figure, with no spacer between | numbering and prose kept, since pandoc reads the table caption back as the figure's |
 | walking the split bottom-up | prose kept |
 | dropping `strip-metadata.lua` | leakage |

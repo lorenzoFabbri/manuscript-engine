@@ -82,6 +82,16 @@ filters:
       Render a note to a co-author as an annotation, in whichever format is
       being built, so it can never be mistaken for the manuscript's own prose.
 
+  # Before the split, so the main DOCX keeps the list it places, and after
+  # pandoc-crossref, so every citation it sees is a work in the bibliography.
+
+  - name: references-position
+    path: filters/references-position.lua
+    description: >
+      Without a {#refs} div in the manuscript, put a References heading and
+      the bibliography at the end of the main text, before the supplement, in
+      the DOCX and the PDF alike.
+
   - name: docx-styles
     path: filters/docx-styles.lua
     target: docx

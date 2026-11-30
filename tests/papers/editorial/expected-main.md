@@ -16,6 +16,8 @@ What stops their use is not difficulty but convention. A limitation section is e
 
 The remedy is not another reporting checklist. It is a different question at peer review. Not "have the limitations been acknowledged" --- they always have --- but "would this conclusion survive the limitations the authors named". If the authors cannot answer, the reader cannot either, and the paper has told us less than its length suggests.
 
+# References
+
 1\. Lovelace AA. Notes by the translator on the analytical engine. Scientific Memoirs. 1843.
 
 2\. Babbage C. Passages from the life of a philosopher. Longman; 1864.
