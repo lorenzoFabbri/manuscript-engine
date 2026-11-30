@@ -324,6 +324,36 @@ def check_affiliations(report: Report, paper: Path, built: Path, label: str) -> 
     )
 
 
+def check_author_property(report: Report, paper: Path, built: Path, label: str) -> None:
+    """Word's Author property holds the authors' names and nothing else.
+
+    The byline's affiliation, equal-contribution and correspondence marks
+    belong to the page, not to the metadata a reader sees in Word's Info pane.
+    """
+    out = subprocess.run(
+        ["yq", "-r", ".author[].name", str(paper / "paper.yml")],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    names = [n.strip() for n in out.stdout.splitlines() if n.strip()]
+    if out.returncode != 0 or not names:
+        return
+    with zipfile.ZipFile(built) as archive:
+        core = archive.read("docProps/core.xml").decode("utf-8", "replace")
+    match = re.search(r"<dc:creator>(.*?)</dc:creator>", core, re.DOTALL)
+    creator = match.group(1) if match else ""
+    rest = creator
+    for name in names:
+        rest = rest.replace(name, " ")
+    rest = re.sub(r"[\s,;]|\band\b", "", rest)
+    report.check(
+        bool(match) and not rest,
+        f"{label}'s Author property holds the names alone",
+        f"dc:creator is {creator!r}",
+    )
+
+
 def captions_from_source(paper: Path) -> list[str]:
     """The caption text of every labelled figure and table, from the source."""
     text = (paper / "main.md").read_text()
@@ -634,6 +664,7 @@ def main() -> None:
     check_checklist_anchors(report, paper, main_docx)
     check_no_leakage(report, main_docx)
     check_affiliations(report, paper, main_docx, "main")
+    check_author_property(report, paper, main_docx, "main")
     check_bundle(report, paper, facts)
     main_src, supp_src = split_source(paper)
     check_results(report, paper, main_docx, "main", main_src)
@@ -646,6 +677,7 @@ def main() -> None:
         check_no_source_syntax(report, supplement, "supplement")
         check_numbering(report, supplement, facts, "supplement")
         check_affiliations(report, paper, supplement, "supplement")
+        check_author_property(report, paper, supplement, "supplement")
         check_results(report, paper, supplement, "supplement", supp_src)
 
     pdf = build / "main.pdf"

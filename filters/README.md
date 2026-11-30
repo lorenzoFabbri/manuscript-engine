@@ -42,6 +42,7 @@ All three have been reformatted to the layout used here, so a refresh is a re-ap
 - renders the `orcid` author key, which upstream ignores
 - leaves a document with no authors alone instead of failing on it
 - in a DOCX, wraps the affiliation, equal-contribution, correspondence and ORCID lines in a div with the class `byline`, which `main-supplement-split.lua` keeps in both documents, because the byline and its marks are in both
+- in a DOCX, writes the byline's marks as a raw superscript run, which the DOCX writer leaves out of the document's Author property, so Word shows the authors' names there without "1,2" attached
 
 `zotero.lua`:
 - the upstream check for a newer revision of itself, made over the network on every run, is removed, along with the version banner it printed to stdout

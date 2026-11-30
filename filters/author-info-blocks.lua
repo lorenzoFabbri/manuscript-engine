@@ -70,8 +70,22 @@ local function author_inline_generator(get_mark)
             author_marks[#author_marks + 1] = get_mark 'corresponding_author'
         end
         local res = List.clone(author.name)
-        res[#res + 1] = pandoc.Superscript(
-                            intercalate(author_marks, {pandoc.Str ','}))
+        local marks = intercalate(author_marks, {pandoc.Str ','})
+        if FORMAT == 'docx' then
+            -- The DOCX writer fills the document's Author property from the
+            -- same metadata as the byline, as plain text, so a Superscript
+            -- would put "Jane Doe1,2" in Word's Author field. Raw OpenXML is
+            -- left out of that text and still sets the marks in the byline.
+            local text = stringify(marks)
+            if text ~= '' then
+                text = text:gsub('&', '&amp;'):gsub('<', '&lt;'):gsub('>', '&gt;')
+                res[#res + 1] = pandoc.RawInline('openxml',
+                    '<w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr>' ..
+                    '<w:t xml:space="preserve">' .. text .. '</w:t></w:r>')
+            end
+        else
+            res[#res + 1] = pandoc.Superscript(marks)
+        end
         return res
     end
 end

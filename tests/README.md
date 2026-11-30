@@ -39,6 +39,7 @@ Per paper, against the source rather than a recording:
 - **a section reference prints the heading's title**: each referenced title appears once for its heading and once more per reference across the DOCX pair, and no output prints a section number, since no heading carries one
 - **checklist anchors reach the document** as Word bookmarks named after the class, each named once, with an id no other bookmark shares; and every anchor a file in `checklists/` cites exists
 - **each DOCX lists the affiliations its byline marks**, every institute name in `paper.yml`, in the supplement as in the main document
+- **each DOCX's Author property holds the authors' names alone**, with none of the byline's marks
 - **nothing leaks from the main DOCX** — no build settings in its document properties, no `/Users/` or `/home/` path in any of its XML parts
 - **the bundle numbers figures as the manuscript does**, compared by content
 - **every result the manuscript points at is printed** in the DOCX, the supplement and the PDF. The check formats each value from the results file in Python, a second implementation of the rounding rule, so the filter is not asked about itself.
@@ -90,6 +91,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | handing a group of section references to pandoc-crossref whole | section references |
 | leaving an in-text citation under a numeric style to citeproc | `citation-cases/narrative-numeric` |
 | letting the split drop the affiliation lines from the supplement | affiliations |
+| writing the byline's marks as a `Superscript` in a DOCX | the Author property |
 | walking the split bottom-up | prose kept |
 | dropping `strip-metadata.lua` | leakage |
 | writing `{.consort-6a}` instead of `{.checklist-consort-6a}` | the checklist contract |
