@@ -90,6 +90,22 @@ def read_yaml(path: Path) -> dict:
 
 BUNDLE_FORMATS = ("zip", "tar", "none")
 
+# Where the manuscript the journal receives holds its tables and figures:
+# in place, at the end after the references, or as captions in place with
+# the content in files of its own. README.md beside the profiles says what
+# each means for tables and for figures.
+PLACEMENT_FORMS = ("inline", "end", "separate")
+PLACEMENT_RULE = (
+    "placement takes tables and figures, each inline, end or separate, such as "
+    "{tables: end, figures: separate}."
+)
+
+
+def problem_with_placement(placement: dict) -> bool:
+    return bool(set(placement) - {"tables", "figures"}) or any(
+        value not in PLACEMENT_FORMS for value in placement.values()
+    )
+
 
 @dataclass
 class JournalRules:
@@ -105,6 +121,7 @@ class JournalRules:
     special_requirements: str
     verified: bool
     source_url: str
+    placement: dict
 
     @classmethod
     def load(cls, journal_key: str) -> JournalRules:
@@ -131,6 +148,7 @@ class JournalRules:
             "verified",
             "checked",
             "source_url",
+            "placement",
         }
         if unknown:
             sys.stderr.write(
@@ -153,6 +171,14 @@ class JournalRules:
             )
             sys.exit(3)
 
+        placement = data.get("placement") or {}
+        if not isinstance(placement, dict) or problem_with_placement(placement):
+            sys.stderr.write(
+                f"[packager] ERROR: {path.name} has placement {placement!r}; "
+                f"{PLACEMENT_RULE}\n"
+            )
+            sys.exit(3)
+
         return cls(
             journal_key=data["journal_key"],
             display_name=data["display_name"],
@@ -164,6 +190,7 @@ class JournalRules:
             special_requirements=(data.get("special_requirements") or "").strip(),
             verified=bool(data.get("verified", False)),
             source_url=data.get("source_url", ""),
+            placement=placement,
         )
 
 
@@ -218,6 +245,54 @@ def read_build(paper_root: Path) -> dict:
     if not paper_yml.exists():
         return {}
     return read_yaml(paper_yml).get("build") or {}
+
+
+def read_placement(build: dict, rules: JournalRules) -> dict[str, tuple[str, str]]:
+    """The form of each kind, tables and figures, and where it came from.
+
+    build.placement in paper.yml wins, since the author knows what the journal
+    wants of this article; then the profile, where the journal's page states
+    a form; then separate, the form a submission took before forms were read.
+    """
+    own = build.get("placement")
+    if own is None:
+        own = {}
+    if not isinstance(own, dict) or problem_with_placement(own):
+        sys.stderr.write(
+            f"[packager] ERROR: build.placement in paper.yml is {own!r}; "
+            f"{PLACEMENT_RULE}\n"
+        )
+        sys.exit(3)
+    forms = {}
+    for kind in ("tables", "figures"):
+        if own.get(kind):
+            forms[kind] = (own[kind], "build.placement in paper.yml")
+        elif rules.placement.get(kind):
+            forms[kind] = (rules.placement[kind], f"the {rules.journal_key} profile")
+        else:
+            default = (
+                f"the engine's default, as neither build.placement in paper.yml nor "
+                f"the {rules.journal_key} profile states one"
+            )
+            forms[kind] = ("separate", default)
+    return forms
+
+
+# How each form reads, for the line make submit prints.
+FORM_PHRASES = {
+    ("tables", "inline"): "in place in the manuscript",
+    (
+        "tables",
+        "end",
+    ): "at the end of the manuscript, after the references, a page each",
+    ("tables", "separate"): "captions in place, each table a file of its own",
+    ("figures", "inline"): "in place in the manuscript",
+    (
+        "figures",
+        "end",
+    ): "legends at the end of the manuscript, each image a file of its own",
+    ("figures", "separate"): "legends in place, each image a file of its own",
+}
 
 
 def read_limits(build: dict, problems: list[str]) -> dict:
@@ -371,21 +446,21 @@ def profile_name(rules: JournalRules, key: str, default: str, src: Path) -> str:
     return f"{Path(rules.file_naming.get(key, default)).stem}{src.suffix}"
 
 
-def plan_main_docx(paper_root: Path, plan: Plan) -> str | None:
-    src = paper_root / "build" / "main.docx"
+def plan_main_docx(built: Path, plan: Plan) -> str | None:
+    src = built / "main.docx"
     if not src.exists():
-        plan.problem(f"{src} missing; run `make docx` first.")
+        plan.problem(f"{src} missing; run `make submit`, which builds it.")
         return None
     return plan.add(src, profile_name(plan.rules, "main_docx", "manuscript", src))
 
 
-def plan_supplement_docx(paper_root: Path, plan: Plan, stats: dict) -> str | None:
+def plan_supplement_docx(built: Path, plan: Plan, stats: dict) -> str | None:
     # A paper without a supplement has no supplementary DOCX to send. The
     # driver writes none, and one left in build/ by an older engine, holding
     # only the byline's lines, is not packaged.
     if not stats.get("supplement"):
         return None
-    src = paper_root / "build" / "supplement.docx"
+    src = built / "supplement.docx"
     if not src.exists():
         warn(f"{src} missing; proceeding without supplement.")
         return None
@@ -495,12 +570,14 @@ def figure_file(src: Path, accepted: list[str]) -> Path:
     return originals[0]
 
 
-def plan_figures(paper_root: Path, plan: Plan, stats: dict) -> list[str]:
+def plan_figures(paper_root: Path, plan: Plan, stats: dict, carry: bool) -> list[str]:
     """Plan figures as Figure1, Figure2 … in the order the manuscript uses them.
 
     Journals number figures by where they are cited, so the order comes from
     the document. Sorting filenames would make a supplementary figure Figure1
-    whenever its name sorts first.
+    whenever its name sorts first. Every figure is checked whether or not
+    its file is carried, since a figure shown in the manuscript needs its
+    file to have been there for the build.
     """
     rules = plan.rules
     numbered = [f for f in (stats.get("figures") or []) if f.get("labelled")]
@@ -527,6 +604,8 @@ def plan_figures(paper_root: Path, plan: Plan, stats: dict) -> list[str]:
             if not src.exists():
                 plan.problem(f"{rel} referenced but missing.")
                 continue
+            if not carry:
+                continue
             src = figure_file(src, accepted)
             warn_format(src, accepted, rules)
             name = f"{Path(_expand(template, i)).stem}{src.suffix}"
@@ -540,7 +619,7 @@ def plan_figures(paper_root: Path, plan: Plan, stats: dict) -> list[str]:
     return planned
 
 
-def plan_tables(paper_root: Path, plan: Plan, stats: dict) -> list[str]:
+def plan_tables(paper_root: Path, plan: Plan, stats: dict, carry: bool) -> list[str]:
     """Plan tables as Table1, Table2 … in the order the manuscript declares them.
 
     A `::: {#tbl:baseline}` placeholder names its file, `tables/baseline.docx`:
@@ -601,7 +680,7 @@ def plan_tables(paper_root: Path, plan: Plan, stats: dict) -> list[str]:
             if table.get("inline"):
                 continue
             src = source_of(table["id"])
-            if src is None:
+            if src is None or not carry:
                 continue
             warn_format(src, accepted, rules)
             name = f"{Path(_expand(template, i)).stem}{src.suffix}"
@@ -766,8 +845,22 @@ def main() -> None:
     p.add_argument(
         "--journal", required=True, help="Key of a styles/submission-rules/<key>.yml."
     )
-    p.add_argument("--out", required=True, type=Path, help="Where to write the bundle.")
+    p.add_argument("--out", type=Path, help="Where to write the bundle.")
+    p.add_argument(
+        "--built",
+        type=Path,
+        help="The folder holding the built main.docx and supplement.docx; "
+        "<paper-root>/build without it.",
+    )
+    p.add_argument(
+        "--placement",
+        action="store_true",
+        help="Print the form for tables and for figures, such as 'end separate', "
+        "and package nothing.",
+    )
     args = p.parse_args()
+    if not args.placement and args.out is None:
+        p.error("--out is required to package")
 
     paper_root = args.paper_root.resolve()
     if not (paper_root / "main.md").exists():
@@ -775,7 +868,19 @@ def main() -> None:
         sys.exit(8)
 
     rules = JournalRules.load(args.journal)
+    build = read_build(paper_root)
+    forms = read_placement(build, rules)
+    # make submit asks first, to build the manuscript in these forms.
+    if args.placement:
+        print(f"{forms['tables'][0]} {forms['figures'][0]}")
+        return
+    built = (args.built or paper_root / "build").resolve()
     sys.stderr.write(f"[packager] packaging for {rules.display_name}\n")
+    for kind in ("tables", "figures"):
+        form, source = forms[kind]
+        sys.stderr.write(
+            f"[packager] {kind} {form}: {FORM_PHRASES[(kind, form)]}; from {source}\n"
+        )
 
     if not rules.verified:
         sys.stderr.write(
@@ -786,7 +891,6 @@ def main() -> None:
             sys.stderr.write(f"[packager]       {rules.source_url}\n")
 
     stats = measure(paper_root)
-    build = read_build(paper_root)
 
     # Every check runs before anything is copied, and every problem is
     # reported before packaging stops, with one exit code.
@@ -806,10 +910,15 @@ def main() -> None:
     for problem in over:
         plan.problem(problem)
     check_notes(paper_root, plan, stats)
-    main_docx = plan_main_docx(paper_root, plan)
-    supp_docx = plan_supplement_docx(paper_root, plan, stats)
-    figures = plan_figures(paper_root, plan, stats)
-    tables = plan_tables(paper_root, plan, stats)
+    main_docx = plan_main_docx(built, plan)
+    supp_docx = plan_supplement_docx(built, plan, stats)
+    # A table or figure is sent as a file of its own exactly when the
+    # manuscript does not hold it: a table in the separate form, a figure in
+    # the end or separate form, whose image the manuscript leaves out.
+    carry_tables = forms["tables"][0] == "separate"
+    carry_figures = forms["figures"][0] != "inline"
+    figures = plan_figures(paper_root, plan, stats, carry_figures)
+    tables = plan_tables(paper_root, plan, stats, carry_tables)
     cover = plan_cover_letter(paper_root, plan)
     checklists = plan_checklists(
         paper_root, plan, read_checklists(build, rules, plan.problems)
@@ -840,8 +949,16 @@ def main() -> None:
     sys.stderr.write(f"[packager]   main: {main_docx}\n")
     if supp_docx:
         sys.stderr.write(f"[packager]   supplement: {supp_docx}\n")
-    sys.stderr.write(f"[packager]   figures: {len(figures)}\n")
-    sys.stderr.write(f"[packager]   tables: {len(tables)}\n")
+    sys.stderr.write(
+        f"[packager]   figures: {len(figures)} file(s)\n"
+        if carry_figures
+        else "[packager]   figures: in the manuscript\n"
+    )
+    sys.stderr.write(
+        f"[packager]   tables: {len(tables)} file(s)\n"
+        if carry_tables
+        else "[packager]   tables: in the manuscript\n"
+    )
     if cover:
         sys.stderr.write(f"[packager]   cover: {cover}\n")
     if checklists:

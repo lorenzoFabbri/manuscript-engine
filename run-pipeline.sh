@@ -4,7 +4,10 @@
 # Reads pipeline.yml, invokes Pandoc with each filter in declared order, halts
 # on the first non-zero exit. Supports two output shapes:
 #   --format docx  : --out-main + --out-supplement (two pandoc invocations),
-#                    and --out-numbering for the labels' numbers, optionally
+#                    and --out-numbering for the labels' numbers, optionally;
+#                    --placement-tables and --placement-figures, each inline
+#                    (the default), end or separate, arrange the manuscript
+#                    as a journal wants it, which only make submit asks for
 #   --format typst : --out (single PDF)
 #
 # DOCX builds run pandoc twice on the full document:
@@ -37,6 +40,8 @@ OUT=""
 OUT_MAIN=""
 OUT_SUPPLEMENT=""
 OUT_NUMBERING=""
+PLACEMENT_TABLES=""
+PLACEMENT_FIGURES=""
 BIB_MODE=""
 
 # An empty setting in paper.yml expands to a bare flag, which would otherwise
@@ -66,6 +71,8 @@ while [[ $# -gt 0 ]]; do
         --out-main) OUT_MAIN=$(value_of "$1" "${2-}"); shift 2 ;;
         --out-supplement) OUT_SUPPLEMENT=$(value_of "$1" "${2-}"); shift 2 ;;
         --out-numbering) OUT_NUMBERING=$(value_of "$1" "${2-}"); shift 2 ;;
+        --placement-tables) PLACEMENT_TABLES=$(value_of "$1" "${2-}"); shift 2 ;;
+        --placement-figures) PLACEMENT_FIGURES=$(value_of "$1" "${2-}"); shift 2 ;;
         *) echo "[driver] ERROR: unknown arg: $1" >&2; exit 2 ;;
     esac
 done
@@ -76,6 +83,24 @@ done
 [[ -z "$PIPELINE_YML" ]] && { echo "[driver] ERROR: --pipeline required" >&2; exit 2; }
 [[ ! -f "$PIPELINE_YML" ]] && { echo "[driver] ERROR: --pipeline $PIPELINE_YML not found" >&2; exit 2; }
 [[ -z "$FORMAT" ]] && { echo "[driver] ERROR: --format required (docx | typst)" >&2; exit 2; }
+
+# The form a journal wants, read by placement.lua. The PDF is the co-authors'
+# copy and never goes to a journal, so it shows everything in place.
+PLACEMENT_ARGS=()
+for kind in tables figures; do
+    if [[ "$kind" == tables ]]; then form="$PLACEMENT_TABLES"; else form="$PLACEMENT_FIGURES"; fi
+    [[ -n "$form" ]] || continue
+    case "$form" in
+        inline|end|separate) ;;
+        *) echo "[driver] ERROR: --placement-$kind must be inline, end or separate (got $form)" >&2; exit 2 ;;
+    esac
+    if [[ "$FORMAT" != docx ]]; then
+        echo "[driver] ERROR: --placement-$kind arranges a DOCX for a journal; the PDF shows everything in place" >&2
+        exit 2
+    fi
+    PLACEMENT_ARGS+=(--metadata "engine-placement-$kind=$form")
+    echo "[driver] $kind: $form"
+done
 
 ENGINE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -513,6 +538,7 @@ case "$FORMAT" in
             "${MAIN_FILTERS[@]+"${MAIN_FILTERS[@]}"}" \
             "${CITE_ARGS[@]}" \
             --metadata=include-supplement:false \
+            "${PLACEMENT_ARGS[@]+"${PLACEMENT_ARGS[@]}"}" \
             ${OUT_NUMBERING:+--metadata} ${OUT_NUMBERING:+"engine-numbering-out=$OUT_NUMBERING"} \
             ${REFERENCE_DOC:+"--reference-doc"} ${REFERENCE_DOC:+"$REFERENCE_DOC"} \
             --to docx
@@ -536,6 +562,7 @@ case "$FORMAT" in
                 "${SUPP_FILTERS[@]+"${SUPP_FILTERS[@]}"}" \
                 "${CITE_ARGS[@]}" \
                 --metadata=include-main:false \
+                "${PLACEMENT_ARGS[@]+"${PLACEMENT_ARGS[@]}"}" \
                 ${REFERENCE_DOC:+"--reference-doc"} ${REFERENCE_DOC:+"$REFERENCE_DOC"} \
                 --to docx
         fi

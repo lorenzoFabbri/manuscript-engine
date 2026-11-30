@@ -1006,6 +1006,206 @@ def check_tables_in_place(report: Report, paper: Path, built: Path, label: str) 
     )
 
 
+def docx_paragraphs(built: Path) -> list[tuple[str, str, bool]]:
+    """Each paragraph of a DOCX, a table's cells among them, in document order:
+    its style, its text, and whether it is a page break."""
+    with zipfile.ZipFile(built) as archive:
+        xml = archive.read("word/document.xml").decode("utf-8", "replace")
+    out = []
+    for para in re.findall(r"<w:p[ >].*?</w:p>", xml, flags=re.DOTALL):
+        style = re.search(r'<w:pStyle w:val="([^"]+)"', para)
+        out.append(
+            (
+                style.group(1) if style else "Normal",
+                "".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", para)).strip(),
+                'w:type="page"' in para,
+            )
+        )
+    return out
+
+
+# The paper `make submit` is run on in each form; it has tables and figures in
+# both halves and a reference list in each.
+PLACEMENT_PAPER = "causal-cohort"
+
+
+def check_placement(report: Report, paper: Path) -> None:
+    """make submit builds the journal's manuscript in the form asked for.
+
+    Each run is a copy of the paper with build.placement set in its paper.yml,
+    built and packaged through document.mk as a paper's own `make submit`
+    does. What each form means is checked on the built DOCX pair: where each
+    caption stands against the reference list, whether a table's words or a
+    figure's image are in the manuscript, and which files the bundle carries.
+    """
+    if paper.name != PLACEMENT_PAPER:
+        return
+    main_tables, supp_tables = tables_from_source(paper)
+    main_figures, supp_figures = figures_from_source(paper)
+    journal = subprocess.run(
+        ["yq", ".build.journal", str(paper / "paper.yml")],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    for tables, figures in (
+        ("end", "separate"),
+        ("separate", "end"),
+        ("inline", "inline"),
+    ):
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / paper.name
+            shutil.copytree(paper, copy)
+            coauthors = (copy / "build" / "main.docx").read_bytes()
+            subprocess.run(
+                [
+                    "yq",
+                    "-i",
+                    f'.build.placement = {{"tables": "{tables}", "figures": "{figures}"}}',
+                    str(copy / "paper.yml"),
+                ],
+                check=True,
+            )
+            result = subprocess.run(
+                [
+                    "make",
+                    "--no-print-directory",
+                    "-C",
+                    str(copy),
+                    "-f",
+                    str(ENGINE / "document.mk"),
+                    f"ENGINE={ENGINE}",
+                    "submit",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            name = f"tables {tables}, figures {figures}"
+            built = copy / "build" / "submission"
+            if result.returncode != 0 or not (built / "main.docx").is_file():
+                report.check(
+                    False, f"make submit builds with {name}", result.stderr[-400:]
+                )
+                continue
+            problems = []
+            said = [
+                f"tables {tables}: {{}}; from build.placement in paper.yml",
+                f"figures {figures}: {{}}; from build.placement in paper.yml",
+            ]
+            for line in said:
+                head, tail = line.split("{}")
+                if not re.search(
+                    re.escape(head) + r".*" + re.escape(tail), result.stderr
+                ):
+                    problems.append(f"make submit did not say: {head}…{tail}")
+            if (copy / "build" / "main.docx").read_bytes() != coauthors:
+                problems.append("make submit rewrote the co-authors' build/main.docx")
+            with zipfile.ZipFile(
+                copy / "build" / f"submission-{journal}.zip"
+            ) as bundle:
+                names = bundle.namelist()
+            sent_tables = [n for n in names if re.match(r"TableS?\d+\.", n)]
+            sent_figures = [n for n in names if re.match(r"FigureS?\d+\.", n)]
+            want_tables = (
+                len([t for t in main_tables + supp_tables if t])
+                if tables == "separate"
+                else 0
+            )
+            want_figures = (
+                len(main_figures + supp_figures) if figures != "inline" else 0
+            )
+            if len(sent_tables) != want_tables:
+                problems.append(
+                    f"the bundle carries {len(sent_tables)} table files, not {want_tables}"
+                )
+            if len(sent_figures) != want_figures:
+                problems.append(
+                    f"the bundle carries {len(sent_figures)} figure files, not {want_figures}"
+                )
+
+            for side, prefix, table_ids, figure_srcs in (
+                ("main", "", main_tables, main_figures),
+                ("supplement", "S", supp_tables, supp_figures),
+            ):
+                docx = built / f"{side}.docx"
+                paras = docx_paragraphs(docx)
+                with zipfile.ZipFile(docx) as archive:
+                    drawings = archive.read("word/document.xml").count(b"<w:drawing>")
+                last_ref = max(
+                    (
+                        i
+                        for i, (style, _, _) in enumerate(paras)
+                        if style == "Bibliography"
+                    ),
+                    default=-1,
+                )
+
+                def at(label: str, paras: list = paras) -> list[int]:
+                    return [
+                        i
+                        for i, (_, text, _) in enumerate(paras)
+                        if text.startswith(label)
+                    ]
+
+                for index, table_id in enumerate(table_ids, start=1):
+                    if table_id is None:
+                        continue
+                    label = f"Table {prefix}{index}."
+                    where = at(label)
+                    words = table_words(paper / "tables" / f"{table_id}.docx")
+                    after = (
+                        " ".join(text for _, text, _ in paras[where[0] + 1 :]).split()
+                        if where
+                        else []
+                    )
+                    if len(where) != 1:
+                        problems.append(f"{side}: {label} printed {len(where)} times")
+                        continue
+                    shown = all(w in after for w in words)
+                    if tables == "separate" and any(
+                        w in after for w in words if w.startswith(("row", "total"))
+                    ):
+                        problems.append(f"{side}: {label}'s table is in the manuscript")
+                    if tables != "separate" and not shown:
+                        problems.append(
+                            f"{side}: {label}'s table is not under its caption"
+                        )
+                    if tables == "end" and (
+                        where[0] < last_ref or not paras[where[0] - 1][2]
+                    ):
+                        problems.append(
+                            f"{side}: {label} is not after the references on a page of its own"
+                        )
+                    if tables != "end" and where[0] > last_ref >= 0:
+                        problems.append(f"{side}: {label} is not in place")
+                for index, _ in enumerate(figure_srcs, start=1):
+                    label = f"Figure {prefix}{index}."
+                    where = at(label)
+                    if len(where) != 1:
+                        problems.append(f"{side}: {label} printed {len(where)} times")
+                        continue
+                    if figures == "end" and where[0] < last_ref:
+                        problems.append(f"{side}: {label} is not after the references")
+                    if figures != "end" and where[0] > last_ref >= 0:
+                        problems.append(f"{side}: {label} is not in place")
+                if figures == "end" and figure_srcs:
+                    first = at(f"Figure {prefix}1.")[0]
+                    if not paras[first - 1][2]:
+                        problems.append(f"{side}: the legends do not start a page")
+                want = len(figure_srcs) if figures == "inline" else 0
+                if drawings != want:
+                    problems.append(
+                        f"{side}: {drawings} images in the manuscript, not {want}"
+                    )
+            report.check(
+                not problems,
+                f"make submit builds the journal's manuscript with {name}",
+                "; ".join(problems[:5]),
+            )
+            check_caption_styles(report, built / "main.docx", f"submission with {name}")
+
+
 # A figure the author may keep in a format Word or Typst cannot show, which
 # the build shows through the PNG beside it.
 STAND_IN_FORMATS = {".pdf", ".eps", ".tif", ".tiff"}
@@ -1369,6 +1569,7 @@ def package_copy(
     profile: str | None = None,
     edits: tuple[str, ...] = (),
     files: dict[str, bytes] | None = None,
+    extra: tuple[str, ...] = (),
 ) -> tuple[subprocess.CompletedProcess, Path]:
     """Package a copy of the paper through a copy of the packager.
 
@@ -1376,6 +1577,7 @@ def package_copy(
     journal's page states goes into the copy, as `profile`, saved as
     <journal>.yml. `edits` are yq expressions applied to the copy's paper.yml,
     and `files` are written into the copy, by path, before packaging.
+    `extra` are further arguments to the packager.
     """
     case = Path(tempfile.mkdtemp(dir=tmp))
     engine = case / "engine"
@@ -1404,6 +1606,7 @@ def package_copy(
             journal,
             "--out",
             str(out),
+            *extra,
         ],
         capture_output=True,
         text=True,
@@ -1464,6 +1667,44 @@ def check_packager_rules(report: Report, paper: Path) -> None:
             "a file named by the profile keeps its own extension",
             f"bundle holds {sorted(files)}\n{result.stderr[-300:]}",
         )
+
+        # Each kind takes its form from build.placement in paper.yml, else
+        # from the profile, else separate, and packaging says which and why.
+        place = profile_text("place", "placement:\n  tables: end\n")
+        for edits, says, prints in (
+            (
+                (),
+                [
+                    "tables end: at the end of the manuscript",
+                    "; from the place profile",
+                    "figures separate: legends in place",
+                    "; from the engine's default, as neither build.placement",
+                ],
+                "end separate",
+            ),
+            (
+                ('.build.placement = {"figures": "inline"}',),
+                [
+                    "tables end: at the end of the manuscript",
+                    "figures inline: in place in the manuscript",
+                    "; from build.placement in paper.yml",
+                ],
+                "end inline",
+            ),
+        ):
+            result, out = package_copy(paper, work, "place", profile=place, edits=edits)
+            asked, _ = package_copy(
+                paper, work, "place", profile=place, edits=edits, extra=("--placement",)
+            )
+            report.check(
+                result.returncode == 0
+                and all(s in result.stderr for s in says)
+                and asked.stdout.strip() == prints,
+                f"packaging names each form and its source, {prints}",
+                "missing: "
+                + "; ".join(s for s in says if s not in result.stderr)
+                + f"\n--placement printed {asked.stdout.strip()!r}",
+            )
 
         # A figure kept as TIFF or EPS beside its PNG is sent in the format
         # the profile asks for, or as the original when it states none or
@@ -1695,6 +1936,21 @@ def check_packager_stops(report: Report, paper: Path) -> None:
                 "journal": "rar",
                 "profile": profile_text("rar", "bundle_format: rar\n"),
             },
+        ),
+        (
+            "a profile placement the packager does not know",
+            3,
+            "has placement {'tables': 'middle'}",
+            {
+                "journal": "middle",
+                "profile": profile_text("middle", "placement:\n  tables: middle\n"),
+            },
+        ),
+        (
+            "a build.placement in paper.yml the packager does not know",
+            3,
+            "build.placement in paper.yml is {'tables': 'nowhere'}",
+            {"edits": ('.build.placement = {"tables": "nowhere"}',)},
         ),
         (
             "a journal with no profile",
@@ -2038,6 +2294,7 @@ def main() -> None:
     check_no_bare_marks(report, main_docx, "main")
     check_correspondence(report, paper, main_docx, "main")
     check_bundle(report, paper)
+    check_placement(report, paper)
     check_packager_rules(report, paper)
     check_packager_stops(report, paper)
     main_src, supp_src = split_source(paper)

@@ -1,19 +1,38 @@
 --[[
   placement.lua
   -------------
-  Put each table where the manuscript declares it. A table placeholder,
+  Put each table and figure where the document being built wants it.
+
+  A table placeholder,
 
       ::: {#tbl:baseline}
       Baseline characteristics.
       :::
 
   names its table, tables/baseline.docx, a Word table made in R. The table's
-  content is read from that file and set after the caption, so the DOCX and
-  the PDF a co-author reads show every table in place, under the caption the
-  manuscript gives it. The caption is left as the author wrote it, numbered by
-  crossref-preprocess.lua; the content follows it, wrapped in a div of the
-  class `table-file`, so the caption keeps its own paragraph style and the
-  table its own.
+  content is read from that file and set after the caption, wrapped in a div
+  of the class `table-file`, so the caption keeps its own paragraph style and
+  the table its own. The caption is left as the author wrote it, numbered by
+  crossref-preprocess.lua.
+
+  The DOCX and the PDF a co-author reads show every table and every figure in
+  place. The manuscript a journal receives may want them elsewhere, and
+  `make submit` asks the driver for that form, which reaches this filter as
+  engine-placement-tables and engine-placement-figures, each one of:
+
+      inline    in place, as a co-author reads them
+      end       tables at the end, after the references, each on a page of
+                its own with its caption; for figures, the legends at the
+                end, after any tables, and the images left to their files
+      separate  the caption alone in place, the table left to its file; for
+                figures, the legend alone in place, the image left to its file
+
+  Each half of the document takes the form on its own: the main text's end
+  is just before the supplement heading, and the supplement's tables follow
+  the supplement's references. Where a half has no reference
+  list, an empty {#refs} div is written before what is moved there, so the
+  list citeproc writes still comes first. Only a figure with a {#fig:...}
+  label is numbered and packaged, so an unlabelled figure stays where it is.
 
   A placeholder whose file is not there yet is warned about, naming the file
   to add, and printed as its caption alone: a draft carries placeholders
@@ -27,6 +46,8 @@
   resource path, which the driver sets to the folder main.md is in. The
   warnings are given once per build, in the DOCX's main pass and in the PDF.
 ]]
+
+local PAGE_BREAK = pandoc.RawBlock("openxml", '<w:p><w:r><w:br w:type="page"/></w:r></w:p>')
 
 local function exists(path)
   local file = io.open(path, "rb")
@@ -89,6 +110,7 @@ local function line_of(label)
 end
 
 local missing, wrong = {}, {}
+local tables_form, figures_form = "inline", "inline"
 
 local function fill(blocks)
   local out = pandoc.Blocks({})
@@ -99,18 +121,157 @@ local function fill(blocks)
       local path, found = located(id .. ".docx"), others(id)
       if #found > 0 then
         table.insert(wrong, { label = block.identifier, files = found, id = id })
-      elseif path then
+      elseif not path then
+        table.insert(missing, { label = block.identifier, id = id })
+      elseif tables_form ~= "separate" then
         local content = pandoc.read(read(path), "docx").blocks
         out:insert(pandoc.Div(content, pandoc.Attr("", { "table-file" })))
-      else
-        table.insert(missing, { label = block.identifier, id = id })
       end
     end
   end
   return out
 end
 
+-- A figure the manuscript numbers: pandoc-crossref keeps a main figure's
+-- label, and crossref-preprocess moves a supplementary one's aside.
+local function label_of(figure)
+  local id = figure.identifier ~= "" and figure.identifier
+    or figure.attributes["data-orig-id"] or ""
+  return id:match("^fig:") and id or nil
+end
+
+-- A figure's legend is its caption as the author wrote it, numbered, in
+-- Word's caption style for figures.
+local function legend(figure)
+  return pandoc.Div(figure.caption.long, pandoc.Attr("", {}, { ["custom-style"] = "Image Caption" }))
+end
+
+--- Arrange tables and figures in the forms asked for, in each half.
+local function arrange(doc)
+  if tables_form ~= "end" and figures_form == "inline" then return doc end
+
+  -- Which half each item and each reference list is in, in document order.
+  -- Header and the items are block elements, so one walk meets them in the
+  -- order they are written, however deep a div holds them.
+  local order, refs = {}, {}
+  local half = "main"
+  doc = doc:walk({
+    Header = function(h)
+      if h.identifier == "sec:supp" then half = "supplement" end
+    end,
+    Div = function(d)
+      if d.identifier == "refs" then
+        refs[half] = true
+      elseif d.identifier:match("^tbl:") then
+        table.insert(order, { label = d.identifier, half = half, kind = "table" })
+      end
+    end,
+    Figure = function(f)
+      local label = label_of(f)
+      if label then table.insert(order, { label = label, half = half, kind = "figure" }) end
+    end,
+  })
+
+  -- Take out what moves, keeping each table's caption with its content, and
+  -- leave a separate figure's legend where the figure was.
+  local moved = {}
+  doc = doc:walk({
+    Blocks = function(blocks)
+      local out, i = pandoc.Blocks({}), 1
+      while i <= #blocks do
+        local block = blocks[i]
+        if tables_form == "end" and block.t == "Div" and block.identifier:match("^tbl:") then
+          local item = pandoc.Blocks({ block })
+          local nxt = blocks[i + 1]
+          if nxt and nxt.t == "Div" and nxt.classes:includes("table-file") then
+            item:insert(nxt)
+            i = i + 1
+          end
+          moved[block.identifier] = item
+        elseif block.t == "Figure" and label_of(block) and figures_form ~= "inline" then
+          if figures_form == "end" then
+            moved[label_of(block)] = pandoc.Blocks({ legend(block) })
+          else
+            out:insert(legend(block))
+          end
+        else
+          out:insert(block)
+        end
+        i = i + 1
+      end
+      return out
+    end,
+  })
+
+  local function ending(which)
+    local out = pandoc.Blocks({})
+    if tables_form == "end" then
+      for _, item in ipairs(order) do
+        if item.half == which and item.kind == "table" and moved[item.label] then
+          out:insert(PAGE_BREAK)
+          out:extend(moved[item.label])
+        end
+      end
+    end
+    if figures_form == "end" then
+      local legends = pandoc.Blocks({})
+      for _, item in ipairs(order) do
+        if item.half == which and item.kind == "figure" and moved[item.label] then
+          legends:extend(moved[item.label])
+        end
+      end
+      if #legends > 0 then
+        out:insert(PAGE_BREAK)
+        out:extend(legends)
+      end
+    end
+    return out
+  end
+  local endings = { main = ending("main"), supplement = ending("supplement") }
+
+  -- At the end of each half, which is after its reference list: the main
+  -- text's before the supplement heading, the supplement's at the end of
+  -- the document. A half without a reference list gets an empty {#refs}
+  -- div first, so citeproc's list does not follow what was moved.
+  local function with_refs(which)
+    local out = pandoc.Blocks({})
+    if #endings[which] == 0 then return out end
+    if not refs[which] then out:insert(pandoc.Div({}, pandoc.Attr("refs"))) end
+    out:extend(endings[which])
+    return out
+  end
+  local placed = false
+  doc = doc:walk({
+    Blocks = function(blocks)
+      local out = pandoc.Blocks({})
+      for _, block in ipairs(blocks) do
+        if block.t == "Header" and block.identifier == "sec:supp" then
+          out:extend(with_refs("main"))
+          placed = true
+        end
+        out:insert(block)
+      end
+      return out
+    end,
+  })
+  if not placed then doc.blocks:extend(with_refs("main")) end
+  doc.blocks:extend(with_refs("supplement"))
+  return doc
+end
+
 function Pandoc(doc)
+  if FORMAT:match("docx") then
+    for key, value in pairs({
+      ["engine-placement-tables"] = "tables",
+      ["engine-placement-figures"] = "figures",
+    }) do
+      local form = doc.meta[key] and pandoc.utils.stringify(doc.meta[key])
+      if form and form ~= "" then
+        if value == "tables" then tables_form = form else figures_form = form end
+      end
+    end
+  end
+
   doc = doc:walk({ Blocks = fill })
 
   local name = PANDOC_STATE.input_files[1] or "the manuscript"
@@ -136,5 +297,5 @@ function Pandoc(doc)
         ".docx yet, so only its caption is printed\n")
     end
   end
-  return doc
+  return arrange(doc)
 end

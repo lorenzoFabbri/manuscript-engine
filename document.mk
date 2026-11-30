@@ -62,6 +62,9 @@ REFERENCE_DOCX := $(ROOT)/reference-doc.docx
 
 DOCX_MAIN := $(BUILD)/main.docx
 DOCX_SUPP := $(BUILD)/supplement.docx
+# The manuscript in the form the journal asks for, which make submit packages,
+# kept apart from the copy co-authors read.
+SUBMISSION := $(BUILD)/submission
 # Each figure, table and equation label with the number it printed, for
 # comparing two builds when writing to reviewers.
 NUMBERING := $(BUILD)/numbering.tsv
@@ -152,15 +155,28 @@ bib: paper-yml
 # The journal is checked before the build, so a missing key fails in a second
 # rather than after two pandoc runs. An empty key is a document no journal
 # receives, a protocol or an analysis plan, and only this target needs one.
-submit: paper-yml
+#
+# The packager first says which form the journal wants tables and figures in,
+# from build.placement in paper.yml or the journal's profile; the manuscript is
+# built in that form into build/submission/, leaving build/main.docx as
+# co-authors read it, and then packaged.
+submit: precheck
 	@test -n "$(JOURNAL)" || { \
 		echo "[paper] ERROR: paper.yml names no journal (build.journal is empty), so there is nothing to package." >&2; \
 		echo "[paper]        Every other target builds without one. To package for a journal, set" >&2; \
 		echo "[paper]        build.journal to a file name in $(ENGINE)/styles/submission-rules/." >&2; exit 1; }
 	@test -f "$(ENGINE_DIR)/styles/submission-rules/$(JOURNAL).yml" || { echo "[paper] ERROR: no profile for journal '$(JOURNAL)'" >&2; exit 1; }
-	@$(MAKE) --no-print-directory docx
-	@python3 "$(PACKAGER)" --paper-root "$(ROOT)" --journal "$(JOURNAL)" \
-		--out "$(BUILD)/submission-$(JOURNAL).zip"
+	@test -f "$(REFERENCES_BIB)" || { echo "[paper] ERROR: references.bib missing; run 'make bib'" >&2; exit 1; }
+	@forms=$$(python3 "$(PACKAGER)" --paper-root "$(ROOT)" --journal "$(JOURNAL)" --placement) || exit $$?; \
+	mkdir -p "$(SUBMISSION)" && \
+	"$(DRIVER)" --input "$(MAIN_MD)" --metadata-file "$(PAPER_YML)" \
+		--pipeline "$(PIPELINE_YML)" --format docx --bib-mode static \
+		$(_CSL_OPTS) --reference-doc "$(REFERENCE_DOCX)" \
+		--bibliography "$(REFERENCES_BIB)" \
+		--out-main "$(SUBMISSION)/main.docx" --out-supplement "$(SUBMISSION)/supplement.docx" \
+		--placement-tables "$${forms%% *}" --placement-figures "$${forms##* }" && \
+	python3 "$(PACKAGER)" --paper-root "$(ROOT)" --journal "$(JOURNAL)" \
+		--built "$(SUBMISSION)" --out "$(BUILD)/submission-$(JOURNAL).zip"
 
 # The engine's own suite: it builds its test papers through this file, compares
 # each with its recorded rendering and checks it against its manuscript. Run it

@@ -135,6 +135,15 @@ expect "an unknown format" 2 "--format must be docx or typst"
 run_docx "" --bibliography
 expect "a flag without its value" 2 "--bibliography needs a value"
 
+# A form for the journal's manuscript the filter does not know, or one asked
+# of the PDF, which is the co-authors' copy and shows everything in place.
+run_docx "" --placement-tables middle
+expect "an unknown placement" 2 "--placement-tables must be inline, end or separate"
+status=0
+"$DRIVER" --input "$tmp/main.md" --pipeline "$PIPELINE" --format typst \
+    --bib-mode static --placement-figures end --out "$tmp/main.pdf" > "$tmp/log" 2>&1 || status=$?
+expect "a placement asked of the PDF" 2 "--placement-figures arranges a DOCX for a journal"
+
 # The live-citation build, against a stand-in curl for Better BibTeX's probe.
 for answer in ready nope; do
     mkdir -p "$tmp/curl-$answer"

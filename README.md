@@ -101,6 +101,10 @@ A journal may ask for figures as EPS, PDF or TIFF. Keep that file as the figure,
 
 `make submit` sends the journal the format its profile asks for, whichever of the two files the manuscript names: the original when the profile accepts it or names no format, the PNG when the profile accepts the PNG and not the original, and the original, with a warning, when it accepts neither. `.tif` and `.tiff` count as one format, as do `.jpg` and `.jpeg`.
 
+## The manuscript a journal receives
+
+`make submit` builds the manuscript again for the journal named in `paper.yml`, into `build/submission/`, and packages it with the figures, tables, cover letter and checklists the journal needs; `build/main.docx` stays as co-authors read it. A journal may want tables at the end of the manuscript or as files of their own, and figure legends in place or after the references, so the manuscript is built with tables and figures each in place, at the end, or as captions with separate files. `build.placement` in `paper.yml` chooses, else the journal's profile where its page says, else captions with separate files. `styles/submission-rules/README.md` describes the three forms, and `make submit` prints the one it used for each kind and where it came from.
+
 ## What stops the build
 
 A mistake in `main.md` that pandoc would carry into the document with no more than a warning stops `make docx`, `make pdf` and `make docx-live` alike. Each problem is named with its line in `main.md` where the line can be found, and every problem of the kind is reported before the build stops.

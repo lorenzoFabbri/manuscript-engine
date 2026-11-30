@@ -56,6 +56,9 @@ file_naming:                        # only where the journal names its files
 
 bundle_format: zip                  # zip | tar (a .tar.gz) | none (a folder)
 checklist_required: [strobe]        # files expected in checklists/
+placement:                          # only where the page says where tables or figures go
+  tables: end                       # inline | end | separate
+  figures: separate                 # inline | end | separate
 
 verified: true
 checked: "2026-11-30"
@@ -76,6 +79,29 @@ build:
 ```
 
 `max_figures` counts main-text figures only; supplementary ones are packaged as `FigureS1`, `FigureS2` and are not capped.
+
+## Where tables and figures go
+
+`make docx` and `make pdf` show every table and figure in place, for co-authors. `make submit` builds the manuscript the journal receives into `build/submission/`, leaving `build/main.docx` as co-authors read it, with tables and figures each in one of three forms:
+
+| Form | Tables | Figures |
+|---|---|---|
+| `inline` | in place, under their captions | in place, with their legends |
+| `end` | at the end of the manuscript, after the references, each on a page of its own with its caption | legends at the end, after the references and any tables, the images only as files |
+| `separate` | captions alone in place, each table a file of its own | legends alone in place, the images only as files |
+
+Each document of the pair takes the form on its own, so a supplement's tables in the `end` form follow the supplement's references. The bundle carries a table or figure as a file of its own exactly when the manuscript does not hold it: table files under `separate`, figure files under `end` and `separate`. A journal that wants tables in the manuscript file, as the American Journal of Epidemiology (AJE) and Nature Medicine do, would otherwise receive each table twice, and one that embeds figures at first submission, as Environmental Health Perspectives (EHP) does, asks for the image files at revision, not before.
+
+The form comes from `build.placement` in `paper.yml`, which the author sets when the journal's page asks for something of this article in particular:
+
+```yaml
+build:
+  journal: aje
+  placement:
+    figures: inline
+```
+
+A kind `paper.yml` leaves out takes the profile's `placement`, which a profile holds only where the journal's page states it, with the page's sentence beside it; a kind neither states is `separate`, the form every submission took before forms were read. `make submit` prints the form of each kind and where it came from. A value other than `inline`, `end` or `separate`, or a key other than `tables` and `figures`, stops it with exit 3.
 
 ## Verification
 
@@ -120,4 +146,4 @@ It remains an approximation of what an editorial office counts. Treat a result n
    python3 ../../rename_for_submission.py --paper-root ../../tests/papers/causal-cohort --journal <key> --out /tmp/test.zip
    ```
 
-   The packager reads `build/main.docx`, so it stops with "run `make docx` first" if nothing has been built — advice meant for a paper, where `make docx` exists.
+   Called directly, the packager reads `build/main.docx`, so it stops with "run `make submit`, which builds it" if nothing has been built — advice meant for a paper. `make submit` builds the manuscript in the journal's form into `build/submission/` and passes that folder as `--built`; `--placement` prints the two forms, tables then figures, and packages nothing.

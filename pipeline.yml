@@ -138,8 +138,10 @@ filters:
     path: filters/placement.lua
     description: >
       Set each table placeholder's table, read from tables/<id>.docx, after
-      its caption, so every table is in place; warn about a placeholder whose
-      file is not there yet, and stop on one whose table is not a Word file.
+      its caption, so every table is in place, or, in the DOCX make submit
+      builds, arrange tables and figures in the form the driver asks for;
+      warn about a placeholder whose file is not there yet, and stop on one
+      whose table is not a Word file.
 
   - name: docx-styles
     path: filters/docx-styles.lua
