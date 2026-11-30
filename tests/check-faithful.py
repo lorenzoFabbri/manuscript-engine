@@ -103,7 +103,11 @@ def cited_from_source(paper: Path) -> list[str]:
     without looking whenever the filter found no citation at all. Code is left
     out, and so is a cross-reference label, which shares the @ syntax.
     """
-    text = (paper / "main.md").read_text()
+    return cited_keys((paper / "main.md").read_text())
+
+
+def cited_keys(text: str) -> list[str]:
+    """The keys a piece of the manuscript cites, in order of first use."""
     text = re.sub(r"^```.*?^```", " ", text, flags=re.DOTALL | re.MULTILINE)
     text = re.sub(r"`[^`\n]*`", " ", text)
     keys = re.findall(r"(?<![\w@])-?@([A-Za-z][\w:.#$%&+?<>~/-]*\w)", text)
@@ -112,6 +116,14 @@ def cited_from_source(paper: Path) -> list[str]:
         for key in dict.fromkeys(keys)
         if not re.match(r"(?:fig|tbl|sec|eq|lst):", key, re.IGNORECASE)
     ]
+
+
+def first_author(paper: Path, key: str) -> str:
+    """The surname of a work's first author, as references.bib gives it."""
+    bib = (paper / "references.bib").read_text()
+    entry = re.search(r"@\w+\{" + re.escape(key) + r",(.*?)\n\}", bib, flags=re.DOTALL)
+    author = entry and re.search(r"author\s*=\s*\{([^,}]+)", entry.group(1))
+    return author.group(1).strip() if author else key
 
 
 def content_words(text: str) -> list[str]:
@@ -280,8 +292,12 @@ def check_references_position(
 
 
 def check_bibliography(report: Report, paper: Path, built: Path) -> None:
-    """Every key the manuscript cites is represented in the reference list."""
-    cited = cited_from_source(paper)
+    """Every key the main text cites is represented in its reference list.
+
+    The supplement's citations have a list of their own, which
+    check_reference_lists reads.
+    """
+    cited = cited_keys(split_source(paper)[0])
     if not cited:
         return
     bib = (paper / "references.bib").read_text()
@@ -302,6 +318,66 @@ def check_bibliography(report: Report, paper: Path, built: Path) -> None:
         not missing,
         "every cited work appears in the reference list",
         "; ".join(missing[:5]),
+    )
+
+
+def numbered_entries(text: str) -> list[tuple[int, str]]:
+    """The entries of a numbered reference list: each number and first word.
+
+    The PDF numbers its lines, so an entry's line may open with that number
+    before the entry's own.
+    """
+    return [
+        (int(m.group(1)), m.group(2))
+        for m in re.finditer(
+            r"^\s*(?:\d+\s+)?(\d+)\.\s+([^\W\d_]+)", text, re.MULTILINE
+        )
+    ]
+
+
+def check_reference_lists(report: Report, paper: Path, built: Path, label: str) -> None:
+    """The main text and the supplement each number their own reference list.
+
+    Each list holds the works its half cites, numbered from 1, so a work the
+    supplement alone cites is not in the main text's list, and the
+    supplement's first citation is 1. Read from the source's two halves and
+    the first authors in references.bib, for a paper whose supplement cites.
+    """
+    main_src, supp_src = split_source(paper)
+    supp_keys = cited_keys(supp_src)
+    if not supp_keys:
+        return
+    main_keys = cited_keys(main_src)
+    text = pdf_text(built) if built.suffix == ".pdf" else pandoc_text(built)
+    title = re.search(r"^#+\s+(.*?)\s*\{#sec:supp\}", supp_src, re.MULTILINE)
+    boundary = title and re.search(
+        rf"^\s*(?:\d+\s+)?{re.escape(title.group(1))}\s*$", text, re.MULTILINE
+    )
+    halves = {"main": "", "supplement": ""}
+    if label == "supplement":
+        halves["supplement"] = text
+    else:
+        refs = re.search(r"^\s*(?:\d+\s+)?References\s*$", text, re.MULTILINE)
+        end = boundary.start() if boundary and label == "pdf" else len(text)
+        halves["main"] = text[refs.end() : end] if refs else ""
+        if label == "pdf" and boundary:
+            halves["supplement"] = text[boundary.end() :]
+    problems = []
+    for half, keys in (("main", main_keys), ("supplement", supp_keys)):
+        if label != "pdf" and half != label:
+            continue
+        entries = numbered_entries(halves[half])
+        want = sorted(first_author(paper, key) for key in keys)
+        if sorted(name for _, name in entries) != want:
+            problems.append(
+                f"the {half} list holds {[n for _, n in entries]}, not {want}"
+            )
+        elif [n for n, _ in entries] != list(range(1, len(entries) + 1)):
+            problems.append(f"the {half} list is numbered {[n for n, _ in entries]}")
+    report.check(
+        not problems,
+        f"{label}: the main text and the supplement each number their own reference list",
+        "; ".join(problems),
     )
 
 
@@ -1526,6 +1602,7 @@ def main() -> None:
     check_reference_forms(report, main_docx, "main")
     check_group_order(report, paper, main_docx, "main")
     check_bibliography(report, paper, main_docx)
+    check_reference_lists(report, paper, main_docx, "main")
     check_numbering(report, paper, main_docx, "main")
     check_caption_formatting(report, paper, main_docx)
     check_caption_styles(report, main_docx, "main")
@@ -1564,6 +1641,7 @@ def main() -> None:
         check_correspondence(report, paper, supplement, "supplement")
         check_caption_styles(report, supplement, "supplement")
         check_results(report, paper, supplement, "supplement", supp_src)
+        check_reference_lists(report, paper, supplement, "supplement")
 
     pdf = build / "main.pdf"
     check_section_references(
@@ -1577,6 +1655,7 @@ def main() -> None:
         check_reference_forms(report, pdf, "pdf")
         check_results(report, paper, pdf, "pdf", main_src + supp_src)
         check_pdf_envelope(report, paper, pdf)
+        check_reference_lists(report, paper, pdf, "pdf")
 
     print(
         f"[faithful] {report.paper}: {report.checks - len(report.failures)}/{report.checks} passed"

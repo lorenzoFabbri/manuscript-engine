@@ -303,7 +303,15 @@ build_cite_args() {
         )
         echo "[driver] citations: live Zotero fields (style: $style, Zotero id $style_id)"
     else
-        args+=(--citeproc)
+        # The PDF holds the main text and the supplement in one document, so
+        # citeproc runs on each half, as it does on each DOCX, and each is
+        # numbered from 1 with its own list. --bibliography and --csl still
+        # name the files, through the metadata they set.
+        if [[ "$FORMAT" == "typst" ]]; then
+            args+=(--lua-filter "$ENGINE_ROOT/filters/citeproc-parts.lua")
+        else
+            args+=(--citeproc)
+        fi
         echo "[driver] citations: citeproc against $BIBLIOGRAPHY"
         [[ -n "$BIBLIOGRAPHY" ]] && args+=(--bibliography "$BIBLIOGRAPHY")
         # A named style that is not on disk is an error. Falling back to

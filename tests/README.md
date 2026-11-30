@@ -16,7 +16,7 @@ Each of `papers/<name>/` is a paper: `paper.yml`, `main.md` and `references.bib`
 
 | Paper | Holds against |
 |---|---|
-| `causal-cohort` | the ordinary case at realistic scale: five main figures, four main tables, a supplement with its own, cross-references between the two, checklist anchors on headings and divs, and a bibliography long enough for an off-by-one to show |
+| `causal-cohort` | the ordinary case at realistic scale: five main figures, four main tables, a supplement with its own, cross-references between the two, checklist anchors on headings and divs, a bibliography long enough for an off-by-one to show, and a supplement citing a work the main text cites and one it does not |
 | `systematic-review` | ordered and bullet lists, block quotes, an inline table alongside placeholder divs, `@sec:` references, a required PRISMA checklist, and no `{#refs}` div, so the engine places the bibliography |
 | `editorial` | the short path: one author, no supplement, no figures, no tables, absent directories, and an abstract given in `paper.yml` under its own `abstract-title` |
 | `skeleton` | what a paper is the moment it is cloned: headings, the supplement marker, no citations, an empty bibliography, no figures or tables. The state every paper passes through, and the one a fixture is least likely to have. |
@@ -39,7 +39,8 @@ Per paper, against the source rather than a recording:
 - no source syntax survives: no `[@key]`, no bare `@key`
 - a group that opens with a citation still opens with it when it also refers to a table or figure
 - a reference prints its word once: `Tables [-@tbl:x]` must not read "Tables Table 1", in the DOCX pair or the PDF
-- every cited work appears in the reference list, matched by its author from `references.bib`, searched in the reference section alone. The cited keys are read from `main.md`, not from the filter the packager counts references with, so a filter that found no citation would not leave the check with nothing to look for
+- every work the main text cites appears in the main DOCX's reference list, matched by its author from `references.bib`, searched in the reference section alone. The cited keys are read from `main.md`, not from the filter the packager counts references with, so a filter that found no citation would not leave the check with nothing to look for
+- the main text and the supplement each number their own reference list from 1, holding exactly the works that half of `main.md` cites, by first author: in the main DOCX, the supplementary DOCX and the PDF, whose supplement must have a list of its own; checked on a paper whose supplement cites
 - numbering is gapless and in document order, separately for the main text and the supplement, read from the captions so a number printed twice is seen twice, and counting placeholders and tables written in the manuscript as one sequence
 - captions keep their inline formatting
 - a figure reads back with one caption after Word saves the file: the check moves every bookmark that sits between paragraphs into the next paragraph, as Word does on saving, and reads the copy back with pandoc
@@ -160,6 +161,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | `manuscript-stats.lua` counting `@Tbl:x` as a citation | the reference list, on `kitchen-sink` |
 | writing a group's resolved references before its citations | group order, on `kitchen-sink` |
 | returning a bare label from the `Cite` handler | the reference list |
+| running citeproc once over the whole PDF, so the supplement's citations continue the main text's numbers and its works join the main text's list | the reference lists check, on `causal-cohort`'s PDF |
 | `manuscript-stats.lua` recording no citation while the reference list is dropped | the reference list, on every paper that cites |
 | pandoc-crossref's default section references, "Section 2" | section references |
 | handing a group of section references to pandoc-crossref whole | section references |

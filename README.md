@@ -65,6 +65,10 @@ Dickerman et al. [@dickerman2020] applied the idea.
 
 and bracket the key, `[@dickerman2020]`, where the sentence needs only the number. The build stops on an in-text `@key` under a style whose Citation Style Language (CSL) file declares `citation-format="numeric"`, in `make docx`, `make pdf` and `make docx-live` alike, and names each key with its line, so a sentence that stops one of the three builds stops the other two.
 
+## Citations in the supplement
+
+The main text and the supplement number their citations separately, each from 1, and each has its own reference list holding the works it cites, in the DOCX pair and in the PDF alike. The main text's list stands where `::: {#refs}` stands, or where the engine places one, before the supplement heading; the supplement's closes the supplement. A work cited in both halves is in both lists, with a number in each.
+
 ## What stops the build
 
 A mistake in `main.md` that pandoc would carry into the document with no more than a warning stops `make docx`, `make pdf` and `make docx-live` alike. Each problem is named with its line in `main.md` where the line can be found, and every problem of the kind is reported before the build stops.

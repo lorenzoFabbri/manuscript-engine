@@ -99,7 +99,7 @@ We thank the participating practices. This section exists after the reference li
 
 ## Supplementary methods
 
-The weight model included age, sex, smoking status, occupational exposure, area-level deprivation and prior residential mobility, each entered as a restricted cubic spline where continuous.
+The weight model included age, sex, smoking status, occupational exposure, area-level deprivation and prior residential mobility, each entered as a restricted cubic spline where continuous [@vaughan1961], with the truncation thresholds of the main analysis [@curie1903].
 
 ## Supplementary tables
 

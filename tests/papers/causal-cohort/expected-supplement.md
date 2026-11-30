@@ -12,7 +12,7 @@ ORCID: Ada Lovelace [0000-0002-1825-0097](https://orcid.org/0000-0002-1825-0097)
 
 ## Supplementary methods
 
-The weight model included age, sex, smoking status, occupational exposure, area-level deprivation and prior residential mobility, each entered as a restricted cubic spline where continuous.
+The weight model included age, sex, smoking status, occupational exposure, area-level deprivation and prior residential mobility, each entered as a restricted cubic spline where continuous (1), with the truncation thresholds of the main analysis (2).
 
 ## Supplementary tables
 
@@ -21,3 +21,7 @@ The weight model included age, sex, smoking status, occupational exposure, area-
 ## Supplementary figures
 
 ![**Figure S1.** Quantitative bias analysis for an unmeasured confounder across plausible bias parameters.](media/rId18.png){width="0.1388888888888889in" height="0.125in"}
+
+1\. Vaughan D. Numerical methods for the analysis of trajectories. Langley Res Memo. 1961.
+
+2\. Curie M. Recherches sur les substances radioactives. Ann Chim Phys. 1903.
