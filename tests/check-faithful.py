@@ -95,28 +95,23 @@ def pdf_text(path: Path) -> str:
     return out.stdout
 
 
-def source_facts(paper: Path) -> dict:
-    """What the manuscript declares, measured by the engine's own filter."""
-    stats = paper / "build" / "stats.json"
-    cmd = [
-        "pandoc",
-        str(paper / "main.md"),
-        "--lua-filter",
-        str(STATS_FILTER),
-        "--metadata",
-        f"stats_out={stats}",
-        "--to",
-        "plain",
-        "--output",
-        "/dev/null",
+def cited_from_source(paper: Path) -> list[str]:
+    """The keys the manuscript cites, in order of first use, read from main.md.
+
+    Read here rather than from the engine's measurement filter, which the
+    packager counts references with: a check that asked the filter would pass
+    without looking whenever the filter found no citation at all. Code is left
+    out, and so is a cross-reference label, which shares the @ syntax.
+    """
+    text = (paper / "main.md").read_text()
+    text = re.sub(r"^```.*?^```", " ", text, flags=re.DOTALL | re.MULTILINE)
+    text = re.sub(r"`[^`\n]*`", " ", text)
+    keys = re.findall(r"(?<![\w@])-?@([A-Za-z][\w:.#$%&+?<>~/-]*\w)", text)
+    return [
+        key
+        for key in dict.fromkeys(keys)
+        if not re.match(r"(?:fig|tbl|sec|eq|lst):", key, re.IGNORECASE)
     ]
-    if (paper / "paper.yml").exists():
-        cmd[2:2] = ["--metadata-file", str(paper / "paper.yml")]
-    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
-    if result.returncode != 0 or not stats.exists():
-        sys.stderr.write(f"[faithful] could not measure {paper}: {result.stderr}\n")
-        sys.exit(2)
-    return json.loads(stats.read_text())
 
 
 def content_words(text: str) -> list[str]:
@@ -250,7 +245,7 @@ def reference_section(text: str) -> str:
 
 
 def check_references_position(
-    report: Report, paper: Path, main_docx: Path, pdf: Path, facts: dict
+    report: Report, paper: Path, main_docx: Path, pdf: Path
 ) -> None:
     """Without a {#refs} div, the bibliography closes the main text in both outputs.
 
@@ -258,7 +253,7 @@ def check_references_position(
     PDF, where the main DOCX also has it.
     """
     source = (paper / "main.md").read_text()
-    if "{#refs}" in source or not facts.get("references"):
+    if "{#refs}" in source or not cited_from_source(paper):
         return
     heading = re.compile(r"^#+\s+(.*?)\s*\{[^}]*#sec:supp\b[^}]*\}\s*$", re.MULTILINE)
     supp = heading.search(source)
@@ -284,9 +279,9 @@ def check_references_position(
     )
 
 
-def check_bibliography(report: Report, paper: Path, built: Path, facts: dict) -> None:
-    """Every key cited in the main text is represented in the reference list."""
-    cited = facts.get("references") or []
+def check_bibliography(report: Report, paper: Path, built: Path) -> None:
+    """Every key the manuscript cites is represented in the reference list."""
+    cited = cited_from_source(paper)
     if not cited:
         return
     bib = (paper / "references.bib").read_text()
@@ -777,7 +772,7 @@ def tables_from_source(paper: Path) -> tuple[list[str | None], list[str | None]]
     return scan(main_src), scan(supp_src)
 
 
-def check_bundle(report: Report, paper: Path, facts: dict) -> None:
+def check_bundle(report: Report, paper: Path) -> None:
     """The submission bundle carries the manuscript's own numbering.
 
     Figures are compared by content, not by name, because the question is
@@ -1347,11 +1342,7 @@ def check_packager_stops(report: Report, paper: Path) -> None:
                 check=True,
             ).stdout
         )
-        keys = {
-            k
-            for k in re.findall(r"(?<![\w])@([A-Za-z][\w:-]*)", source)
-            if not re.match(r"(?:fig|tbl|sec|eq|lst):", k, re.IGNORECASE)
-        }
+        keys = cited_from_source(paper)
         for limit, count, says in (
             ("abstract", len(str(meta["abstract"]).split()), "abstract is {n} words"),
             ("references", len(keys), "{n} references cited"),
@@ -1471,14 +1462,13 @@ def main() -> None:
         sys.exit(2)
 
     report = Report(paper.name)
-    facts = source_facts(paper)
 
     check_prose_kept(report, paper, main_docx, "main")
     check_no_unresolved(report, main_docx, "main")
     check_no_source_syntax(report, main_docx, "main")
     check_reference_forms(report, main_docx, "main")
     check_group_order(report, paper, main_docx, "main")
-    check_bibliography(report, paper, main_docx, facts)
+    check_bibliography(report, paper, main_docx)
     check_numbering(report, paper, main_docx, "main")
     check_caption_formatting(report, paper, main_docx)
     check_caption_styles(report, main_docx, "main")
@@ -1489,7 +1479,7 @@ def main() -> None:
     check_affiliations(report, paper, main_docx, "main")
     check_author_property(report, paper, main_docx, "main")
     check_no_bare_marks(report, main_docx, "main")
-    check_bundle(report, paper, facts)
+    check_bundle(report, paper)
     check_packager_rules(report, paper)
     check_packager_stops(report, paper)
     main_src, supp_src = split_source(paper)
@@ -1514,7 +1504,7 @@ def main() -> None:
         paper,
         [p for p in (main_docx, supplement, pdf) if p.exists()],
     )
-    check_references_position(report, paper, main_docx, pdf, facts)
+    check_references_position(report, paper, main_docx, pdf)
     if pdf.exists():
         check_no_unresolved(report, pdf, "pdf")
         check_reference_forms(report, pdf, "pdf")

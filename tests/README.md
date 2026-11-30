@@ -38,7 +38,7 @@ Per paper, against the source rather than a recording:
 - no source syntax survives: no `[@key]`, no bare `@key`
 - a group that opens with a citation still opens with it when it also refers to a table or figure
 - a reference prints its word once: `Tables [-@tbl:x]` must not read "Tables Table 1", in the DOCX pair or the PDF
-- every cited work appears in the reference list, matched by its author from `references.bib`, searched in the reference section alone
+- every cited work appears in the reference list, matched by its author from `references.bib`, searched in the reference section alone. The cited keys are read from `main.md`, not from the filter the packager counts references with, so a filter that found no citation would not leave the check with nothing to look for
 - numbering is gapless and in document order, separately for the main text and the supplement, read from the captions so a number printed twice is seen twice, and counting placeholders and tables written in the manuscript as one sequence
 - captions keep their inline formatting
 - a figure reads back with one caption after Word saves the file: the check moves every bookmark that sits between paragraphs into the next paragraph, as Word does on saving, and reads the copy back with pandoc
@@ -147,6 +147,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | `manuscript-stats.lua` counting `@Tbl:x` as a citation | the reference list, on `kitchen-sink` |
 | writing a group's resolved references before its citations | group order, on `kitchen-sink` |
 | returning a bare label from the `Cite` handler | the reference list |
+| `manuscript-stats.lua` recording no citation while the reference list is dropped | the reference list, on every paper that cites |
 | pandoc-crossref's default section references, "Section 2" | section references |
 | handing a group of section references to pandoc-crossref whole | section references |
 | leaving an in-text citation under a numeric style to citeproc | `citation-cases/narrative-numeric` |
