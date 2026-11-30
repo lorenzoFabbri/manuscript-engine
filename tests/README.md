@@ -24,7 +24,7 @@ Each of `papers/<name>/` is a paper: `paper.yml`, `main.md` and `references.bib`
 
 Figures are small generated PNGs, each with different bytes, so a check can ask whether `Figure1` is the figure the manuscript calls Figure 1 rather than merely whether a file of that name exists.
 
-The `.docx` files under `tables/` are not documents: each holds the word `placeholder`. The packager copies a table by the name the manuscript declares and never parses it, so a real document would test nothing the filename does not.
+The files under `tables/` are not documents: each holds its own file name. The packager copies a table by the name the manuscript declares and never parses it, so a real document would test nothing the filename does not, and a name that differs per file lets the bundle check tell `Table1` from `Table2`.
 
 ## What is checked
 
@@ -45,8 +45,9 @@ Per paper, against the source rather than a recording:
 - **each DOCX's Author property holds the authors' names alone**, with none of the byline's marks
 - **no affiliation mark is printed without its affiliation**, which `skeleton`, whose institute has an empty name, would otherwise show
 - **nothing leaks from the main DOCX** — no build settings in its document properties, no `/Users/` or `/home/` path in any of its XML parts
-- **the bundle numbers figures as the manuscript does**, compared by content
-- **figures in a format the journal's own page accepts are packaged without a warning**, for the journals listed with a quotation from their page in `check-faithful.py`; `causal-cohort` submits PNG figures to IJE
+- **the bundle numbers figures and tables as the manuscript does**, compared by content, and each keeps its own file's extension; `causal-cohort` has a table written as `.xlsx`
+- **figures in a format the journal's own page accepts are packaged without a warning**, for the journals listed with a quotation from their page in `check-faithful.py`, and **no figure is warned about when the profile states no format**; `causal-cohort` submits PNG figures to IJE, `systematic-review` to a profile that states none
+- **packaging with a profile that names no files says the names are the engine's**
 - **the bundle carries every checklist the paper names**, from `build.checklists` in `paper.yml` or, without it, from the profile; `causal-cohort` names STROBE and RECORD
 - **packaging for a profile that awaits a check against its page says so**: `ije`, listed in `check-faithful.py`, must print the unverified warning
 - **every result the manuscript points at is printed** in the DOCX, the supplement and the PDF. The check formats each value from the results file in Python, a second implementation of the rounding rule, so the filter is not asked about itself.
@@ -119,6 +120,9 @@ The checks are worth having only if they fail when they should. Each one was con
 | giving every checklist bookmark the same id | checklist bookmarks |
 | sorting packaged figures by filename | the bundle |
 | IJE's profile asking for PDF figures, which its page refuses | the figure-format check, on `causal-cohort` |
+| the packager asking for PDF figures when a profile states no format | the figure-format check, on `systematic-review` |
+| the packager finding a table only by the profile's extension | the bundle, on `causal-cohort` |
+| packaging with the engine's names without saying so | the engine's-names check |
 | the packager reading only the profile's checklists | the bundle's checklists, on `causal-cohort` |
 | the packager reading `paper.yml` from the folder above the document | the study's lock |
 | the driver writing a log beside the document's folder | the study's lock, and its snapshot when the lock is removed |

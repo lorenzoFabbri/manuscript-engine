@@ -21,6 +21,7 @@ is copied, and every violation is reported at once.
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 import os
 import re
@@ -275,6 +276,28 @@ def _expand(template: str, index: int) -> str:
     return template.replace("{i}", str(index))
 
 
+def accepted_formats(kind_rules: dict) -> list[str]:
+    """The extensions a profile accepts for figures or tables, or none.
+
+    A profile states one format or the list its journal's page accepts; one
+    that states none checks nothing, since a format the page does not name
+    would be the engine's guess presented as the journal's rule.
+    """
+    wanted = kind_rules.get("format")
+    if not wanted:
+        return []
+    return [wanted.lower()] if isinstance(wanted, str) else [f.lower() for f in wanted]
+
+
+def warn_format(src: Path, accepted: list[str], rules: JournalRules) -> None:
+    fmt = src.suffix.lstrip(".")
+    if accepted and fmt.lower() not in accepted:
+        sys.stderr.write(
+            f"[packager] WARN: {src.name} is .{fmt}; {rules.display_name} asks for "
+            f"{' or '.join(f'.{f}' for f in accepted)}.\n"
+        )
+
+
 def collect_figures(
     paper_root: Path, rules: JournalRules, out_dir: Path, stats: dict
 ) -> list[Path]:
@@ -308,11 +331,7 @@ def collect_figures(
         )
         sys.exit(5)
 
-    # One format, or the list a journal accepts: IJE takes eps, tiff, png or
-    # jpg and refuses PDF.
-    wanted = rules.figure_rules.get("format", "pdf")
-    accepted = [wanted] if isinstance(wanted, str) else list(wanted)
-    accepted_text = " or ".join(f".{f}" for f in accepted)
+    accepted = accepted_formats(rules.figure_rules)
 
     def copy_series(sources: list[str], template: str) -> list[Path]:
         collected = []
@@ -324,11 +343,7 @@ def collect_figures(
                 sys.stderr.write(f"[packager] ERROR: {rel} referenced but missing.\n")
                 sys.exit(5)
             fmt = src.suffix.lstrip(".")
-            if fmt.lower() not in accepted:
-                sys.stderr.write(
-                    f"[packager] WARN: {src.name} is .{fmt}; "
-                    f"{rules.display_name} asks for {accepted_text}.\n"
-                )
+            warn_format(src, accepted, rules)
             name = _expand(template, i)
             name = f"{Path(name).stem}.{fmt}"
             shutil.copy2(src, out_dir / name)
@@ -347,12 +362,13 @@ def collect_tables(
 ) -> list[Path]:
     """Copy tables as Table1, Table2 … in the order the manuscript declares them.
 
-    A `::: {#tbl:baseline}` placeholder names its file: `tables/baseline.<fmt>`.
-    Numbering follows the manuscript for the same reason it does for figures —
-    sorting filenames would make a supplementary table Table 1.
+    A `::: {#tbl:baseline}` placeholder names its file: `tables/baseline.<ext>`,
+    in whatever format the table was written. Numbering follows the manuscript
+    for the same reason it does for figures: sorting filenames would make a
+    supplementary table Table 1.
     """
     tables_dir = paper_root / "tables"
-    fmt = rules.table_rules.get("format", "docx")
+    accepted = accepted_formats(rules.table_rules)
 
     declared = stats.get("tables") or []
     main_tables = [t["id"] for t in declared if not t["supplement"]]
@@ -368,32 +384,34 @@ def collect_tables(
         )
         sys.exit(5)
 
+    def source_of(table_id: str) -> Path:
+        found = sorted(tables_dir.glob(f"{glob.escape(table_id)}.*"))
+        if len(found) != 1:
+            what = "no file" if not found else ", ".join(p.name for p in found)
+            sys.stderr.write(
+                f"[packager] ERROR: the manuscript declares {{#tbl:{table_id}}}, so "
+                f"tables/ must hold one {table_id}.<ext>; it holds {what}.\n"
+            )
+            sys.exit(5)
+        return found[0]
+
     def copy_tables(ids: list[str], template: str) -> list[Path]:
         collected = []
         for i, table_id in enumerate(ids, start=1):
-            src = tables_dir / f"{table_id}.{fmt}"
-            if not src.exists():
-                sys.stderr.write(
-                    f"[packager] ERROR: the manuscript declares {{#tbl:{table_id}}} "
-                    f"but {src} does not exist.\n"
-                )
-                sys.exit(5)
-            name = _expand(template, i)
-            if not name.endswith(f".{fmt}"):
-                name = f"{Path(name).stem}.{fmt}"
+            src = source_of(table_id)
+            warn_format(src, accepted, rules)
+            name = f"{Path(_expand(template, i)).stem}{src.suffix}"
             shutil.copy2(src, out_dir / name)
             collected.append(out_dir / name)
         return collected
 
-    collected = copy_tables(
-        main_tables, rules.file_naming.get("table_{i}", "Table{i}." + fmt)
-    )
-    collected += copy_tables(supp_tables, "TableS{i}." + fmt)
+    collected = copy_tables(main_tables, rules.file_naming.get("table_{i}", "Table{i}"))
+    collected += copy_tables(supp_tables, "TableS{i}")
 
     if tables_dir.is_dir():
-        used = {f"{t['id']}.{fmt}" for t in declared}
+        used = {t["id"] for t in declared}
         spare = sorted(
-            p.name for p in tables_dir.glob(f"*.{fmt}") if p.name not in used
+            p.name for p in tables_dir.iterdir() if p.is_file() and p.stem not in used
         )
         if spare:
             sys.stderr.write(
@@ -541,6 +559,14 @@ def main() -> None:
     if checklists:
         sys.stderr.write(
             f"[packager]   checklists: {', '.join(p.name for p in checklists)}\n"
+        )
+
+    # Journals rarely name the files they want, and a profile holds only what
+    # its journal's page states, so the reader is told which names are ours.
+    if not rules.file_naming:
+        sys.stderr.write(
+            f"[packager]   {rules.journal_key}.yml names no files, so these are the "
+            f"engine's names.\n"
         )
 
     if rules.special_requirements:

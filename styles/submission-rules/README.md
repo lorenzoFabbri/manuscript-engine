@@ -30,37 +30,39 @@ An unrecognised key in a profile is an error, not a silently ignored line.
 
 ## Schema
 
+A profile holds only what its journal's own page states. A field the page does not state is left out, and the packager then checks nothing for it and uses its own name or form:
+
 ```yaml
-journal_key: aje                    # should match the filename (not checked)
-display_name: American Journal of Epidemiology
+journal_key: ije                    # should match the filename (not checked)
+display_name: International Journal of Epidemiology
 
 figure_rules:
-  max_figures: ~
-  format: pdf
+  max_figures: 8                    # main-text figures; the packager stops above it
+  format: [eps, tiff, png, jpg]     # one extension or a list; a figure in none of them is warned about
 table_rules:
   max_tables: ~
-  format: docx
+  format: [docx, xlsx]
 
-file_naming:
+file_naming:                        # only where the journal names its files
   main_docx: "manuscript.docx"
   supplement_docx: "supplementary-material.docx"
-  figure_{i}: "Figure{i}.pdf"       # {i} becomes 1, 2, 3…
-  table_{i}: "Table{i}.docx"
+  figure_{i}: "Figure{i}"           # {i} becomes 1, 2, 3…
+  table_{i}: "Table{i}"
   cover_letter: "cover-letter.docx"
-  checklist: "{std}-checklist.pdf"  # {std} becomes the checklist key
+  checklist: "{std}-checklist"      # {std} becomes the checklist key
 
 bundle_format: zip                  # zip | tar | none
 checklist_required: [strobe]        # files expected in checklists/
 
 verified: true
-checked: "2026-08-12"
+checked: "2026-11-30"
 source_url: "https://…"
 
 special_requirements: |
   Printed after packaging, as a reminder of what the build cannot check.
 ```
 
-Only the stem of a `figure_{i}` or `checklist` name is used: the packaged file keeps the source file's extension, and `figure_rules.format` only warns when the source is in another format. Nothing is converted. `format` is one extension, or the list a journal accepts, as in `ije.yml`: `[eps, tiff, tif, png, jpg, jpeg]`.
+Without `file_naming` the bundle holds `manuscript.docx`, `supplementary-material.docx`, `Figure1`, `Table1`, `cover-letter.docx` and `<std>-checklist`, and `make submit` says these are the engine's names; no journal whose page has been read names its files. Without `bundle_format` the bundle is a zip. Only the stem of a name is taken from a profile: a packaged figure or table keeps its own file's extension, so a table written as `tables/baseline.xlsx` reaches the bundle as `Table1.xlsx`. Nothing is converted. Supplementary items are packaged as `FigureS1` and `TableS1` and are not capped.
 
 `checklist_required` names the checklists the journal's usual article needs. Which apply depends on the study's design, so a paper names its own in `paper.yml`, and that list replaces the profile's; `make submit` then says which list it used beside the profile's:
 

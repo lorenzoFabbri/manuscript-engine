@@ -4,6 +4,12 @@ Changes to the engine. A paper carries this file at `engine/CHANGELOG.md`; it is
 
 Releases are tagged from 2.3.0 onwards. The entries below that predate the split, when this repository was the paper template rather than the engine, have no tag and nothing pins them.
 
+## Unreleased
+
+- **A profile that states no figure format no longer asks for PDF.** The packager took PDF as every journal's figure format when a profile named none and warned about every PNG, though most journals accept PNG and IJE refuses PDF. A profile that states no format now checks none.
+- **A table reaches the bundle in the format it was written in.** The packager looked for `tables/<id>.docx`, or the one extension a profile named, and stopped on any other; it now takes the one file `tables/<id>.<ext>` holds, keeps its extension, and warns only when the profile names formats that exclude it. A table format may be a list, as a figure format may.
+- `make submit` says when a profile names no files and the bundle holds the engine's names.
+
 ## 3.6.0
 
 The build targets of a document, and of a study's root, move into the engine. A document's output does not change: paper-template, study-template's three documents and the study repository's three build the same DOCX, PDF and bundle with the new Makefiles as with the copied ones, apart from the DOCX's creation time.

@@ -645,6 +645,15 @@ def figures_from_source(paper: Path) -> tuple[list[str], list[str]]:
     return scan(main_src), scan(supp_src)
 
 
+PLACEHOLDER_TABLE = re.compile(r"^:::+\s*\{#tbl:([^}\s]+)", re.MULTILINE)
+
+
+def tables_from_source(paper: Path) -> tuple[list[str], list[str]]:
+    """The table placeholders of the main text and the supplement, in order."""
+    main_src, supp_src = split_source(paper)
+    return PLACEHOLDER_TABLE.findall(main_src), PLACEHOLDER_TABLE.findall(supp_src)
+
+
 def check_bundle(report: Report, paper: Path, facts: dict) -> None:
     """The submission bundle carries the manuscript's own numbering.
 
@@ -662,6 +671,7 @@ def check_bundle(report: Report, paper: Path, facts: dict) -> None:
     if not journal or not (main_figures or supp_figures):
         return
 
+    profile = ENGINE / "styles" / "submission-rules" / f"{journal}.yml"
     out = paper / "build" / f"submission-{journal}.zip"
     result = subprocess.run(
         [
@@ -696,13 +706,24 @@ def check_bundle(report: Report, paper: Path, facts: dict) -> None:
         extra = len([n for n in names if re.match(r"Figure S?\d+\.", n)]) - (
             len(main_figures) + len(supp_figures)
         )
+        main_tables, supp_tables = tables_from_source(paper)
+        for prefix, ids in (("Table", main_tables), ("TableS", supp_tables)):
+            for index, table_id in enumerate(ids, start=1):
+                packaged = [n for n in names if n.startswith(f"{prefix}{index}.")]
+                sources = list((paper / "tables").glob(f"{table_id}.*"))
+                if not packaged or len(sources) != 1:
+                    problems.append(f"{prefix}{index} missing")
+                elif bundle.read(packaged[0]) != sources[0].read_bytes():
+                    problems.append(f"{prefix}{index} is not {sources[0].name}")
+                elif Path(packaged[0]).suffix != sources[0].suffix:
+                    problems.append(f"{prefix}{index} lost its extension")
         if extra > 0:
             problems.append(
                 f"{extra} figure(s) packaged that the manuscript does not declare"
             )
     report.check(
         not problems,
-        "the bundle numbers figures as the manuscript does",
+        "the bundle numbers figures and tables as the manuscript does",
         "; ".join(problems),
     )
 
@@ -714,7 +735,7 @@ def check_bundle(report: Report, paper: Path, facts: dict) -> None:
             "yq",
             "-o=json",
             ".checklist_required // []",
-            str(ENGINE / "styles" / "submission-rules" / f"{journal}.yml"),
+            str(profile),
         ],
         capture_output=True,
         text=True,
@@ -746,18 +767,43 @@ def check_bundle(report: Report, paper: Path, facts: dict) -> None:
 
     # Figure formats a journal's own page names as accepted, quoted here
     # independently of its profile, for the journals the test papers submit to.
+    # A profile that states no format must accept every figure: a format its
+    # page does not name would be the engine's guess.
+    stated = subprocess.run(
+        ["yq", '.figure_rules.format // ""', str(profile)],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
     accepted = PAGE_FIGURE_FORMATS.get(journal)
-    if accepted:
-        formats = {
-            Path(f).suffix.lstrip(".").lower() for f in main_figures + supp_figures
-        }
-        if formats <= accepted:
-            warned = re.findall(r"WARN: (\S+) is \.\w+; .* asks for", result.stderr)
-            report.check(
-                not warned,
-                f"figures in a format {journal} accepts pass without a warning",
-                f"warned about {warned[:3]}",
-            )
+    formats = {Path(f).suffix.lstrip(".").lower() for f in main_figures + supp_figures}
+    if not stated or (accepted and formats <= accepted):
+        figures = {Path(unquote(f)).name for f in main_figures + supp_figures}
+        warned = [
+            name
+            for name in re.findall(r"WARN: (\S+) is \.\w+; .* asks for", result.stderr)
+            if name in figures
+        ]
+        report.check(
+            not warned,
+            f"figures in a format {journal} accepts pass without a warning",
+            f"warned about {warned[:3]}",
+        )
+
+    # A profile holds only the names its journal's page states, so packaging
+    # with one that states none says the names are the engine's.
+    names_files = subprocess.run(
+        ["yq", ".file_naming // {} | length", str(profile)],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    if names_files == "0":
+        report.check(
+            "names no files, so these are the engine's names" in result.stderr,
+            f"packaging for {journal}, whose profile names no files, says so",
+            result.stderr.strip()[-300:],
+        )
 
 
 # IJE, https://academic.oup.com/ije/pages/General_Instructions: "Please do not
