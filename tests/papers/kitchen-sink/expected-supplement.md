@@ -1,3 +1,5 @@
+# Table des matières {#table-des-matières .TOC-Heading}
+
 ^\*^ These authors contributed equally to this work.
 
 ^1^ Institut de Mathématiques, Université d'Exemple\

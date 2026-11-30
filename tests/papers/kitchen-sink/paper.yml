@@ -25,6 +25,14 @@ institute:
 
 keywords: [modèles mixtes, estimation]
 
+toc: true
+toc-depth: 1
+toc-title: "Table des matières"
+header-includes: |
+  ```{=typst}
+  #set document(keywords: ("kitchen-sink",))
+  ```
+
 build:
   journal: aje
   csl: vancouver

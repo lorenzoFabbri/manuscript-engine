@@ -14,6 +14,14 @@
   ZOTERO_PREF_1 is kept deliberately: it is a custom document property by
   design, and Zotero's word-processor plugin refuses to refresh citations
   without it.
+
+  Kept besides the document's own metadata are the settings a writer or the
+  Typst theme reads: abstract-title heads the abstract, and toc, toc-depth and
+  toc-title ask for a table of contents, in both outputs. Dropping one would
+  silently undo a setting the author wrote in paper.yml. The DOCX writer
+  stores them as custom properties, which hold nothing but what the author
+  wrote. header-includes is kept for the PDF only, since the DOCX writer
+  ignores it and would store the raw Typst as a property.
 ]]
 
 local KEEP = {
@@ -23,12 +31,18 @@ local KEEP = {
   author = true,
   keywords = true,
   abstract = true,
+  ["abstract-title"] = true,
   subject = true,
   description = true,
   category = true,
   date = true,
   lang = true,
+  toc = true,
+  ["toc-depth"] = true,
+  ["toc-title"] = true,
 }
+
+if FORMAT ~= "docx" then KEEP["header-includes"] = true end
 
 function Meta(meta)
   local kept = {}

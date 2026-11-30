@@ -642,9 +642,68 @@ def check_checklist_anchors(report: Report, paper: Path, built: Path) -> None:
         )
 
 
+# Settings in paper.yml that a writer or the Typst theme reads, which reach
+# the DOCX as custom properties holding only what the author wrote.
+WRITER_SETTINGS = {"abstract-title", "toc", "toc-depth", "toc-title"}
+
+
+def check_writer_settings(report: Report, paper: Path, main_docx: Path) -> None:
+    """The settings paper.yml gives the writers reach the output.
+
+    abstract-title heads the abstract and toc-title the table of contents in
+    the DOCX; each line of a raw Typst header-includes reaches the .typ the
+    PDF is compiled from.
+    """
+    meta = json.loads(
+        subprocess.run(
+            ["yq", "-o=json", ".", str(paper / "paper.yml")],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        or "{}"
+    )
+    text = pandoc_text(main_docx)
+    problems = []
+    if (
+        meta.get("abstract")
+        and meta.get("abstract-title")
+        and meta["abstract-title"] not in text
+    ):
+        problems.append(f"no abstract headed {meta['abstract-title']!r}")
+    if meta.get("toc") and meta.get("toc-title") and meta["toc-title"] not in text:
+        problems.append(f"no table of contents titled {meta['toc-title']!r}")
+    typ = paper / "build" / "main.typ"
+    if meta.get("header-includes") and typ.exists():
+        written = typ.read_text()
+        lines = [
+            line.strip()
+            for line in str(meta["header-includes"]).splitlines()
+            if line.strip() and not line.strip().startswith("```")
+        ]
+        problems += [
+            f"header-includes line {line!r} not in main.typ"
+            for line in lines
+            if line not in written
+        ]
+    if meta.get("toc") and typ.exists() and "#outline(" not in typ.read_text():
+        problems.append("no outline in main.typ")
+    if problems or any(k in meta for k in WRITER_SETTINGS | {"header-includes"}):
+        report.check(
+            not problems,
+            "settings for the writers reach the output",
+            "; ".join(problems),
+        )
+
+
 def check_no_leakage(report: Report, built: Path) -> None:
-    """Build settings and local paths do not travel to the journal."""
-    allowed = {"short-title"}
+    """Build settings and local paths do not travel to the journal.
+
+    The DOCX writer stores metadata it has no core property for as a custom
+    property, so the author's short title, abstract and writer settings may
+    appear there; nothing else may.
+    """
+    allowed = {"short-title", "abstract"} | WRITER_SETTINGS
     with zipfile.ZipFile(built) as archive:
         names = archive.namelist()
         custom = (
@@ -991,6 +1050,7 @@ def main() -> None:
     check_figures_after_word(report, main_docx, "main")
     check_checklist_anchors(report, paper, main_docx)
     check_no_leakage(report, main_docx)
+    check_writer_settings(report, paper, main_docx)
     check_affiliations(report, paper, main_docx, "main")
     check_author_property(report, paper, main_docx, "main")
     check_no_bare_marks(report, main_docx, "main")

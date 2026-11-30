@@ -14,6 +14,9 @@ institute:
 
 keywords: [epistemology, epidemiology]
 
+abstract: "A limitation section names what the authors know they do not know; the reader wants to know how far the conclusion would have to move."
+abstract-title: "Summary"
+
 build:
   journal: lancet-comment
   csl: vancouver

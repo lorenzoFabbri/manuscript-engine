@@ -1,3 +1,7 @@
+Summary
+
+A limitation section names what the authors know they do not know; the reader wants to know how far the conclusion would have to move.
+
 ^1^ Mathematical Institute, Example University
 
 ^✉^ Correspondence: [Emmy Noether \<emmy@example.org\>](mailto:emmy@example.org)
