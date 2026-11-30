@@ -7,11 +7,14 @@ Writes a JSON summary to the path given in the `stats_out` metadata key:
     "main_text_words": N,
     "references": ["key", …],
     "figures": [{"src": "figures/flow.png", "supplement": false, "labelled": true}, …],
-    "tables":  [{"id": "baseline", "supplement": false, "inline": false}, …] }
+    "tables":  [{"id": "baseline", "supplement": false, "inline": false}, …],
+    "supplement": false }
 
 Tables are listed in the one sequence the manuscript numbers them in: a
 placeholder div, whose file the packager copies, and a table written in the
 manuscript, marked inline, which the packager counts but has no file to copy.
+`supplement` says whether the manuscript has a supplement, a heading labelled
+{#sec:supp}; the driver builds a supplementary DOCX either way.
 
 Measured from the parsed document rather than from the Markdown source, so a
 cross-reference label cannot be counted as a citation and a figure's position
@@ -27,6 +30,7 @@ local stats = {
     references = {},
     figures = {},
     tables = {},
+    supplement = false,
 }
 
 local seen_reference = {}
@@ -103,6 +107,7 @@ local function scan(blocks, ctx)
     for _, block in ipairs(blocks) do
         if block.t == "Header" and block.identifier == "sec:supp" then
             ctx.supplement = true
+            stats.supplement = true
         end
 
         if block.t == "Div" then

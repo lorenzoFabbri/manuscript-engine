@@ -62,7 +62,7 @@ special_requirements: |
   Printed after packaging, as a reminder of what the build cannot check.
 ```
 
-Without `file_naming` the bundle holds `manuscript.docx`, `supplementary-material.docx`, `Figure1`, `Table1`, `cover-letter.docx` and `<std>-checklist`, and `make submit` says these are the engine's names; no journal whose page has been read names its files. Without `bundle_format` the bundle is a zip. Only the stem of a name is taken from a profile: a packaged figure or table keeps its own file's extension, so a table written as `tables/baseline.xlsx` reaches the bundle as `Table1.xlsx`. Nothing is converted. Supplementary items are packaged as `FigureS1` and `TableS1` and are not capped.
+Without `file_naming` the bundle holds `manuscript.docx`, `supplementary-material.docx` when the manuscript has a supplement, `Figure1`, `Table1`, `cover-letter.docx` and `<std>-checklist`, and `make submit` says these are the engine's names; no journal whose page has been read names its files. Without `bundle_format` the bundle is a zip. Only the stem of a name is taken from a profile: a packaged figure or table keeps its own file's extension, so a table written as `tables/baseline.xlsx` reaches the bundle as `Table1.xlsx`. Nothing is converted. Supplementary items are packaged as `FigureS1` and `TableS1` and are not capped.
 
 `checklist_required` names the checklists the journal's usual article needs. Which apply depends on the study's design, so a paper names its own in `paper.yml`, and that list replaces the profile's; `make submit` then says which list it used beside the profile's:
 

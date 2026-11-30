@@ -967,6 +967,92 @@ PAGE_FIGURE_FORMATS = {"ije": {"eps", "tiff", "png", "jpg"}}
 # for them must warn.
 AWAITING_RECHECK = {"ije"}
 
+# The packager's rules that no single paper exercises are checked once, on
+# copies of the shortest paper.
+RULES_PAPER = "editorial"
+
+
+def package_copy(
+    paper: Path,
+    tmp: Path,
+    journal: str,
+    profile: str | None = None,
+    edits: tuple[str, ...] = (),
+    files: dict[str, bytes] | None = None,
+) -> tuple[subprocess.CompletedProcess, Path]:
+    """Package a copy of the paper through a copy of the packager.
+
+    The packager reads profiles from beside itself, so a profile for a rule no
+    journal's page states goes into the copy, as `profile`, saved as
+    <journal>.yml. `edits` are yq expressions applied to the copy's paper.yml,
+    and `files` are written into the copy, by path, before packaging.
+    """
+    case = Path(tempfile.mkdtemp(dir=tmp))
+    engine = case / "engine"
+    (engine / "filters").mkdir(parents=True)
+    shutil.copy2(ENGINE / "rename_for_submission.py", engine)
+    shutil.copy2(STATS_FILTER, engine / "filters")
+    profiles = engine / "styles" / "submission-rules"
+    shutil.copytree(ENGINE / "styles" / "submission-rules", profiles)
+    if profile is not None:
+        (profiles / f"{journal}.yml").write_text(profile)
+    copy = case / paper.name
+    shutil.copytree(paper, copy)
+    for expression in edits:
+        subprocess.run(["yq", "-i", expression, str(copy / "paper.yml")], check=True)
+    for rel, data in (files or {}).items():
+        (copy / rel).parent.mkdir(parents=True, exist_ok=True)
+        (copy / rel).write_bytes(data)
+    out = copy / "build" / f"submission-{journal}.zip"
+    result = subprocess.run(
+        [
+            "python3",
+            str(engine / "rename_for_submission.py"),
+            "--paper-root",
+            str(copy),
+            "--journal",
+            journal,
+            "--out",
+            str(out),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return result, out
+
+
+def bundle_files(out: Path) -> dict[str, bytes]:
+    if not zipfile.is_zipfile(out):
+        return {}
+    with zipfile.ZipFile(out) as bundle:
+        return {name: bundle.read(name) for name in bundle.namelist()}
+
+
+def check_packager_rules(report: Report, paper: Path) -> None:
+    if paper.name != RULES_PAPER:
+        return
+    journal = subprocess.run(
+        ["yq", ".build.journal", str(paper / "paper.yml")],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+
+        # The driver builds a supplementary DOCX for every paper, so the
+        # bundle of one without a supplement must leave it out.
+        if "{#sec:supp" not in (paper / "main.md").read_text():
+            result, out = package_copy(paper, work, journal)
+            supplement = (paper / "build" / "supplement.docx").read_bytes()
+            shipped = [n for n, b in bundle_files(out).items() if b == supplement]
+            report.check(
+                result.returncode == 0 and out.exists() and not shipped,
+                "a paper without a supplement is packaged without one",
+                f"exit {result.returncode}; shipped {shipped}\n{result.stderr[-300:]}",
+            )
+
 
 def expected_results(paper: Path, source: str) -> list[str]:
     """Each result span in `source`, written as the build should write it.
@@ -1057,6 +1143,7 @@ def main() -> None:
     check_author_property(report, paper, main_docx, "main")
     check_no_bare_marks(report, main_docx, "main")
     check_bundle(report, paper, facts)
+    check_packager_rules(report, paper)
     main_src, supp_src = split_source(paper)
     check_results(report, paper, main_docx, "main", main_src)
 

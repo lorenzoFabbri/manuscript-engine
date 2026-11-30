@@ -6,6 +6,7 @@ Releases are tagged from 2.3.0 onwards. The entries below that predate the split
 
 ## Unreleased
 
+- `make submit` leaves the supplementary file out of the bundle of a paper with no supplement, one without a `{#sec:supp}` heading. The build writes a supplementary DOCX for every paper, and the bundle carried it, holding only the byline's affiliation and correspondence lines.
 - `make bib` writes `references.bib` with the mode a new file gets under the umask, usually readable by everyone. It kept the owner-only mode, 0600, of the temporary file it wrote first.
 - `make bib` stops with "Zotero with Better BibTeX is not answering" when something answers on Zotero's port but Better BibTeX does not, as `make docx-live` does. It took any answer for Better BibTeX and then blamed the collection path.
 - A live build that stops on citations Word cannot refresh no longer leaves the pandoc log in the system's temporary folder.

@@ -257,8 +257,12 @@ def collect_main_docx(paper_root: Path, rules: JournalRules, out_dir: Path) -> P
 
 
 def collect_supplement_docx(
-    paper_root: Path, rules: JournalRules, out_dir: Path
+    paper_root: Path, rules: JournalRules, out_dir: Path, stats: dict
 ) -> Path | None:
+    # The driver builds a supplementary DOCX for every paper; without a
+    # supplement it holds only the byline's lines, which no journal wants.
+    if not stats.get("supplement"):
+        return None
     src = paper_root / "build" / "supplement.docx"
     if not src.exists():
         sys.stderr.write(
@@ -543,7 +547,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         staging = Path(tmp)
         main_docx = collect_main_docx(paper_root, rules, staging)
-        supp_docx = collect_supplement_docx(paper_root, rules, staging)
+        supp_docx = collect_supplement_docx(paper_root, rules, staging, stats)
         figures = collect_figures(paper_root, rules, staging, stats)
         tables = collect_tables(paper_root, rules, staging, stats)
         cover = collect_cover_letter(paper_root, rules, staging)
