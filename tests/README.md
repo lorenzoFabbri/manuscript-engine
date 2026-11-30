@@ -106,6 +106,17 @@ A number that cannot be traced to the results file must stop the build. A paper 
 
 `check-driver.sh` calls `run-pipeline.sh` on a document of one sentence with one thing wrong, and asserts the exit code and the message. A `yq` that answers `--version` as kislyuk's does, `yq 3.4.3`, must stop the build with exit 3 and name mikefarah's. A mikefarah `yq` whose answer runs past a pipe's buffer must be accepted: the probe that reads it must read to the end, because under `pipefail` a reader that stops at the first match leaves the writer on a closed pipe, and its death fails the probe. Both are stand-ins first on `PATH` that hand every other call to the real `yq`.
 
+The other steps hold the stops that keep a wrong document from being written:
+
+| What is wrong | Exit | The message names |
+|---|---|---|
+| `@fig:typo`, a reference to no label, which pandoc-crossref prints as `¿fig:typo?` and builds on | 7 | `fig:typo` |
+| a `pipeline.yml` that does not parse, one with no filters, and one naming a filter file that is not there | 3 | the problem |
+| a citation style or a Typst theme not on disk, where pandoc's defaults would restyle the document | 3 | the missing file |
+| no `--input`, an unknown `--format`, a flag without its value | 2 | the argument |
+| a live build whose probe of Zotero's port is answered by something other than Better BibTeX, played by a stand-in `curl` | 4 | Better BibTeX |
+| an in-text `@smith2020` in a live build under Vancouver, which must stop as the static build does, before `zotero.lua` asks Zotero for anything | 5 | the key |
+
 ## Running
 
 ```sh
@@ -197,5 +208,10 @@ The checks are worth having only if they fail when they should. Each one was con
 | a bare `mktemp` in the driver, which macOS answers with a file under `/var/folders` whatever `TMPDIR` says | the suite's stand-in `mktemp`, on every paper, case, study document and live build |
 | the driver's `yq` probe reading with `grep -q`, which under `pipefail` fails on a long answer | the long-version step in `check-driver.sh` |
 | the driver taking any `yq` | the kislyuk step in `check-driver.sh` |
+| the driver building on after pandoc-crossref reports an undefined reference | the undefined-reference step in `check-driver.sh` |
+| the driver building with no filters, or without one it cannot find, or reading an unreadable `pipeline.yml` as having none | the three pipeline steps in `check-driver.sh` |
+| the driver handing pandoc a citation style or Typst theme it has not found | the style and theme steps in `check-driver.sh` |
+| the live build taking any answer to its probe | the probe step in `check-driver.sh` |
+| the live build checking in-text citations only for a style given by its file | the live Vancouver step in `check-driver.sh` |
 
 Do the same for anything you add. A check that has never failed has not been tested.

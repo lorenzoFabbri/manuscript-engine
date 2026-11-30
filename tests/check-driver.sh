@@ -76,6 +76,69 @@ yq_answering long-version "    exec python3 -c 'print(\"yq (https://github.com/m
 run_docx "$tmp/long-version"
 [[ $status -eq 0 ]] || fail "a long yq --version: the driver exited $status: $(grep ERROR "$tmp/log" | head -2 | tr '\n' ' ')"
 
+# pandoc-crossref reports an undefined reference and carries on, printing
+# ¿fig:typo? in the text, so the driver has to stop on its report.
+printf 'See @fig:typo.\n' > "$tmp/typo.md"
+status=0
+"$DRIVER" --input "$tmp/typo.md" --pipeline "$PIPELINE" --format docx \
+    --bib-mode static --out-main "$tmp/typo.docx" \
+    --out-supplement "$tmp/typo-supplement.docx" > "$tmp/log" 2>&1 || status=$?
+expect "an undefined cross-reference" 7 "fig:typo"
+
+# A pipeline.yml that cannot be read, or that names no filter or a filter that
+# is not there, would otherwise build a document with filters missing.
+printf 'filters: [\n' > "$tmp/unreadable.yml"
+printf 'filters: []\n' > "$tmp/empty.yml"
+printf 'filters:\n  - name: nosuch\n    path: filters/nosuch.lua\n' > "$tmp/absent.yml"
+run_docx "" --pipeline "$tmp/unreadable.yml"
+expect "an unreadable pipeline.yml" 3 "cannot read filters from"
+run_docx "" --pipeline "$tmp/empty.yml"
+expect "a pipeline.yml with no filters" 3 "declares no filters"
+run_docx "" --pipeline "$tmp/absent.yml"
+expect "a pipeline.yml naming an absent filter" 3 "filter not found"
+
+# A named style or theme that is not on disk stops the build. Pandoc's own
+# default would reformat every reference, or the page, without a word.
+run_docx "" --csl "$tmp/nosuch.csl" --csl-name nosuch
+expect "an absent citation style" 3 "citation style not found"
+status=0
+"$DRIVER" --input "$tmp/main.md" --pipeline "$PIPELINE" --format typst \
+    --bib-mode static --theme nosuch --out "$tmp/main.pdf" > "$tmp/log" 2>&1 || status=$?
+expect "an absent Typst theme" 3 "typst theme not found"
+
+# The arguments make passes, each missing or wrong.
+status=0
+"$DRIVER" --pipeline "$PIPELINE" --format docx > "$tmp/log" 2>&1 || status=$?
+expect "no --input" 2 "--input required"
+run_docx "" --format pdf
+expect "an unknown format" 2 "--format must be docx or typst"
+run_docx "" --bibliography
+expect "a flag without its value" 2 "--bibliography needs a value"
+
+# The live-citation build, against a stand-in curl for Better BibTeX's probe.
+for answer in ready nope; do
+    mkdir -p "$tmp/curl-$answer"
+    printf '#!/bin/sh\nprintf %s\n' "$answer" > "$tmp/curl-$answer/curl"
+    chmod +x "$tmp/curl-$answer/curl"
+done
+
+# Something on Zotero's port that is not Better BibTeX would resolve nothing.
+status=0
+PATH="$tmp/curl-nope:$PATH" "$DRIVER" --input "$tmp/main.md" --pipeline "$PIPELINE" \
+    --format docx --bib-mode live --out-main "$tmp/live.docx" \
+    --out-supplement "$tmp/live-supplement.docx" > "$tmp/log" 2>&1 || status=$?
+expect "a probe not answered by Better BibTeX" 4 "did not answer as Better BibTeX"
+
+# Under a numeric style the live build stops on an in-text citation as the
+# static build does, before zotero.lua asks Zotero for anything.
+printf 'As @smith2020 showed.\n' > "$tmp/narrative.md"
+status=0
+PATH="$tmp/curl-ready:$PATH" "$DRIVER" --input "$tmp/narrative.md" --pipeline "$PIPELINE" \
+    --format docx --bib-mode live --csl-name vancouver \
+    --out-main "$tmp/live.docx" --out-supplement "$tmp/live-supplement.docx" \
+    > "$tmp/log" 2>&1 || status=$?
+expect "an in-text citation in a live build under Vancouver" 5 "@smith2020 is an in-text citation"
+
 if [[ ${#failures[@]} -gt 0 ]]; then
     echo "[tests] FAIL driver — its refusals"
     for f in "${failures[@]}"; do echo "       $f"; done
