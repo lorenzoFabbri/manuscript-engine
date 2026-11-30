@@ -419,6 +419,45 @@ def warn_format(src: Path, accepted: list[str], rules: JournalRules) -> None:
         )
 
 
+def warn_left_out(paper_root: Path, stats: dict, packaged: set[str]) -> None:
+    """Name every image the bundle leaves out, each on a line of its own.
+
+    Only a figure labelled {#fig:…} is numbered, so only those are packaged.
+    An unlabelled figure, an image set in the text and an image in paper.yml
+    are named with the line of main.md that shows them, where it can be
+    found, so the author can label the one that was meant to be a figure.
+    """
+    left_out: list[tuple[str, str]] = []
+    for figure in stats.get("figures") or []:
+        if not figure.get("labelled") and figure["src"] not in packaged:
+            left_out.append((figure["src"], "a figure without a {#fig:…} label"))
+    for image in stats.get("images") or []:
+        if image["src"] not in packaged:
+            where = "in paper.yml" if image.get("metadata") else "set in the text"
+            left_out.append((image["src"], f"an image {where}"))
+    left_out = list(dict.fromkeys(left_out))
+    if not left_out:
+        return
+    source = (paper_root / "main.md").read_text().splitlines()
+
+    def line_of(src: str) -> str:
+        for form in dict.fromkeys((src, unquote(src))):
+            found = [str(n) for n, ln in enumerate(source, 1) if f"]({form}" in ln]
+            if found:
+                return (
+                    f"main.md, line{'s' if len(found) > 1 else ''} {', '.join(found)}: "
+                )
+        return ""
+
+    sys.stderr.write(
+        f"[packager] WARN: {len(left_out)} image(s) are not packaged, since only a "
+        f"figure labelled {{#fig:…}} is numbered:\n"
+    )
+    for src, why in left_out:
+        shown = "" if why.endswith("paper.yml") else line_of(src)
+        sys.stderr.write(f"[packager]       {shown}{unquote(src)}, {why}\n")
+
+
 def plan_figures(paper_root: Path, plan: Plan, stats: dict) -> list[str]:
     """Plan figures as Figure1, Figure2 … in the order the manuscript uses them.
 
@@ -427,29 +466,8 @@ def plan_figures(paper_root: Path, plan: Plan, stats: dict) -> list[str]:
     whenever its name sorts first.
     """
     rules = plan.rules
-    unlabelled = [
-        f["src"] for f in (stats.get("figures") or []) if not f.get("labelled")
-    ]
-    if unlabelled:
-        warn(
-            f"{len(unlabelled)} figure(s) carry no {{#fig:…}} label, so the "
-            f"manuscript does not number them and they are not packaged: "
-            f"{', '.join(unlabelled)}"
-        )
-
     numbered = [f for f in (stats.get("figures") or []) if f.get("labelled")]
-    packaged = {f["src"] for f in numbered}
-    loose = list(
-        dict.fromkeys(
-            i["src"] for i in (stats.get("images") or []) if i["src"] not in packaged
-        )
-    )
-    if loose:
-        warn(
-            f"{len(loose)} image(s) sit in the text rather than in a figure, so the "
-            f"manuscript does not number them and they are not packaged: "
-            f"{', '.join(loose)}"
-        )
+    warn_left_out(paper_root, stats, {f["src"] for f in numbered})
 
     main_figures = [f["src"] for f in numbered if not f["supplement"]]
     supp_figures = [f["src"] for f in numbered if f["supplement"]]

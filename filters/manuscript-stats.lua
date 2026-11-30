@@ -7,7 +7,7 @@ Writes a JSON summary to the path given in the `stats_out` metadata key:
     "main_text_words": N,
     "references": ["key", …],
     "figures": [{"src": "figures/flow.png", "supplement": false, "labelled": true}, …],
-    "images":  [{"src": "img/logo.png", "supplement": false}, …],
+    "images":  [{"src": "img/logo.png", "supplement": false, "metadata": false}, …],
     "tables":  [{"id": "baseline", "supplement": false, "inline": false}, …],
     "notes":   [{"author": "AL", "text": "check the 2024 wave", "metadata": false}, …],
     "supplement": false }
@@ -15,8 +15,9 @@ Writes a JSON summary to the path given in the `stats_out` metadata key:
 Tables are listed in the one sequence the manuscript numbers them in: a
 placeholder div, whose file the packager copies, and a table written in the
 manuscript, marked inline, which the packager counts but has no file to copy.
-`images` lists the images set in the text rather than as a figure, which the
-manuscript does not number and the packager does not copy. `supplement` says
+`images` lists the images set in the text rather than as a figure, in
+main.md or, marked `metadata`, in paper.yml, which the manuscript does not
+number and the packager does not copy. `supplement` says
 whether the manuscript has a supplement, a heading labelled {#sec:supp}, and
 with it whether the driver wrote a supplementary DOCX. `notes` lists the
 notes to a co-author still in the manuscript, in document order, those in
@@ -77,7 +78,8 @@ local function measure_block(block, ctx)
         traverse = "topdown",
         Figure = function() return nil, false end,
         Image = function(img)
-            table.insert(stats.images, { src = img.src, supplement = ctx.supplement })
+            table.insert(stats.images,
+                { src = img.src, supplement = ctx.supplement, metadata = false })
         end,
     })
     counted:walk({
@@ -178,6 +180,13 @@ end
 function Pandoc(doc)
     scan(doc.blocks, { supplement = false, abstract = false, references = false })
     record_notes(pandoc.Pandoc({}, doc.meta), true)
+    -- An image in paper.yml, such as one in the abstract, is printed and
+    -- never numbered, so it is left out like an image in the text.
+    pandoc.Pandoc({}, doc.meta):walk({
+        Image = function(img)
+            table.insert(stats.images, { src = img.src, supplement = false, metadata = true })
+        end,
+    })
     record_notes(pandoc.Pandoc(doc.blocks), false)
 
     -- An abstract given as metadata rather than as a div still counts.

@@ -1064,18 +1064,26 @@ def check_bundle_of(report: Report, paper: Path, journal: str) -> None:
     )
 
     # Only a labelled figure is packaged, so every other image in the source,
-    # an unlabelled figure or one set in the text, must be named in a warning.
-    images = IMAGE.finditer((paper / "main.md").read_text())
-    left_out = [
+    # an unlabelled figure or one set in the text, must be named in a warning,
+    # each on a line of its own with the lines of main.md that show it.
+    left_out: dict[str, list[int]] = {}
+    for number, line in enumerate((paper / "main.md").read_text().splitlines(), 1):
+        for match in IMAGE.finditer(line):
+            src = unquote(match.group(1))
+            if src not in main_figures + supp_figures:
+                left_out.setdefault(src, []).append(number)
+    unnamed = [
         src
-        for src in dict.fromkeys(unquote(m.group(1)) for m in images)
-        if src not in main_figures + supp_figures
+        for src, lines in left_out.items()
+        if not re.search(
+            rf"main\.md, lines? {', '.join(map(str, lines))}: {re.escape(src)}, ",
+            result.stderr,
+        )
     ]
-    warnings = "\n".join(line for line in result.stderr.splitlines() if "WARN" in line)
     report.check(
-        all(src in warnings for src in left_out),
-        "every image the bundle leaves out is named in a warning",
-        f"left out: {left_out}\n{warnings}",
+        not unnamed,
+        "every image the bundle leaves out is named on its own line, with its line",
+        f"not named: {unnamed}\n{result.stderr[-400:]}",
     )
 
     # The checklists paper.yml names, or without that list the profile's,
@@ -1550,6 +1558,38 @@ def check_packager_stops(report: Report, paper: Path) -> None:
             "missing: "
             + "; ".join(w for w in wanted if w not in result.stderr)
             + f"\nexit {result.returncode}",
+        )
+
+        # An unlabelled figure and an image in the text are named with their
+        # lines, and an image in paper.yml as being there.
+        result, out = package_copy(
+            paper,
+            work,
+            "lancet-comment",
+            edits=('.abstract = "With ![](figures/m.png) a mark."',),
+            files={
+                "main.md": (
+                    source
+                    + "\n![Unlabelled.](figures/u.png)\n\nText ![](figures/t.png).\n"
+                ).encode(),
+                "figures/u.png": b"u",
+                "figures/t.png": b"t",
+                "figures/m.png": b"m",
+            },
+        )
+        count = len(source.splitlines())
+        wanted = [
+            "3 image(s) are not packaged",
+            f"main.md, line {count + 2}: figures/u.png, a figure without",
+            f"main.md, line {count + 4}: figures/t.png, an image set in the text",
+            "figures/m.png, an image in paper.yml",
+        ]
+        report.check(
+            result.returncode == 0 and all(w in result.stderr for w in wanted),
+            "packaging names each image it leaves out, in main.md and paper.yml",
+            "missing: "
+            + "; ".join(w for w in wanted if w not in result.stderr)
+            + f"\nexit {result.returncode}\n{result.stderr[-300:]}",
         )
 
         # A note in main.md is named with its line, one in a fenced example
