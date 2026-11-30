@@ -6,6 +6,7 @@ Releases are tagged from 2.3.0 onwards. The entries below that predate the split
 
 ## Unreleased
 
+- Under a numeric style, an in-text citation that ends a sentence, `@smith2020.`, is reported with its line, as every other in-text citation is. The full stop was read as part of the key, so the build stopped naming the key with no line to find it on.
 - Two authors are joined with "and" alone, in the byline and in the DOCX's Author property: "Grace Hopper and Katherine Johnson", where the vendored byline filter wrote "Grace Hopper, and Katherine Johnson". Three or more keep the serial comma.
 - `abstract-title`, `toc`, `toc-depth` and `toc-title` in `paper.yml` take effect, and `header-includes` reaches the PDF. The step that keeps build settings out of the DOCX dropped them before the writers read them, so the abstract was headed "Abstract" whatever `abstract-title` said, no table of contents was written, and raw Typst in `header-includes` never reached the PDF, without a message. In the DOCX the four settings are stored as custom properties, holding what `paper.yml` says.
 - A group that mixes citations with references to tables or supplementary items keeps the author's order. `[@smith2020; @tbl:a]` printed "Table 1; (Smith, 2020)", every reference moved ahead of every citation; it now prints "(Smith, 2020); Table 1".

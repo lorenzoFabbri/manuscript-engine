@@ -88,7 +88,7 @@ A number that cannot be traced to the results file must stop the build. A paper 
 
 ## Citations that must stop the build
 
-`citation-cases/` holds documents built the same way, each with the style its `paper.yml` names and its own `references.bib`. `narrative-numeric` writes in-text citations under Vancouver, which prints each as its number alone, so it must stop and name each key with its line; a key cited only in brackets on another line must not be named. `narrative-author-date` writes the same citations under APA, where the style prints the author, and must build.
+`citation-cases/` holds documents built the same way, each with the style its `paper.yml` names and its own `references.bib`. `narrative-numeric` writes in-text citations under Vancouver, which prints each as its number alone, so it must stop and name each key with its line, including a key that ends a sentence; a key cited only in brackets on another line must not be named. `narrative-author-date` writes the same citations under APA, where the style prints the author, and must build.
 
 ## Running
 
@@ -117,6 +117,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | pandoc-crossref's default section references, "Section 2" | section references |
 | handing a group of section references to pandoc-crossref whole | section references |
 | leaving an in-text citation under a numeric style to citeproc | `citation-cases/narrative-numeric` |
+| reading the full stop after `@key.` as part of the key, so its line is not found | `citation-cases/narrative-numeric` |
 | letting the split drop the affiliation lines from the supplement | affiliations |
 | writing the byline's marks as a `Superscript` in a DOCX | the Author property |
 | joining two authors as "A, and B", as upstream `author-info-blocks.lua` does | the Author property, on `systematic-review` |

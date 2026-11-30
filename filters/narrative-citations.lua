@@ -29,12 +29,15 @@ local function lines_of(key)
   for line in file:lines() do
     n = n + 1
     -- A bracketed citation is not in-text, so brackets are dropped before the
-    -- search, and a key ends at anything that cannot continue it.
+    -- search, and a key ends at anything that cannot continue it. As in
+    -- pandoc, punctuation continues a key only when a letter, digit or
+    -- underscore follows it, so `@smith2020.` at the end of a sentence is
+    -- the key smith2020.
     line = line:gsub("%b[]", "")
     local at = line:find("@" .. key, 1, true)
     while at do
-      local after = line:sub(at + #key + 1, at + #key + 1)
-      if not after:match("[%w_:.#$%%&+?<>~/-]") then
+      local after = line:sub(at + #key + 1, at + #key + 2)
+      if not (after:match("^[%w_]") or after:match("^[:.#$%%&+?<>~/-][%w_]")) then
         table.insert(lines, n)
         break
       end
