@@ -26,5 +26,40 @@ function Div(el)
       return el
     end
   end
+  -- A table placeholder is a caption and nothing else, so it takes Word's
+  -- "Table Caption" style, as a figure's caption takes "Image Caption". Both
+  -- are based on "Caption", so a reference-doc restyles the two together and
+  -- Word can list tables as it lists figures.
+  if el.identifier:match("^tbl:") and not el.attributes["custom-style"] then
+    el.attributes["custom-style"] = "Table Caption"
+  end
   return el
+end
+
+-- Pandoc's DOCX reader takes a caption paragraph that directly precedes an
+-- image as that image's caption, so a table caption followed by a figure reads
+-- back as the figure's caption and the figure's own is set loose; a co-author's
+-- tracked changes, read with pandoc, would then be transcribed against the
+-- wrong item. An empty paragraph one point high between the two keeps them
+-- apart and is dropped on reading.
+local SPACER = '<w:p><w:pPr><w:spacing w:before="0" w:after="0" ' ..
+  'w:line="20" w:lineRule="exact"/></w:pPr></w:p>'
+
+local function is_image(block)
+  if block == nil then return false end
+  if block.t == "Figure" then return true end
+  return (block.t == "Para" or block.t == "Plain")
+    and #block.content == 1 and block.content[1].t == "Image"
+end
+
+function Blocks(blocks)
+  local out = pandoc.Blocks({})
+  for i, block in ipairs(blocks) do
+    out:insert(block)
+    if block.t == "Div" and block.identifier:match("^tbl:")
+      and is_image(blocks[i + 1]) then
+      out:insert(pandoc.RawBlock("openxml", SPACER))
+    end
+  end
+  return out
 end

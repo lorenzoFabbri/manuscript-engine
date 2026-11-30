@@ -429,6 +429,33 @@ def check_caption_formatting(report: Report, paper: Path, built: Path) -> None:
     )
 
 
+def check_caption_styles(report: Report, built: Path, label: str) -> None:
+    """Figure and table captions take Word's caption styles, one each.
+
+    A caption is the paragraph that opens with its label, "Figure 1." or
+    "Table S2.". Both styles are based on Word's "Caption", so they look alike
+    and a reference-doc restyles them together.
+    """
+    with zipfile.ZipFile(built) as archive:
+        xml = archive.read("word/document.xml").decode("utf-8", "replace")
+    wrong = []
+    for para in re.findall(r"<w:p[ >].*?</w:p>", xml, flags=re.DOTALL):
+        text = "".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", para)).lstrip()
+        found = re.match(r"(Figure|Table) S?\d+\.", text)
+        if not found:
+            continue
+        style = re.search(r'<w:pStyle w:val="([^"]+)"', para)
+        style = style.group(1) if style else "Normal"
+        want = "ImageCaption" if found.group(1) == "Figure" else "TableCaption"
+        if style != want:
+            wrong.append(f"{found.group(0)} is {style}")
+    report.check(
+        not wrong,
+        f"{label} captions take Word's caption styles",
+        "; ".join(wrong[:5]),
+    )
+
+
 def check_checklist_anchors(report: Report, paper: Path, built: Path) -> None:
     """The checklist's promises are kept.
 
@@ -661,6 +688,7 @@ def main() -> None:
     check_bibliography(report, paper, main_docx, facts)
     check_numbering(report, main_docx, facts, "main")
     check_caption_formatting(report, paper, main_docx)
+    check_caption_styles(report, main_docx, "main")
     check_checklist_anchors(report, paper, main_docx)
     check_no_leakage(report, main_docx)
     check_affiliations(report, paper, main_docx, "main")
@@ -678,6 +706,7 @@ def main() -> None:
         check_numbering(report, supplement, facts, "supplement")
         check_affiliations(report, paper, supplement, "supplement")
         check_author_property(report, paper, supplement, "supplement")
+        check_caption_styles(report, supplement, "supplement")
         check_results(report, paper, supplement, "supplement", supp_src)
 
     pdf = build / "main.pdf"

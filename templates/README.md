@@ -20,6 +20,8 @@ pandoc --print-default-data-file reference.docx > reference-doc.docx
 
 The `::: {.style-abstract}` divs in `main.md` map onto the paragraph styles in whichever reference-doc is in force, so a style map can restyle a whole section without touching the source.
 
+A figure's caption takes the "Image Caption" style and a table placeholder's the "Table Caption" style. Both are based on "Caption", which is italic in pandoc's built-in styles, so the two look alike, and a reference-doc that changes "Caption" changes both. Under the built-in styles, emphasis an author writes inside a caption is set in the same italic as the rest of it; a reference-doc whose "Caption" is upright shows it again.
+
 ## typst/
 
 `typst/default.typ` is the theme for `make pdf`. It is a pandoc template, so pandoc reads dollar-delimited names in it as variables before Typst sees the file, and Typst maths has to be escaped by doubling its delimiter.
