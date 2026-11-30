@@ -228,5 +228,6 @@ The checks are worth having only if they fail when they should. Each one was con
 | the driver handing pandoc a citation style or Typst theme it has not found | the style and theme steps in `check-driver.sh` |
 | the live build taking any answer to its probe | the probe step in `check-driver.sh` |
 | the live build checking in-text citations only for a style given by its file | the live Vancouver step in `check-driver.sh` |
+| a tool CI downloads whose bytes differ from the SHA-256 its release publishes | that download's `sha256sum -c` line in `.github/workflows/check.yml`, which stops the job before anything is installed |
 
 Do the same for anything you add. A check that has never failed has not been tested.

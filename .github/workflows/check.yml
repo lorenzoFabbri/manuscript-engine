@@ -5,6 +5,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# The job reads the repository and nothing else, so its token can do no more.
+permissions:
+  contents: read
+
 # Ubuntu rather than macOS, because what differs on a Linux machine, such as
 # the yq the distribution ships, its git and GNU coreutils, does not show on
 # the Mac the engine is developed on.
@@ -12,21 +16,27 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # Actions are pinned by commit, since a tag can be moved to other code.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
 
       # Pinned to the pair recorded in tests/papers/TOOLING. pandoc and
       # pandoc-crossref are compiled against each other, so they move together
       # or the recorded renderings diff for a reason that is not a regression. The crossref
       # tag is v0.3.26b because v0.3.26 was built against pandoc 3.12.1; both
-      # report themselves as v0.3.26.
+      # report themselves as v0.3.26. Every download is checked against the
+      # SHA-256 its release publishes before anything is installed from it.
       - name: Install pandoc and pandoc-crossref
         run: |
           set -euo pipefail
           curl -fsSL -o pandoc.deb \
             https://github.com/jgm/pandoc/releases/download/3.14/pandoc-3.14-1-amd64.deb
+          echo "dedb81f20345b76d7168ba551d90abceb707977fece789a79874094fe3833915  pandoc.deb" | sha256sum -c
           sudo dpkg -i pandoc.deb
           curl -fsSL -o crossref.tar.xz \
             https://github.com/lierdakil/pandoc-crossref/releases/download/v0.3.26b/pandoc-crossref-Linux-X64.tar.xz
+          echo "4ba5c4b2e265a72f6f7eff490d7e4f17dbffd0e24be8fad45121b060f91aa8c9  crossref.tar.xz" | sha256sum -c
           tar -xJf crossref.tar.xz pandoc-crossref
           sudo install -m 0755 pandoc-crossref /usr/local/bin/pandoc-crossref
 
@@ -35,22 +45,24 @@ jobs:
       - name: Install mikefarah/yq
         run: |
           set -euo pipefail
-          sudo curl -fsSL -o /usr/local/bin/yq \
+          curl -fsSL -o "$RUNNER_TEMP/yq" \
             https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64
-          sudo chmod 0755 /usr/local/bin/yq
+          echo "a2c097180dd884a8d50c956ee16a9cec070f30a7947cf4ebf87d5f36213e9ed7  $RUNNER_TEMP/yq" | sha256sum -c
+          sudo install -m 0755 "$RUNNER_TEMP/yq" /usr/local/bin/yq
 
       - name: Install typst
         run: |
           set -euo pipefail
           curl -fsSL -o typst.tar.xz \
             https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz
+          echo "a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c  typst.tar.xz" | sha256sum -c
           tar -xJf typst.tar.xz --strip-components=1 typst-x86_64-unknown-linux-musl/typst
           sudo install -m 0755 typst /usr/local/bin/typst
 
       - name: Install poppler-utils
         run: sudo apt-get install -y --no-install-recommends poppler-utils
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86  # v5.4.2
 
       - name: Versions
         run: |
