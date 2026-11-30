@@ -1389,6 +1389,27 @@ def check_bundle_of(report: Report, paper: Path, journal: str) -> None:
         extra = len([n for n in names if re.match(r"FigureS?\d+\.", n)]) - (
             len(main_figures) + len(supp_figures)
         )
+        # Tables travel as files only in the separate form, read from
+        # paper.yml, else the profile, else separate; the manuscript holds
+        # them otherwise.
+        tables_form = (
+            subprocess.run(
+                [
+                    "yq",
+                    '.build.placement.tables // ""',
+                    str(paper / "paper.yml"),
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+            ).stdout.strip()
+            or subprocess.run(
+                ["yq", '.placement.tables // "separate"', str(profile)],
+                capture_output=True,
+                text=True,
+                check=True,
+            ).stdout.strip()
+        )
         main_tables, supp_tables = tables_from_source(paper)
         for prefix, ids in (("Table", main_tables), ("TableS", supp_tables)):
             for index, table_id in enumerate(ids, start=1):
@@ -1396,7 +1417,12 @@ def check_bundle_of(report: Report, paper: Path, journal: str) -> None:
                     continue
                 packaged = [n for n in names if n.startswith(f"{prefix}{index}.")]
                 source = paper / "tables" / f"{table_id}.docx"
-                if not packaged or not source.is_file():
+                if tables_form != "separate":
+                    if packaged:
+                        problems.append(
+                            f"{prefix}{index} packaged, though tables are {tables_form}"
+                        )
+                elif not packaged or not source.is_file():
                     problems.append(f"{prefix}{index} missing")
                 elif bundle.read(packaged[0]) != source.read_bytes():
                     problems.append(f"{prefix}{index} is not {source.name}")
@@ -1552,6 +1578,22 @@ def format_name(ext: str) -> str:
 # as eps, tiff, png or jpg.
 PAGE_FIGURE_FORMATS = {"ije": {"eps", "tiff", "png", "jpg"}}
 
+# Where a journal's own page puts tables and figures, quoted here
+# independently of its profile, as the reports of reading each page returned
+# the sentence. AJE, https://academic.oup.com/aje/pages/Instructions_To_Authors:
+# "Tables should be submitted in the main manuscript file at the end of the
+# document, after the references." Nature Medicine,
+# https://www.nature.com/nm/submission-guidelines/aip-and-formatting: "Please
+# include tables at the end of your text document." EHP,
+# https://researcher-resources.acs.org/publish/author_guidelines?coden=evhpaz:
+# "Figures, charts, tables, schemes, and equations should be embedded in the
+# text at the point of relevance." A kind a page does not place is separate.
+PAGE_PLACEMENT = {
+    "aje": "end separate",
+    "nature-medicine": "end separate",
+    "ehp": "inline inline",
+}
+
 # Profiles found wrong against their page and corrected from one sentence of
 # it, whose other values nobody has read again: until someone does, packaging
 # for them must warn.
@@ -1704,6 +1746,16 @@ def check_packager_rules(report: Report, paper: Path) -> None:
                 "missing: "
                 + "; ".join(s for s in says if s not in result.stderr)
                 + f"\n--placement printed {asked.stdout.strip()!r}",
+            )
+
+        # The journals whose page places tables or figures get that form from
+        # their profile when paper.yml asks for none.
+        for key, forms in PAGE_PLACEMENT.items():
+            asked, _ = package_copy(paper, work, key, extra=("--placement",))
+            report.check(
+                asked.stdout.strip() == forms,
+                f"the {key} profile places tables and figures as its page does, {forms}",
+                f"--placement printed {asked.stdout.strip()!r}\n{asked.stderr[-200:]}",
             )
 
         # A figure kept as TIFF or EPS beside its PNG is sent in the format

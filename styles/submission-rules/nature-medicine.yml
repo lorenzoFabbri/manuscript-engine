@@ -3,6 +3,11 @@ display_name: Nature Medicine
 
 checklist_required: []
 
+placement:
+  # "Please include tables at the end of your text document." The page read
+  # says nothing of where figures go.
+  tables: end
+
 verified: false
 checked: "2026-11-30"
 source_url: "https://www.nature.com/nm/submission-guidelines/aip-and-formatting"

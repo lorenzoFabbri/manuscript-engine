@@ -3,6 +3,13 @@ display_name: Environmental Health Perspectives
 
 checklist_required: []
 
+placement:
+  # "Figures, charts, tables, schemes, and equations should be embedded in the
+  # text at the point of relevance." "Separate graphics can be supplied later
+  # at revision, if necessary."
+  tables: inline
+  figures: inline
+
 verified: false
 checked: "2026-11-30"
 source_url: "https://researcher-resources.acs.org/publish/author_guidelines?coden=evhpaz"

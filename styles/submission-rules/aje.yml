@@ -9,12 +9,17 @@ figure_rules:
 
 checklist_required: []
 
+placement:
+  # "Tables should be submitted in the main manuscript file at the end of the
+  # document, after the references." The page says nothing of where figures go.
+  tables: end
+
 verified: false
 checked: "2026-11-30"
 source_url: "https://academic.oup.com/aje/pages/Instructions_To_Authors"
 
 special_requirements: |
   Read through a fetcher that summarises the page; the sentences quoted here were returned as the page's own, but check them in a browser.
-  "Tables should be submitted in the main manuscript file at the end of the document, after the references." The packager also copies them as separate files; leave those out of the upload.
+  "Tables should be submitted in the main manuscript file at the end of the document, after the references."
   "Abstracts are limited to 200 words and should be unstructured."
   Supplementary material: "A maximum of 5 files", each under 2 MB, with "a title page with the article title, the byline, and a list of included materials", items named "Appendix S1, Table S1, or Figure S1".
