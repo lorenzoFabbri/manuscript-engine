@@ -86,6 +86,14 @@ for csl in "$ENGINE_ROOT"/styles/*.csl; do
     elif [[ "$got" != "$want" ]]; then
         fail "$name: ZOTERO_PREF_1 names ${got:-no style}, but styles/$name.csl is $want"
     fi
+
+    # The log's count is what tells the author every citation became a field.
+    # Pandoc writes a paragraph's fields on one line of document.xml, so the
+    # expected count comes from the fixture, never from lines of the output.
+    fields=$(python3 -c 'import sys; print(open(sys.argv[1]).read().count("ADDIN ZOTERO_ITEM"))' "$FIXTURE/main.md")
+    if ! grep -qF "[driver] $fields Zotero fields in main.docx" "$out/log"; then
+        fail "$name: the log does not count $fields Zotero fields: $(grep 'Zotero fields in main' "$out/log")"
+    fi
 done
 
 if [[ ${#failures[@]} -gt 0 ]]; then

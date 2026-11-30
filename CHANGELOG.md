@@ -7,6 +7,7 @@ Releases are tagged from 2.3.0 onwards. The entries below that predate the split
 ## Unreleased
 
 - **`make docx-live` names the style Zotero should use by the id in its CSL file.** It wrote `http://www.zotero.org/styles/` followed by the file's name, but `vancouver.csl`, the template's default, declares `nlm-citation-sequence`, and `ama.csl` declares `american-medical-association`. A Zotero without a style of the named id downloads, on the first Refresh and without asking, whatever zotero.org serves at that address, or shows an error and then its preferences when nothing is served there. A live build whose style file is missing or declares no `<id>` now stops. `README.md` says what Zotero does with the id, and that installing the engine's own CSL file in Zotero once, from Settings, Cite, Add from File…, is what keeps the first Refresh from fetching anything. `tests/check-live.sh` builds the live document without Zotero for each shipped style and checks the id against the file.
+- The live build's log counts Zotero fields rather than lines of `document.xml`. Pandoc writes a paragraph's fields on one line, so a paragraph with three citations was reported as "1 Zotero fields".
 
 ## 3.4.0
 

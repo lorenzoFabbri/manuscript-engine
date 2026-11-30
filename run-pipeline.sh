@@ -348,11 +348,13 @@ verify_live_citations() {
         exit 6
     fi
 
-    # `|| true`, because grep exits 1 when it matches nothing and pipefail then
-    # kills the build with no message. A document with no citations at all is
-    # ordinary — the supplement of a paper that has none is built every time.
+    # Counted by occurrence rather than by line: pandoc writes a paragraph's
+    # fields on one line of document.xml. `|| true`, because grep exits 1 when
+    # it matches nothing and pipefail then kills the build with no message. A
+    # document with no citations at all is ordinary — the supplement of a paper
+    # that has none is built every time.
     local fields
-    fields=$(unzip -p "$out" word/document.xml 2>/dev/null | grep -c 'ADDIN ZOTERO_ITEM' || true)
+    fields=$( (unzip -p "$out" word/document.xml 2>/dev/null | grep -o 'ADDIN ZOTERO_ITEM' || true) | wc -l | tr -d ' ')
     echo "[driver] $fields Zotero fields in $(basename "$out")"
 }
 
