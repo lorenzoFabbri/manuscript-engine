@@ -171,38 +171,49 @@ local function transform(doc)
                 if label_of(citation.id):match("^sec:") then sections = sections + 1 end
             end
 
-            local resolved, passed_on = {}, {}
+            -- Runs in the author's order: consecutive resolved references
+            -- form one run, joined as a list, and consecutive citations
+            -- handed on form one Cite. Runs are separated by semicolons.
+            local runs, any = {}, false
             for _, citation in ipairs(el.citations) do
                 local label = label_of(citation.id)
-                if items[label] or (sections > 1 and label:match("^sec:")) then
-                    table.insert(resolved, citation)
+                local resolved = items[label] ~= nil
+                    or (sections > 1 and label:match("^sec:") ~= nil)
+                any = any or resolved
+                local last = runs[#runs]
+                if last and last.resolved == resolved then
+                    table.insert(last.citations, citation)
                 else
-                    table.insert(passed_on, citation)
+                    table.insert(runs, { resolved = resolved, citations = { citation } })
                 end
             end
-            if #resolved == 0 then return nil end
+            if not any then return nil end
 
             local out = pandoc.Inlines({})
-            for i, citation in ipairs(resolved) do
-                if i > 1 then
-                    out:insert(pandoc.Str(i == #resolved and " and" or ","))
+            for r, run in ipairs(runs) do
+                if r > 1 then
+                    out:insert(pandoc.Str(";"))
                     out:insert(pandoc.Space())
                 end
-                local info = items[label_of(citation.id)]
-                if info then
-                    for _, inline in ipairs(citation.prefix or {}) do out:insert(inline) end
-                    if #(citation.prefix or {}) > 0 then out:insert(pandoc.Space()) end
-                    out:insert(pandoc.Str(reference_for(info, citation.mode)))
-                    for _, inline in ipairs(citation.suffix or {}) do out:insert(inline) end
+                if not run.resolved then
+                    out:insert(pandoc.Cite({}, run.citations))
                 else
-                    out:insert(pandoc.Cite({}, { citation }))
+                    for i, citation in ipairs(run.citations) do
+                        if i > 1 then
+                            out:insert(pandoc.Str(i == #run.citations and " and" or ","))
+                            out:insert(pandoc.Space())
+                        end
+                        local info = items[label_of(citation.id)]
+                        if info then
+                            for _, inline in ipairs(citation.prefix or {}) do out:insert(inline) end
+                            if #(citation.prefix or {}) > 0 then out:insert(pandoc.Space()) end
+                            out:insert(pandoc.Str(reference_for(info, citation.mode)))
+                            for _, inline in ipairs(citation.suffix or {}) do out:insert(inline) end
+                        else
+                            out:insert(pandoc.Cite({}, { citation }))
+                        end
+                    end
                 end
-            end
-
-            if #passed_on > 0 then
-                out:insert(pandoc.Str(";"))
-                out:insert(pandoc.Space())
-                out:insert(pandoc.Cite({}, passed_on))
             end
             return out
         end,

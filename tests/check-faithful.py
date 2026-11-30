@@ -204,6 +204,29 @@ def check_reference_forms(report: Report, built: Path, label: str) -> None:
     )
 
 
+def check_group_order(report: Report, paper: Path, built: Path, label: str) -> None:
+    """A group that opens with a citation still opens with it.
+
+    Each such group in the source that also refers to a table or figure is
+    found in the output by the word before it, which must not be followed by
+    the reference.
+    """
+    source = (paper / "main.md").read_text()
+    text = pandoc_text(built)
+    moved = []
+    for m in re.finditer(r"(\w+:?)\s*\[@([^\];\s]+)[^\]]*;[^\]]*@(?:tbl|fig):", source):
+        if re.match(r"(?:fig|tbl|sec|eq|lst):", m.group(2), re.IGNORECASE):
+            continue
+        word = re.escape(m.group(1))
+        if re.search(rf"{word}\s+(?:Table|Figure)\b", text):
+            moved.append(m.group(0))
+    report.check(
+        not moved,
+        f"{label} keeps the order of a group that opens with a citation",
+        "; ".join(moved[:3]),
+    )
+
+
 def check_no_source_syntax(report: Report, built: Path, label: str) -> None:
     text = pandoc_text(built)
     for marker in ADDED_MARKERS:
@@ -960,6 +983,7 @@ def main() -> None:
     check_no_unresolved(report, main_docx, "main")
     check_no_source_syntax(report, main_docx, "main")
     check_reference_forms(report, main_docx, "main")
+    check_group_order(report, paper, main_docx, "main")
     check_bibliography(report, paper, main_docx, facts)
     check_numbering(report, paper, main_docx, "main")
     check_caption_formatting(report, paper, main_docx)
