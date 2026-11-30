@@ -6,6 +6,7 @@ Releases are tagged from 2.3.0 onwards. The entries below that predate the split
 
 ## Unreleased
 
+- `make submit` stops on a limit under `build.limits` it cannot read, naming it: a key other than `abstract`, `main_text` and `references`, such as `main-text`, or a value that is not a whole number, such as `"4,000"`. The first was skipped without a word, so a paper over the limit was packaged, and the second ended in a Python traceback.
 - `make submit` stops, naming both files, when a profile's names would give two files one name, as a checklist name without `{std}` does for a paper with two checklists. The second file was copied over the first, so the journal received one checklist and the summary listed the same name twice.
 - A file a journal profile names keeps its own extension in the bundle, as figures and tables already did. A `cover-letter.pdf` packaged for a profile naming `cover-letter.docx` reached the journal as a `.docx` holding a PDF, and a name given without an extension, such as `main_docx: Main`, left the manuscript with none.
 - `make submit` leaves the supplementary file out of the bundle of a paper with no supplement, one without a `{#sec:supp}` heading. The build writes a supplementary DOCX for every paper, and the bundle carried it, holding only the byline's affiliation and correspondence lines.

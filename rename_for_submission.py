@@ -187,14 +187,48 @@ def measure(paper_root: Path) -> dict:
         return json.loads(out.read_text())
 
 
+LIMIT_KEYS = ("abstract", "main_text", "references")
+
+
 def read_limits(paper_root: Path) -> dict:
-    """The journal's limits, as recorded by the author in paper.yml."""
+    """The journal's limits, as recorded by the author in paper.yml.
+
+    A limit the packager cannot read stops it: one under a key it does not
+    know, such as main-text, or one that is not a whole number, such as
+    "4,000", would otherwise be skipped and a paper over the journal's limit
+    packaged without a word.
+    """
     paper_yml = paper_root / "paper.yml"
     if not paper_yml.exists():
         return {}
     data = read_yaml(paper_yml)
     limits = (data.get("build") or {}).get("limits") or {}
-    return {k: v for k, v in limits.items() if v}
+    if not isinstance(limits, dict):
+        sys.stderr.write(
+            "[packager] ERROR: build.limits in paper.yml must map each limit to a "
+            "number, such as main_text: 4000.\n"
+        )
+        sys.exit(9)
+    problems = []
+    unknown = sorted(set(limits) - set(LIMIT_KEYS))
+    if unknown:
+        problems.append(
+            f"build.limits in paper.yml has unrecognised keys: {', '.join(unknown)}; "
+            f"the limits read are {', '.join(LIMIT_KEYS)}."
+        )
+    for key in LIMIT_KEYS:
+        value = limits.get(key)
+        whole = isinstance(value, int) and not isinstance(value, bool) and value >= 0
+        if value is not None and not whole:
+            problems.append(
+                f"build.limits.{key} in paper.yml is {value!r}; write a whole "
+                f"number without separators, such as 4000, or ~ for no limit."
+            )
+    for problem in problems:
+        sys.stderr.write(f"[packager] ERROR: {problem}\n")
+    if problems:
+        sys.exit(9)
+    return {k: limits[k] for k in LIMIT_KEYS if limits.get(k)}
 
 
 def read_checklists(paper_root: Path, rules: JournalRules) -> list[str]:

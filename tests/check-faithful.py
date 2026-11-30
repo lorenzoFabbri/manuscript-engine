@@ -1095,6 +1095,21 @@ def check_packager_rules(report: Report, paper: Path) -> None:
             f"exit {result.returncode}\n{result.stderr[-300:]}",
         )
 
+        # A limit the packager cannot read must stop it and be named, never be
+        # skipped: under a key it does not know, or written with a separator.
+        for edit, named in (
+            ('.build.limits = {"main-text": 10}', "main-text"),
+            ('.build.limits.main_text = "4,000"', "4,000"),
+        ):
+            result, out = package_copy(paper, work, journal, edits=(edit,))
+            report.check(
+                result.returncode == 9
+                and named in result.stderr
+                and "Traceback" not in result.stderr,
+                f"a limit written as {named!r} stops packaging and is named",
+                f"exit {result.returncode}\n{result.stderr[-300:]}",
+            )
+
 
 def expected_results(paper: Path, source: str) -> list[str]:
     """Each result span in `source`, written as the build should write it.

@@ -24,6 +24,8 @@ build:
     references: ~
 ```
 
+These three are the limits read, each a whole number written without separators, or `~` for none. Any other key under `limits`, such as `main-text`, and any other value, such as `"4,000"`, stops `make submit` with the key named, since a limit skipped would let a paper over it through.
+
 They are there rather than here because a limit read from a publisher's page goes stale, the whole corpus would expire on the same day it was written, and the person who can tell whether a number is still right is the one about to submit. A profile that claimed a limit would be believed; `paper.yml` is read by the author every time they pick a journal.
 
 An unrecognised key in a profile is an error, not a silently ignored line.
