@@ -484,12 +484,13 @@ def plan_figures(paper_root: Path, plan: Plan, stats: dict) -> list[str]:
 def plan_tables(paper_root: Path, plan: Plan, stats: dict) -> list[str]:
     """Plan tables as Table1, Table2 … in the order the manuscript declares them.
 
-    A `::: {#tbl:baseline}` placeholder names its file: `tables/baseline.<ext>`,
-    in whatever format the table was written. Numbering follows the manuscript
-    for the same reason it does for figures: sorting filenames would make a
-    supplementary table Table 1. A table written in the manuscript itself takes
-    its number in the same sequence and counts towards the limit, but has no
-    file, so the placeholder after it keeps the number the manuscript prints.
+    A `::: {#tbl:baseline}` placeholder names its file, `tables/baseline.docx`:
+    a table is a Word table, as R writes one, and nothing else is packaged for
+    it. Numbering follows the manuscript for the same reason it does for
+    figures: sorting filenames would make a supplementary table Table 1. A
+    table written in the manuscript itself takes its number in the same
+    sequence and counts towards the limit, but has no file, so the placeholder
+    after it keeps the number the manuscript prints.
     """
     rules = plan.rules
     tables_dir = paper_root / "tables"
@@ -509,15 +510,24 @@ def plan_tables(paper_root: Path, plan: Plan, stats: dict) -> list[str]:
         )
 
     def source_of(table_id: str) -> Path | None:
-        found = sorted(tables_dir.glob(f"{glob.escape(table_id)}.*"))
-        if len(found) != 1:
-            what = "no file" if not found else ", ".join(p.name for p in found)
+        src = tables_dir / f"{table_id}.docx"
+        if src.is_file():
+            return src
+        others = sorted(
+            p.name for p in tables_dir.glob(f"{glob.escape(table_id)}.*") if p.is_file()
+        )
+        if others:
+            plan.problem(
+                f"tables/{others[0]} is not a Word file; the manuscript declares "
+                f"{{#tbl:{table_id}}}, so its table is tables/{table_id}.docx.\n"
+                f"Save the table from R as a Word document under that name."
+            )
+        else:
             plan.problem(
                 f"the manuscript declares {{#tbl:{table_id}}}, so tables/ must hold "
-                f"one {table_id}.<ext>; it holds {what}."
+                f"{table_id}.docx; it does not."
             )
-            return None
-        return found[0]
+        return None
 
     def plan_series(tables: list[dict], template: str) -> list[str]:
         planned = []
@@ -537,8 +547,11 @@ def plan_tables(paper_root: Path, plan: Plan, stats: dict) -> list[str]:
 
     if tables_dir.is_dir():
         used = {t["id"] for t in declared if not t.get("inline")}
+        # A dotfile is not a table: every template ships tables/.gitkeep.
         spare = sorted(
-            p.name for p in tables_dir.iterdir() if p.is_file() and p.stem not in used
+            p.name
+            for p in tables_dir.iterdir()
+            if p.is_file() and not p.name.startswith(".") and p.stem not in used
         )
         if spare:
             warn(

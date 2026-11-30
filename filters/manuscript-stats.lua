@@ -126,7 +126,7 @@ local function scan(blocks, ctx)
 
         if block.t == "Div" then
             -- A table placeholder names the file that holds the table:
-            -- {#tbl:baseline} is tables/baseline.<format>.
+            -- {#tbl:baseline} is tables/baseline.docx.
             if block.identifier and block.identifier:match("^tbl:") then
                 table.insert(stats.tables, {
                     id = block.identifier:gsub("^tbl:", ""),

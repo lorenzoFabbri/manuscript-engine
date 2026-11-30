@@ -55,7 +55,7 @@ Per paper, against the source rather than a recording:
 - each corresponding author with an email in `paper.yml` has a correspondence line naming the address, in the main DOCX and the supplement, and none is printed when no corresponding author has one, as for `skeleton`'s author, marked corresponding with `email: ""`
 - the settings `paper.yml` gives the writers reach the output: `abstract-title` and `toc-title` in the DOCX, `header-includes` and the outline in the `.typ` the PDF is compiled from
 - nothing leaks from the main DOCX: no build settings in its document properties, no `/Users/` or `/home/` path in any of its XML parts
-- the bundle numbers figures and tables as the manuscript does, compared by content, and each keeps its own file's extension; `causal-cohort` has a table written as `.xlsx`
+- the bundle numbers figures and tables as the manuscript does, compared by content, each figure keeping its own file's extension and each table a `.docx`
 - figures in a format the journal's own page accepts are packaged without a warning, for the journals listed with a quotation from their page in `check-faithful.py`, and no figure is warned about when the profile states no format; `causal-cohort` submits PNG figures to the International Journal of Epidemiology (IJE), `systematic-review` to a profile that states none
 - every image the bundle leaves out is named in a warning: each image in `main.md` that is not a labelled figure, which on `kitchen-sink` are an unlabelled figure and an image set in the text
 - packaging with a profile that names no files says the names are the engine's
@@ -68,10 +68,10 @@ Per paper, against the source rather than a recording:
 - over a limit, packaging stops and points at `build.limits` in `paper.yml`, the one way past it `make submit` has, on a copy of the paper with its main-text limit set to one word
 - the bundle carries every checklist the paper names, from `build.checklists` in `paper.yml` or, without it, from the profile; `causal-cohort` names STROBE and RECORD
 - packaging for a profile that awaits a check against its page says so: `ije`, listed in `check-faithful.py`, must print the unverified warning
-- packaging stops, with its exit code and message and with no bundle written, on each of these, each a copy of `editorial` with figures and table placeholders appended where the case needs them: two figures under a profile's `max_figures: 1` and two tables under `max_tables: 1` (exit 5), a declared table or figure with no file, a checklist `paper.yml` names with no file and a `build.checklists` that is not a list (exit 5), a profile key the packager does not know, a profile without `display_name`, a `bundle_format` it does not know, a journal with no profile, and a `paper.yml` fenced with `---` (exit 3)
+- packaging stops, with its exit code and message and with no bundle written, on each of these, each a copy of `editorial` with figures and table placeholders appended where the case needs them: two figures under a profile's `max_figures: 1` and two tables under `max_tables: 1` (exit 5), a declared table or figure with no file, a declared table written as `t2.xlsx`, a checklist `paper.yml` names with no file and a `build.checklists` that is not a list (exit 5), a profile key the packager does not know, a profile without `display_name`, a `bundle_format` it does not know, a journal with no profile, and a `paper.yml` fenced with `---` (exit 3)
 - packaging reports every problem before it stops: a copy of `editorial` with a figure and a table missing their files, a checklist missing its file and a limit exceeded must name all four and stop once, with exit 5 and no bundle
 - a checklist named as a string, `checklists: strobe`, is packaged as a list of one
-- packaging warns, and still packages, for a figure in a format the profile does not name, a file in `tables/` no placeholder declares, a `paper.yml` without `build.limits`, a paper without a cover letter, and prints the profile's `special_requirements` before submitting
+- packaging warns, and still packages, for a figure in a format the profile does not name, a file in `tables/` no placeholder declares, though not for `.gitkeep`, a `paper.yml` without `build.limits`, a paper without a cover letter, and prints the profile's `special_requirements` before submitting
 - the abstract and reference limits compare the counts the source gives: the abstract's words as `paper.yml` writes them, and the distinct keys `main.md` cites. At that count `editorial` is packaged, and one below it packaging stops with exit 5 naming the count
 - every result the manuscript points at is printed in the DOCX, the supplement and the PDF. The check formats each value from the results file in Python, a second implementation of the rounding rule, so the filter is not asked about itself.
 
@@ -192,7 +192,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | sorting packaged figures by filename | the bundle |
 | IJE's profile asking for PDF figures, which its page refuses | the figure-format check, on `causal-cohort` |
 | the packager asking for PDF figures when a profile states no format | the figure-format check, on `systematic-review` |
-| the packager finding a table only by the profile's extension | the bundle, on `causal-cohort` |
+| the packager taking a table file other than `tables/<id>.docx`, or warning about `tables/.gitkeep` | the spreadsheet stop and the warnings check, on `editorial` |
 | packaging with the engine's names without saying so | the engine's-names check |
 | the packager copying an unlabelled figure as well | the bundle, on `kitchen-sink` |
 | the packager leaving out an image set in the text without a word | the left-out image check, on `kitchen-sink` |

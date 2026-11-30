@@ -991,13 +991,13 @@ def check_bundle(report: Report, paper: Path) -> None:
                 if table_id is None:
                     continue
                 packaged = [n for n in names if n.startswith(f"{prefix}{index}.")]
-                sources = list((paper / "tables").glob(f"{table_id}.*"))
-                if not packaged or len(sources) != 1:
+                source = paper / "tables" / f"{table_id}.docx"
+                if not packaged or not source.is_file():
                     problems.append(f"{prefix}{index} missing")
-                elif bundle.read(packaged[0]) != sources[0].read_bytes():
-                    problems.append(f"{prefix}{index} is not {sources[0].name}")
-                elif Path(packaged[0]).suffix != sources[0].suffix:
-                    problems.append(f"{prefix}{index} lost its extension")
+                elif bundle.read(packaged[0]) != source.read_bytes():
+                    problems.append(f"{prefix}{index} is not {source.name}")
+                elif Path(packaged[0]).suffix != ".docx":
+                    problems.append(f"{prefix}{index} is not a .docx")
         if extra > 0:
             problems.append(
                 f"{extra} figure(s) packaged that the manuscript does not declare"
@@ -1377,8 +1377,14 @@ def check_packager_stops(report: Report, paper: Path) -> None:
         (
             "a declared table with no file",
             5,
-            "tables/ must hold one t2.<ext>; it holds no file",
+            "tables/ must hold t2.docx; it does not",
             {"files": without("tables/t2.docx")},
+        ),
+        (
+            "a declared table written as a spreadsheet",
+            5,
+            "tables/t2.xlsx is not a Word file",
+            {"files": {**without("tables/t2.docx"), "tables/t2.xlsx": b"t2"}},
         ),
         (
             "a figure whose file is missing",
@@ -1467,7 +1473,7 @@ def check_packager_stops(report: Report, paper: Path) -> None:
         )
         wanted = [
             "figures/b.png referenced but missing",
-            "it holds no file",
+            "tables/ must hold t2.docx",
             "requires the STROBE checklist",
             "main text is",
             "4 problem(s), so nothing was packaged",
@@ -1509,7 +1515,7 @@ def check_packager_stops(report: Report, paper: Path) -> None:
                 "special_requirements: Upload the signed authorship form.\n",
             ),
             edits=("del(.build.limits)",),
-            files={**art, "tables/spare.docx": b"spare"},
+            files={**art, "tables/spare.docx": b"spare", "tables/.gitkeep": b""},
         )
         wanted = [
             "a.png is .png; Warns asks for .tiff",
@@ -1522,8 +1528,9 @@ def check_packager_stops(report: Report, paper: Path) -> None:
         report.check(
             result.returncode == 0
             and out.exists()
-            and all(w in result.stderr for w in wanted),
-            "packaging warns about each thing it does not stop on",
+            and all(w in result.stderr for w in wanted)
+            and ".gitkeep" not in result.stderr,
+            "packaging warns about each thing it does not stop on, and not a dotfile",
             "missing: "
             + "; ".join(w for w in wanted if w not in result.stderr)
             + f"\nexit {result.returncode}",
