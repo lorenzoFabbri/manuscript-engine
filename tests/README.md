@@ -8,6 +8,8 @@ Each paper's built DOCX is compared with its recorded rendering, `expected-main.
 
 So the recorded renderings are joined by `check-faithful.py`, which compares the built documents against the manuscript they came from. Those checks derive their expectations from the source, so regenerating a rendering cannot change what they expect.
 
+A source the checker cannot read a number from must fail a check rather than end the checker in a traceback, which would hide every check after it. So after the papers, the harness runs `check-faithful.py` on a copy of the built `kitchen-sink` whose manuscript has lost one result span's `digits` and names a key its results file lacks, and the checker must fail with both spans named.
+
 ## The papers
 
 Each of `papers/<name>/` is a paper: `paper.yml`, `main.md` and `references.bib` always, then `figures/`, `tables/` and `checklists/` as that paper needs them; `editorial` has none of the last three, which is the point of it. They are built into `papers/<name>/build/`, which is not tracked.
@@ -184,5 +186,6 @@ The checks are worth having only if they fail when they should. Each one was con
 | reading the results file when no span needs it | `results-cases/no-spans-file-absent` |
 | resolving `results-file` against the working directory instead of `paper.yml`'s folder | `results-cases/` |
 | the driver building on without a `--metadata-file` it was given | `results-cases/paper-yml-absent` |
+| `check-faithful.py` reading `digits` from a result span without asking whether it has one | the checker's own check, on a copy of `kitchen-sink` |
 
 Do the same for anything you add. A check that has never failed has not been tested.

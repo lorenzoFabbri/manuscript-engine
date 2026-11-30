@@ -1161,17 +1161,22 @@ def check_packager_rules(report: Report, paper: Path) -> None:
         )
 
 
-def expected_results(paper: Path, source: str) -> list[str]:
+def expected_results(paper: Path, source: str) -> tuple[list[str], list[str]]:
     """Each result span in `source`, written as the build should write it.
 
     Formatted by Python rather than by the filter, so the check is a second
     implementation of the rule and not the filter asked about itself. Python's
     fixed-point formatting rounds the stored double to the nearest decimal, as
     C's printf, and therefore R's formatC and sprintf, do.
+
+    Returns the numbers, and the spans this check cannot format: one without
+    `digits`, or whose key names no number in the results file. A paper that
+    built with such a span means the filter let it through, which the check
+    reports as a failure rather than ending in a traceback.
     """
     spans = RESULT_SPAN.findall(source)
     if not spans:
-        return []
+        return [], []
     out = subprocess.run(
         ["yq", "-o=json", ".build", str(paper / "paper.yml")],
         capture_output=True,
@@ -1179,25 +1184,43 @@ def expected_results(paper: Path, source: str) -> list[str]:
         check=True,
     )
     build = json.loads(out.stdout) or {}
-    results = json.loads((paper / build["results-file"]).read_text())
+    if not build.get("results-file"):
+        return [], ["paper.yml declares no build.results-file"]
+    try:
+        results = json.loads((paper / build["results-file"]).read_text())
+    except (OSError, ValueError) as error:
+        return [], [f"cannot read {build['results-file']}: {error}"]
     mark = build.get("results-big-mark") or ""
 
-    written = []
+    written: list[str] = []
+    unformatted: list[str] = []
     for key, attributes in spans:
         value = results
         for segment in key.split("."):
-            value = value[segment]
-        digits = int(re.search(r"digits=\"?(\d+)", attributes).group(1))
-        text = f"{value:,.{digits}f}".replace(",", mark).replace("-", "−")
-        written.append(text)
-    return written
+            value = value.get(segment) if isinstance(value, dict) else None
+        digits = re.search(r"\bdigits=\"?(\d+)", attributes)
+        if digits is None:
+            unformatted.append(f"[{key}] has no digits")
+        elif isinstance(value, bool) or not isinstance(value, (int, float)):
+            unformatted.append(f"[{key}] names {value!r}, not a number")
+        else:
+            places = int(digits.group(1))
+            text = f"{value:,.{places}f}".replace(",", mark).replace("-", "−")
+            written.append(text)
+    return written, unformatted
 
 
 def check_results(
     report: Report, paper: Path, built: Path, label: str, source: str
 ) -> None:
     """Every number `source` points at reaches the document, as R prints it."""
-    wanted = expected_results(paper, source)
+    wanted, unformatted = expected_results(paper, source)
+    if unformatted:
+        report.check(
+            False,
+            f"{label} has a number for every result span",
+            "; ".join(unformatted[:5]),
+        )
     if not wanted:
         return
     if built.suffix == ".pdf":

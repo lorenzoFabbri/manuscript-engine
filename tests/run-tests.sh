@@ -155,6 +155,41 @@ for paper in "$PAPERS_DIR"/*/; do
     [[ -d "$paper" ]] && [[ -f "$paper/main.md" ]] && run_paper "${paper%/}"
 done
 
+# check-faithful.py must report a result span it cannot format as a failed
+# check, not end in a traceback that hides every check after it. The build
+# stops on such a span, so the checker is run on a copy of a built kitchen-sink
+# whose manuscript has lost one span's digits and names a key that is not in
+# its results file.
+check_checker() {
+    local copy="$1/kitchen-sink" log="$1/log" status=0
+    cp -R "$PAPERS_DIR/kitchen-sink" "$copy"
+    python3 - "$copy/main.md" <<'PY'
+import re, sys
+from pathlib import Path
+path = Path(sys.argv[1])
+text = re.sub(r"(\{\.result) digits=\d+", r"\1", path.read_text(), count=1)
+text = text.replace("[cohort.events]{.result", "[cohort.nosuch]{.result", 1)
+path.write_text(text)
+PY
+    python3 "$CHECKER" "$copy" > "$log" 2>&1 || status=$?
+    if [[ $status -eq 1 ]] && ! grep -q Traceback "$log" \
+        && grep -qF '[primary.rr] has no digits' "$log" \
+        && grep -qF '[cohort.nosuch] names None, not a number' "$log"; then
+        echo "[tests] PASS checker"
+        pass=$((pass + 1))
+    else
+        echo "[tests] FAIL checker — a result span it cannot format, exit $status"
+        grep -E 'Traceback|Error|number for every' "$log" | indent
+        fail=$((fail + 1)); failed_names+=("checker")
+    fi
+}
+if [[ -d "$PAPERS_DIR/kitchen-sink/build" ]] && [[ $REGENERATE -eq 0 ]]; then
+    checker_tmp=$(mktemp -d "${TMPDIR:-/tmp}/engine-checker.XXXXXX") \
+        || { echo "[tests] ERROR: cannot create a temporary directory" >&2; exit 2; }
+    check_checker "$checker_tmp"
+    rm -rf "$checker_tmp"
+fi
+
 # A number that cannot be traced to the results file must stop the build, so
 # each case under results-cases/ is a document that must fail, with a
 # `fails-with` file whose every line the build's output has to contain, or,
