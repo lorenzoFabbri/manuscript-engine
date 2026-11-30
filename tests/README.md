@@ -1,6 +1,6 @@
 # tests/
 
-The suite has six parts, and `make check` runs them all in about 50 seconds. The complete papers under `papers/` are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Eleven documents under `results-cases/` test numbers that cannot be traced: ten must stop and one must build. Three under `citation-cases/` test citations: an in-text citation must stop the build under a numeric style and build under an author-date style, and a citation of a work `references.bib` lacks must stop it. The documents under `source-cases/` each hold a mistake in the source that must stop the build. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, with a stand-in answering in Zotero's place. `check-driver.sh` calls the driver with one thing wrong at a time and asserts how it stops.
+The suite has seven parts, and `make check` runs them all in about 80 seconds. The complete papers under `papers/` are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Eleven documents under `results-cases/` test numbers that cannot be traced: ten must stop and one must build. Three under `citation-cases/` test citations: an in-text citation must stop the build under a numeric style and build under an author-date style, and a citation of a work `references.bib` lacks must stop it. Seven under `source-cases/` hold mistakes in the source: six must stop the build and one must build and warn. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, and further live builds cite works from the library of a stand-in answering in Zotero's place. `check-driver.sh` calls the driver with one thing wrong at a time and asserts how it stops.
 
 ## Why two ways
 
@@ -141,7 +141,7 @@ The other steps hold the stops that keep a wrong document from being written:
 ## Running
 
 ```sh
-make check              # run all six parts
+make check              # run all seven parts
 make check-regenerate   # record the renderings again, then read the diff
 ```
 
