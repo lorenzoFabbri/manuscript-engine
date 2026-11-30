@@ -397,6 +397,33 @@ def check_affiliations(report: Report, paper: Path, built: Path, label: str) -> 
     )
 
 
+def check_correspondence(report: Report, paper: Path, built: Path, label: str) -> None:
+    """Each corresponding author with an email has a correspondence line.
+
+    And there is none when no corresponding author has an email, as in a paper
+    just cloned, whose author is marked corresponding with `email: ""`: a line
+    reading "Correspondence:" with no address would reach the journal.
+    """
+    out = subprocess.run(
+        ["yq", "-o=json", ".author // []", str(paper / "paper.yml")],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    authors = [a for a in json.loads(out.stdout) if isinstance(a, dict)]
+    marked = [str(a.get("email") or "") for a in authors if a.get("correspondence")]
+    if not marked:
+        return
+    emails = [e for e in marked if e]
+    lines = re.findall(r"Correspondence:.*", pandoc_text(built))
+    missing = [e for e in emails if not any(e in line for line in lines)]
+    report.check(
+        not missing and (bool(lines) == bool(emails)),
+        f"{label} prints a correspondence line for each address, and none without one",
+        f"addresses {emails}; lines {lines[:3]}",
+    )
+
+
 def check_no_bare_marks(report: Report, built: Path, label: str) -> None:
     """No line of the byline is an affiliation mark with nothing after it.
 
@@ -1479,6 +1506,7 @@ def main() -> None:
     check_affiliations(report, paper, main_docx, "main")
     check_author_property(report, paper, main_docx, "main")
     check_no_bare_marks(report, main_docx, "main")
+    check_correspondence(report, paper, main_docx, "main")
     check_bundle(report, paper)
     check_packager_rules(report, paper)
     check_packager_stops(report, paper)
@@ -1495,6 +1523,7 @@ def main() -> None:
         check_numbering(report, paper, supplement, "supplement")
         check_affiliations(report, paper, supplement, "supplement")
         check_author_property(report, paper, supplement, "supplement")
+        check_correspondence(report, paper, supplement, "supplement")
         check_caption_styles(report, supplement, "supplement")
         check_results(report, paper, supplement, "supplement", supp_src)
 

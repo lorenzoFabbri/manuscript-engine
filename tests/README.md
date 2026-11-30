@@ -49,6 +49,7 @@ Per paper, against the source rather than a recording:
 - each DOCX lists the affiliations its byline marks, every institute name in `paper.yml`, in the supplement as in the main document
 - each DOCX's Author property holds the authors' names alone, with none of the byline's marks, joined as in prose: "A and B", and "A, B, and C"
 - no affiliation mark is printed without its affiliation, which `skeleton`, whose institute has an empty name, would otherwise show
+- each corresponding author with an email in `paper.yml` has a correspondence line naming the address, in the main DOCX and the supplement, and none is printed when no corresponding author has one, as for `skeleton`'s author, marked corresponding with `email: ""`
 - the settings `paper.yml` gives the writers reach the output: `abstract-title` and `toc-title` in the DOCX, `header-includes` and the outline in the `.typ` the PDF is compiled from
 - nothing leaks from the main DOCX: no build settings in its document properties, no `/Users/` or `/home/` path in any of its XML parts
 - the bundle numbers figures and tables as the manuscript does, compared by content, and each keeps its own file's extension; `causal-cohort` has a table written as `.xlsx`
@@ -156,6 +157,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | writing the byline's marks as a `Superscript` in a DOCX | the Author property |
 | joining two authors as "A, and B", as upstream `author-info-blocks.lua` does | the Author property, on `systematic-review` |
 | printing a line and a mark for an institute with an empty name | bare affiliation marks, on `skeleton` |
+| printing "Correspondence:" for an author marked corresponding with `email: ""` | the correspondence check, on `skeleton` |
 | leaving a table placeholder in the body-text style | caption styles |
 | keeping a figure's identifier in the DOCX | figures after Word saves |
 | a system font in the Typst theme | the font check, on every paper |
