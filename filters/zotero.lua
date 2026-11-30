@@ -2448,9 +2448,29 @@ function Cite_replace(cite)
     end
 end
 
+-- The bibliography field the Word plugin writes from Add/Edit Bibliography: a
+-- Bibliography paragraph whose code Zotero recognises by its BIBL prefix and
+-- fills on the next Refresh. It needs nothing from Better BibTeX.
+local function zotero_bibl_docx()
+    return '<w:p><w:pPr><w:pStyle w:val="Bibliography"/></w:pPr>' ..
+               '<w:r><w:fldChar w:fldCharType="begin"/></w:r>' ..
+               '<w:r><w:instrText xml:space="preserve"> ADDIN ZOTERO_BIBL ' ..
+               utils.xmlescape(
+                   '{"uncited":[],"omitted":[],"custom":[]} CSL_BIBLIOGRAPHY ') ..
+               '</w:instrText></w:r>' ..
+               '<w:r><w:fldChar w:fldCharType="separate"/></w:r>' ..
+               '<w:r><w:t>' ..
+               utils.xmlescape('<Do Zotero Refresh: bibliography>') ..
+               '</w:t></w:r>' .. '<w:r><w:fldChar w:fldCharType="end"/></w:r>' ..
+               '</w:p>'
+end
+
 local refsDivSeen = false
 function Div(div)
     if not div.attr or div.attr.identifier ~= 'refs' then return nil end
+    if config.format == 'docx' then
+        return pandoc.RawBlock('openxml', zotero_bibl_docx())
+    end
     if config.format ~= 'odt' or not config.csl_style then return nil end
 
     refsDivSeen = true

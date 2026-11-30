@@ -94,6 +94,21 @@ for csl in "$ENGINE_ROOT"/styles/*.csl; do
     if ! grep -qF "[driver] $fields Zotero fields in main.docx" "$out/log"; then
         fail "$name: the log does not count $fields Zotero fields: $(grep 'Zotero fields in main' "$out/log")"
     fi
+
+    # The reference list is a Zotero field too, written where {#refs} stands,
+    # as the Word plugin writes one: a Bibliography paragraph holding the code
+    # Zotero recognises by its BIBL prefix and fills on the first Refresh.
+    if ! unzip -p "$out/main.docx" word/document.xml | python3 -c '
+import re, sys
+xml = sys.stdin.read()
+paras = [p for p in re.findall(r"<w:p[ >].*?</w:p>", xml, re.S) if "ZOTERO_BIBL" in p]
+ok = len(paras) == 1 and "<w:pStyle w:val=\"Bibliography\"" in paras[0] and re.search(
+    r"<w:instrText[^>]*> ADDIN ZOTERO_BIBL \{\"uncited\":\[\],\"omitted\":\[\],\"custom\":\[\]\} CSL_BIBLIOGRAPHY </w:instrText>",
+    paras[0].replace("&quot;", "\""))
+sys.exit(0 if ok else 1)
+'; then
+        fail "$name: main.docx has no Zotero bibliography field where {#refs} stands"
+    fi
 done
 
 if [[ ${#failures[@]} -gt 0 ]]; then

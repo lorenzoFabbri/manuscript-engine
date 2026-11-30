@@ -49,8 +49,9 @@ All three have been reformatted to the layout used here, so a refresh is a re-ap
 - the upstream check for a newer revision of itself, made over the network on every run, is removed, along with the version banner it printed to stdout
 - a debug line that printed the request URL is removed
 - `author_in_text_name` is added and called in place of upstream's `itemData.custom.author`, which Better BibTeX returns empty. Without it an in-text `@key` is silently left as plain text instead of becoming a Zotero field.
+- in a DOCX, the `{#refs}` div becomes a Zotero bibliography field, `zotero_bibl_docx`, written as the Word plugin's Add/Edit Bibliography writes one; upstream writes the field for ODT only, which left the live DOCX's reference list empty
 
-To refresh it, download the file from the Better BibTeX link above, re-apply all three changes, and update the revision recorded here and in the file's header. The added function is the one easiest to lose.
+To refresh it, download the file from the Better BibTeX link above, re-apply all four changes, and update the revision recorded here and in the file's header. The added function is the one easiest to lose.
 
 ## Why lunajson stays
 

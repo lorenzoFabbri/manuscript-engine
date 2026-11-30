@@ -53,7 +53,7 @@ and bracket the key, `[@dickerman2020]`, where the sentence needs only the numbe
 
 Zotero formats the document with its installed style of that id. When it has none, Zotero downloads the style published at that address on zotero.org, without asking, as Zotero 10.0.9's integration code does for any id on zotero.org or citationstyles.org, and the document may then be formatted by a different revision of the style from the one `make docx` used. Opening the document preferences in Word first does not prevent the download, because Zotero checks the style before it shows them. To refresh with the engine's own style and nothing fetched, install its file in Zotero once, before the first Refresh: in Zotero's Settings, Cite, choose Add from File… and pick `engine/styles/<name>.csl`. Every later document in that style then refreshes directly.
 
-The build itself reaches nothing but Zotero on `127.0.0.1`.
+The reference list is a Zotero field as well, written where the manuscript's `::: {#refs}` div stands, or where the engine places one, with the same code the Word plugin writes when a bibliography is inserted by hand, which Zotero fills on Refresh in the document's style. The build itself reaches nothing but Zotero on `127.0.0.1`.
 
 ## Numbers from the analysis
 
