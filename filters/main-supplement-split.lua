@@ -8,9 +8,11 @@
       --metadata=include-supplement:false → the main text
       --metadata=include-main:false       → the supplement
 
-  Runs last, so that numbering, cross-references and citations have already
-  seen the whole document and a reference from one half into the other
-  resolves in both passes.
+  Runs last of the filters in pipeline.yml, so that numbering and
+  cross-references have already seen the whole document and a reference from
+  one half into the other resolves in both passes. Citations are rendered
+  after it, by citeproc or zotero.lua, so each document's reference list holds
+  the works cited in the half it keeps.
 
   Blocks are visited from the top down, in document order, and a div is kept
   when anything inside it is kept. Walking bottom-up would let a heading

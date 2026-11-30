@@ -1,6 +1,6 @@
 # filters/
 
-Each filter does one thing to the document tree. `pipeline.yml` declares the order they run in, and `tests/papers/` holds four complete papers that exercise all of them together.
+Each filter does one thing to the document tree. `pipeline.yml` declares the order they run in, and `tests/papers/` holds five complete papers that exercise every filter except `zotero.lua`, which runs only in the live-citation lane and needs a running Zotero.
 
 Filters transform the abstract syntax tree and nothing else. Cross-references are pandoc-crossref's job, citation rendering is citeproc's, and checking prose is not a build-time concern.
 
@@ -14,9 +14,9 @@ Two rules follow from that, and both have been broken here before. A filter neve
 | `checklist-anchor.lua` | Gives headings and blocks tagged with a reporting-checklist class a stable anchor; in a DOCX it is a Word bookmark named after the class, such as `checklist-strobe-2`. Any standard works: the class shape identifies it, so nothing has to be registered first. |
 | `coauthor-comments.lua` | Renders a note to a co-author as an annotation in whichever format is built, so it can never read as the manuscript's own prose. |
 | `docx-styles.lua` | DOCX only: maps a `style-` div onto the matching Word paragraph style. |
-| `main-supplement-split.lua` | Runs last, keeping either the main text or the supplement. |
+| `main-supplement-split.lua` | DOCX only. Runs last of the filters in `pipeline.yml`, keeping either the main text or the supplement; the citation filters and `strip-metadata.lua` run after it. The PDF is built without it and holds both halves. |
 | `strip-metadata.lua` | Runs after the citation filters, dropping everything that is not document metadata so build settings and local paths do not reach the journal as Word custom properties. |
-| `manuscript-stats.lua` | Not in the pipeline. Measures the parsed manuscript for the submission packager: words, distinct citations, and figures in document order. |
+| `manuscript-stats.lua` | Not in the pipeline. Measures the parsed manuscript for the submission packager: words, distinct citations, and figures and table placeholders in document order. |
 | `zotero.lua` | Live-citation lane only: replaces citations with Zotero Word fields. |
 
 ## Third-party filters
@@ -26,13 +26,13 @@ Two rules follow from that, and both have been broken here before. A filter neve
 | `scholarly-metadata.lua` | [pandoc/lua-filters](https://github.com/pandoc/lua-filters/tree/master/scholarly-metadata), Albert Krewinkel and Robert Winkler | ISC |
 | `author-info-blocks.lua` | [pandoc/lua-filters](https://github.com/pandoc/lua-filters/tree/master/author-info-blocks), Albert Krewinkel | ISC |
 | `zotero.lua` | [Better BibTeX](https://retorque.re/zotero-better-bibtex/exporting/pandoc/), revision `199d652`, Emiliano Heyns | MIT |
-| `zotero.lua`, lines 112-1847 | [lunajson](https://github.com/grafi-tt/lunajson), Shunsuke Shimizu (grafi), bundled into the filter by Better BibTeX upstream | MIT |
+| `zotero.lua`, lines 119-1856 | [lunajson](https://github.com/grafi-tt/lunajson), Shunsuke Shimizu (grafi), bundled into the filter by Better BibTeX upstream | MIT |
 
 A Lua filter has no dependency mechanism — pandoc takes a path — so third-party filters can only arrive by being copied in. That is the whole reason these are here rather than declared somewhere.
 
 `scholarly-metadata.lua` and `author-info-blocks.lua` last changed upstream in December 2021 and February 2021, and `pandoc/lua-filters` has cut no release since November 2021. Treat them as forks: the problem they solve — turning `author:` and `institute:` into a byline with affiliations, correspondence and ORCIDs — has not moved, and neither have they. Nothing upstream is worth watching for. `pandoc-scholar`, which repackaged the same filters, says in its own README that it is unmaintained.
 
-`zotero.lua` is the opposite: Better BibTeX ships releases monthly. The revision recorded above is still the one upstream carries, and the file's only change since is a `print(url)` debug line added in March 2026 — which is exactly the third item removed below. **Re-vendoring today would gain nothing and would reintroduce a line that prints your citekeys to stdout on every run.** Check again when Better BibTeX changes behaviour you need, not on a schedule.
+`zotero.lua` is the opposite: Better BibTeX ships releases monthly. The copy here is upstream's file of March 2026, which still reported revision `199d652`. Upstream has changed it three times since, in October 2026, and now reports `5904ae6`; none of the three reaches a DOCX built here. The first, of 5 October, re-bundled the file's modules without changing them, removed the `print(url)` debug line that this copy had already removed, and fixed issue #3623, under which `transferable` always failed; the driver never sets that option. The other two, of 5 and 6 October, make the ODT writer's document handler run at all (upstream had named it `Doc`, which pandoc never calls) and move the ODT transfer notice into a paragraph, and this engine does not build ODT. **Re-vendoring today would gain nothing for a DOCX or a PDF**, and the filter runs in no test, so a refresh could not be checked by `make check`. Check again when Better BibTeX changes behaviour you need, not on a schedule.
 
 All three have been reformatted to the layout used here, so a refresh is a re-application rather than a diff. Two carry behavioural changes as well, listed below; `scholarly-metadata.lua` has none recorded.
 
@@ -49,7 +49,7 @@ To refresh it, download the file from the Better BibTeX link above, re-apply all
 
 ## Why lunajson stays
 
-`zotero.lua` needs JSON: it asks Better BibTeX what a citekey is, over the local HTTP endpoint, and both the question and the answer are JSON. Lua has none built in, so Better BibTeX pasted lunajson inside their file and it came along with it. It is roughly 1,700 of the file's 2,500 lines, and its `sax` parser — a third of that — is never called.
+`zotero.lua` needs JSON: it asks Better BibTeX what a citekey is, over the local HTTP endpoint, and both the question and the answer are JSON. Lua has none built in, so Better BibTeX pasted lunajson inside their file and it came along with it. It is roughly 1,700 of the file's 2,500 lines, and its `sax` parser, about half of that, is never called.
 
 Pandoc supplies `pandoc.json`, so the bundle could in principle go. It does not, deliberately. The two implementations differ where it matters: `pandoc.json` decodes JSON `null` to a sentinel where lunajson drops the key, decodes every number as a float, and sorts keys on encode. Those values become the `ZOTERO_ITEM CSL_CITATION` field that Zotero's Word plugin parses and rewrites, so the swap needs a normalising shim and a round-trip test through Word.
 
@@ -58,11 +58,11 @@ The cost is the reason, though. Removing it would turn every future Better BibTe
 ## Adding a filter
 
 1. Write it in this directory.
-2. Append an entry to `../pipeline.yml`, in the position it must run.
+2. Insert an entry into `../pipeline.yml` at the position it must run, which is never after `main-supplement-split`.
 3. Add to a paper under `../tests/papers/`, or add another paper, then record the expectation and read the diff:
 
    ```sh
    ../tests/run-tests.sh --regenerate
    ```
 
-4. Run `make check`.
+4. Run `make -C .. check`.

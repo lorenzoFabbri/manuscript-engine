@@ -1,6 +1,6 @@
 # tests/
 
-Four complete papers, built by the same driver a real build uses, then checked two ways.
+Five complete papers, built by the same driver a real build uses, then checked two ways.
 
 ## Why two ways
 
@@ -10,12 +10,12 @@ So the goldens are joined by `check-faithful.py`, which compares the built docum
 
 ## The papers
 
-Each of `papers/<name>/` is a paper: `paper.yml` and `main.md` always, then `references.bib`, `figures/`, `tables/` and `checklists/` as that paper needs them — `editorial` has none of the last four, which is the point of it. They are built into `papers/<name>/build/`, which is not tracked.
+Each of `papers/<name>/` is a paper: `paper.yml`, `main.md` and `references.bib` always, then `figures/`, `tables/` and `checklists/` as that paper needs them; `editorial` has none of the last three, which is the point of it. They are built into `papers/<name>/build/`, which is not tracked.
 
 | Paper | Holds against |
 |---|---|
 | `causal-cohort` | the ordinary case at realistic scale: five main figures, four main tables, a supplement with its own, cross-references between the two, checklist anchors on headings and divs, and a bibliography long enough for an off-by-one to show |
-| `systematic-review` | nested and ordered lists, block quotes, an inline table alongside placeholder divs, `@sec:` references, a required PRISMA checklist |
+| `systematic-review` | ordered and bullet lists, block quotes, an inline table alongside placeholder divs, `@sec:` references, a required PRISMA checklist |
 | `editorial` | the short path: one author, no supplement, no figures, no tables, absent directories |
 | `skeleton` | what a paper is the moment it is cloned: headings, the supplement marker, no citations, an empty bibliography, no figures or tables. The state every paper passes through, and the one a fixture is least likely to have. |
 | `kitchen-sink` | everything hostile at once — maths inline and display, footnotes, links, code, accented and non-Latin text, a citation with a locator, a mixed cross-reference and citation group, an unlabelled figure, an image with no caption, a div spanning the supplement boundary, co-author comments with and without attributes, a two-word style name, a checklist anchor on a paragraph, three authors with ORCIDs in both accepted forms |
@@ -35,7 +35,7 @@ Per paper, against the source rather than a recording:
 - **numbering is gapless and in document order**, separately for the main text and the supplement
 - **captions keep their inline formatting**
 - **checklist anchors reach the document** as Word bookmarks named after the class, each named once, with an id no other bookmark shares; and every anchor a file in `checklists/` cites exists
-- **nothing leaks** — no build settings in the document properties, no local path anywhere in the archive
+- **nothing leaks from the main DOCX** — no build settings in its document properties, no `/Users/` or `/home/` path in any of its XML parts
 - **the bundle numbers figures as the manuscript does**, compared by content
 
 ## Running
@@ -45,7 +45,7 @@ make check              # build every paper, diff, and check
 make check-regenerate   # record the renderings again, then read the diff
 ```
 
-The harness prints the pandoc and pandoc-crossref versions and compares them against the pair recorded in `papers/TOOLING` when the goldens were made. A mismatch is announced, because otherwise a version difference reads exactly like a regression.
+The harness prints the pandoc, pandoc-crossref and typst versions and compares them against those recorded in `papers/TOOLING` when the goldens were made. A mismatch is announced, because otherwise a version difference reads exactly like a regression.
 
 ## Adding a check
 

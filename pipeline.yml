@@ -1,6 +1,7 @@
 # The filter order, as data rather than as an argument list buried in a script.
 # run-pipeline.sh reads this file and invokes Pandoc with each filter in the
-# order declared here. Adding a filter is an append; the Makefile is untouched.
+# order declared here. Adding a filter is one entry, inserted where it must run
+# and never after main-supplement-split; the Makefile is untouched.
 #
 # Order matters: each filter sees what the ones above it produced.
 #

@@ -7,7 +7,7 @@ Output templates: the Word style map and the Typst theme.
 Pandoc's `--reference-doc` decides which Word styles the DOCX writer applies — how Heading 1 looks, what "Abstract" means, where captions sit. The build resolves it in this order:
 
 1. `reference-doc.docx` beside `paper.yml`, for a journal-specific style map.
-2. `templates/reference-doc.docx` here in the engine, if you want one shared across papers.
+2. `templates/reference-doc.docx` in the engine, if you want one shared across papers. Commit it to the engine repository and release it, then move each paper's pin; a file added inside a paper's `engine/` checkout is not recorded by the pin. A reference-doc for one paper goes beside its `paper.yml`.
 3. Pandoc's built-in styles.
 
 No reference-doc is committed, so a fresh clone builds on pandoc's defaults. They are perfectly readable; a reference-doc is for when a journal supplies a template or you want the output to match house style.
@@ -35,4 +35,4 @@ build:
   typst-theme: default
 ```
 
-The name is the filename without the extension. Add `typst/<name>.typ` and name it there. A theme that is not on disk fails the build rather than silently falling back.
+The name is the filename without the extension. Add `typst/<name>.typ` to the engine repository, release it and move the paper's pin, then name it there; a theme added inside a paper's `engine/` checkout is not recorded by the pin and is missing from every fresh clone. A theme that is not on disk fails the build rather than silently falling back.

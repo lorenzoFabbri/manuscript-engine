@@ -31,7 +31,7 @@ An unrecognised key in a profile is an error, not a silently ignored line.
 ## Schema
 
 ```yaml
-journal_key: aje                    # must match the filename
+journal_key: aje                    # should match the filename (not checked)
 display_name: American Journal of Epidemiology
 
 figure_rules:
@@ -60,6 +60,8 @@ special_requirements: |
   Printed after packaging, as a reminder of what the build cannot check.
 ```
 
+Only the stem of a `figure_{i}` or `checklist` name is used: the packaged file keeps the source file's extension, and `figure_rules.format` only warns when the source is in another format. Nothing is converted.
+
 `max_figures` counts main-text figures only; supplementary ones are packaged as `FigureS1`, `FigureS2` and are not capped.
 
 ## Verification
@@ -82,7 +84,7 @@ It remains an approximation of what an editorial office counts. Treat a result n
 
 ## Adding a journal
 
-1. Copy the closest existing file to `<journal-key>.yml`.
+1. In the engine repository, not in a paper's `engine/` checkout, copy the closest existing file to `<journal-key>.yml`. A profile added inside a paper is not recorded by its pin, so release the engine and move the paper's pin to it.
 2. Read the journal's current author instructions and fill in every field.
 3. Set `verified: true`, `checked` to today, and `source_url` to the page you read.
 4. Put its limits in your paper's `paper.yml`, under `build.limits`.
