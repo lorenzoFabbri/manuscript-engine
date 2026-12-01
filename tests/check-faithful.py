@@ -1048,6 +1048,41 @@ def check_placement(report: Report, paper: Path) -> None:
         text=True,
         check=True,
     ).stdout.strip()
+    # Every problem the packager can find is reported before the build, so
+    # a missing figure, which would stop the build, and a note to a co-author,
+    # which the build does not see, are named in one run.
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = Path(tmp) / paper.name
+        shutil.copytree(paper, copy)
+        (copy / "figures" / "flow.png").unlink()
+        with (copy / "main.md").open("a") as handle:
+            handle.write("\nA last [check this]{.coauthor-comment} line.\n")
+        result = subprocess.run(
+            [
+                "make",
+                "--no-print-directory",
+                "-C",
+                str(copy),
+                "-f",
+                str(ENGINE / "document.mk"),
+                f"ENGINE={ENGINE}",
+                "submit",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        output = result.stdout + result.stderr
+        report.check(
+            result.returncode != 0
+            and "figures/flow.png referenced but missing" in output
+            and "note(s) to a co-author remain" in output
+            and "[driver]" not in output
+            and not (copy / "build" / "submission").exists(),
+            "make submit reports every problem before it builds anything",
+            f"exit {result.returncode}\n{output[-400:]}",
+        )
+
     for tables, figures in (
         ("end", "separate"),
         ("separate", "end"),
@@ -1099,6 +1134,10 @@ def check_placement(report: Report, paper: Path) -> None:
                     re.escape(head) + r".*" + re.escape(tail), result.stderr
                 ):
                     problems.append(f"make submit did not say: {head}…{tail}")
+            if result.stderr.count("is not marked verified") != 1:
+                problems.append(
+                    "make submit did not warn once of the unverified profile"
+                )
             if (copy / "build" / "main.docx").read_bytes() != coauthors:
                 problems.append("make submit rewrote the co-authors' build/main.docx")
             with zipfile.ZipFile(
@@ -1736,7 +1775,7 @@ def check_packager_rules(report: Report, paper: Path) -> None:
         ):
             result, out = package_copy(paper, work, "place", profile=place, edits=edits)
             asked, _ = package_copy(
-                paper, work, "place", profile=place, edits=edits, extra=("--placement",)
+                paper, work, "place", profile=place, edits=edits, extra=("--check",)
             )
             report.check(
                 result.returncode == 0
@@ -1751,7 +1790,7 @@ def check_packager_rules(report: Report, paper: Path) -> None:
         # The journals whose page places tables or figures get that form from
         # their profile when paper.yml asks for none.
         for key, forms in PAGE_PLACEMENT.items():
-            asked, _ = package_copy(paper, work, key, extra=("--placement",))
+            asked, _ = package_copy(paper, work, key, extra=("--check",))
             report.check(
                 asked.stdout.strip() == forms,
                 f"the {key} profile places tables and figures as its page does, {forms}",

@@ -20,6 +20,11 @@ co-author left in the manuscript, the figure and table caps, each figure,
 table and checklist the paper needs, and the names the files would take. Every problem found is reported, and then packaging stops
 with one exit code and writes no bundle.
 
+`make submit` calls it twice. With --check it runs every check that does
+not need the built DOCX, reports what it finds, stops on a problem, and
+prints the form for tables and for figures, which the build then takes;
+after the build, --checked packages without printing those findings again.
+
 Exit codes:
     0  packaged
     2  the arguments are wrong
@@ -355,7 +360,7 @@ def read_checklists(
         return [], "build.checklists in paper.yml"
     if sorted(own) != sorted(rules.checklist_required):
         profile = ", ".join(rules.checklist_required) or "none"
-        sys.stderr.write(
+        say(
             f"[packager] checklists from paper.yml: {', '.join(own) or 'none'} "
             f"(the {rules.journal_key} profile names {profile})\n"
         )
@@ -380,8 +385,19 @@ def check_limits(stats: dict, limits: dict) -> list[str]:
 # ---------- the plan ----------
 
 
+# True once `make submit` has run the checks with --check and printed what
+# they found, so packaging after the build does not print it a second time.
+ALREADY_CHECKED = {"quiet": False}
+
+
+def say(text: str) -> None:
+    """Print a finding that is not a problem, unless --check printed it."""
+    if not ALREADY_CHECKED["quiet"]:
+        sys.stderr.write(text)
+
+
 def warn(text: str) -> None:
-    sys.stderr.write(f"[packager] WARN: {text}\n")
+    say(f"[packager] WARN: {text}\n")
 
 
 class Plan:
@@ -534,13 +550,13 @@ def warn_left_out(paper_root: Path, stats: dict, packaged: set[str]) -> None:
                 )
         return ""
 
-    sys.stderr.write(
+    say(
         f"[packager] WARN: {len(left_out)} image(s) are not packaged, since only a "
         f"figure labelled {{#fig:…}} is numbered:\n"
     )
     for src, why in left_out:
         shown = "" if why.endswith("paper.yml") else line_of(src)
-        sys.stderr.write(f"[packager]       {shown}{unquote(src)}, {why}\n")
+        say(f"[packager]       {shown}{unquote(src)}, {why}\n")
 
 
 # The formats a journal may ask for that Word or Typst cannot show, which an
@@ -853,14 +869,22 @@ def main() -> None:
         "<paper-root>/build without it.",
     )
     p.add_argument(
-        "--placement",
+        "--check",
         action="store_true",
-        help="Print the form for tables and for figures, such as 'end separate', "
-        "and package nothing.",
+        help="Run every check that does not need the built DOCX, report what it "
+        "finds, and print the form for tables and for figures, such as "
+        "'end separate'; package nothing.",
+    )
+    p.add_argument(
+        "--checked",
+        action="store_true",
+        help="An earlier --check has reported its findings; check again, but "
+        "print only problems and what packaging adds.",
     )
     args = p.parse_args()
-    if not args.placement and args.out is None:
+    if not args.check and args.out is None:
         p.error("--out is required to package")
+    ALREADY_CHECKED["quiet"] = args.checked
 
     paper_root = args.paper_root.resolve()
     if not (paper_root / "main.md").exists():
@@ -870,25 +894,19 @@ def main() -> None:
     rules = JournalRules.load(args.journal)
     build = read_build(paper_root)
     forms = read_placement(build, rules)
-    # make submit asks first, to build the manuscript in these forms.
-    if args.placement:
-        print(f"{forms['tables'][0]} {forms['figures'][0]}")
-        return
     built = (args.built or paper_root / "build").resolve()
-    sys.stderr.write(f"[packager] packaging for {rules.display_name}\n")
+    say(f"[packager] packaging for {rules.display_name}\n")
     for kind in ("tables", "figures"):
         form, source = forms[kind]
-        sys.stderr.write(
-            f"[packager] {kind} {form}: {FORM_PHRASES[(kind, form)]}; from {source}\n"
-        )
+        say(f"[packager] {kind} {form}: {FORM_PHRASES[(kind, form)]}; from {source}\n")
 
     if not rules.verified:
-        sys.stderr.write(
-            f"[packager] WARN: {rules.journal_key}.yml is not marked verified. Check the "
-            f"journal's current author instructions before submitting.\n"
+        warn(
+            f"{rules.journal_key}.yml is not marked verified. Check the journal's "
+            f"current author instructions before submitting."
         )
         if rules.source_url:
-            sys.stderr.write(f"[packager]       {rules.source_url}\n")
+            say(f"[packager]       {rules.source_url}\n")
 
     stats = measure(paper_root)
 
@@ -910,8 +928,9 @@ def main() -> None:
     for problem in over:
         plan.problem(problem)
     check_notes(paper_root, plan, stats)
-    main_docx = plan_main_docx(built, plan)
-    supp_docx = plan_supplement_docx(built, plan, stats)
+    # `make submit` checks before it builds, so --check skips the built DOCX.
+    main_docx = None if args.check else plan_main_docx(built, plan)
+    supp_docx = None if args.check else plan_supplement_docx(built, plan, stats)
     # A table or figure is sent as a file of its own exactly when the
     # manuscript does not hold it: a table in the separate form, a figure in
     # the end or separate form, whose image the manuscript leaves out.
@@ -938,6 +957,11 @@ def main() -> None:
             f"[packager] {len(plan.problems)} problem(s), so nothing was packaged.\n"
         )
         sys.exit(5)
+
+    # make submit builds the manuscript in these forms next.
+    if args.check:
+        print(f"{forms['tables'][0]} {forms['figures'][0]}")
+        return
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:

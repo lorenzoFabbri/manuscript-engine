@@ -113,7 +113,7 @@ Most publishers refuse automated requests, and a page read through a fetcher tha
 
 ## What stops `make submit`
 
-The packager checks everything before it copies anything: the limits under `build.limits`, the notes to a co-author left in the manuscript, the figure and table caps, every figure, table and checklist the paper needs, and the names the files would take in the bundle. It reports every problem it finds, then stops with one exit code and writes no bundle, so a paper with three problems hears of all three in one run.
+`make submit` checks everything before it builds or copies anything: the limits under `build.limits`, the notes to a co-author left in the manuscript, the figure and table caps, every figure, table and checklist the paper needs, and the names the files would take in the bundle. It reports every problem it finds, then stops with one exit code and writes no bundle, so a paper with three problems hears of all three in one run, a missing figure that would stop the build among them. Only the built DOCX is looked for after the build.
 
 | Exit | Means |
 |---|---|
@@ -146,4 +146,4 @@ It remains an approximation of what an editorial office counts. Treat a result n
    python3 ../../rename_for_submission.py --paper-root ../../tests/papers/causal-cohort --journal <key> --out /tmp/test.zip
    ```
 
-   Called directly, the packager reads `build/main.docx`, so it stops with "run `make submit`, which builds it" if nothing has been built — advice meant for a paper. `make submit` builds the manuscript in the journal's form into `build/submission/` and passes that folder as `--built`; `--placement` prints the two forms, tables then figures, and packages nothing.
+   Called directly, the packager reads `build/main.docx`, so it stops with "run `make submit`, which builds it" if nothing has been built — advice meant for a paper. `make submit` first calls it with `--check`, which runs every check but the built DOCX, reports what it finds, and prints the two forms, tables then figures, packaging nothing; it then builds the manuscript in those forms into `build/submission/` and packages it with `--built` and `--checked`, which does not print the findings a second time.
