@@ -71,6 +71,19 @@ The root of a study includes `study.mk` the same way, with `ENGINE := engine` an
 
 `tests/study/document.mk` and `tests/study/root.mk` are those two Makefiles as a study carries them, and `make check` builds every test paper through `document.mk` and the test study from its root through `study.mk`.
 
+## Page layout
+
+The DOCX and the PDF are laid out for review unless `paper.yml` says otherwise: lines numbered continuously through the document, double spacing, and the page number at the foot of every page, so a reviewer can cite "page 4, line 112" in either file. Three settings under `build:` change that, and each applies to both outputs:
+
+```yaml
+build:
+  line-numbers: true     # or false
+  line-spacing: double   # single, 1.5 or double
+  page-numbers: true     # or false
+```
+
+Any other value stops `make docx`, `make pdf`, `make docx-live` and `make submit` with exit 3, naming the setting and the values it takes. In the DOCX the layout is written into a copy of the reference document in force, `build/reference-layout.docx`, and the DOCX is built against the copy; a `reference-doc.docx` beside `paper.yml` is read and never changed. `templates/README.md` says what the copy changes. In the PDF the Typst theme sets the layout.
+
 ## In-text citations under a numeric style
 
 `@key showed` asks for the author's name in the sentence. An author-date style such as APA prints it, "Dickerman et al. (2020) showed", but a numeric style's citation has no names in it, so citeproc prints "(2) showed". Under a numeric style, which includes Vancouver, AMA and Nature, write the name yourself before a bracketed citation, in the form the journal uses:
@@ -172,6 +185,7 @@ The build stops when a key resolves to nothing in the file, when `digits` is mis
 | `templates/` | the Typst theme, and where a Word reference-doc goes if you add one |
 | `tests/` | the test suite `make check` runs, which `tests/README.md` describes |
 | `rename_for_submission.py` | packages the journal bundle behind a paper's `make submit` |
+| `reference_layout.py` | writes the layout `paper.yml` asks for into a copy of the Word reference document, before every DOCX build |
 | `refresh-bib.sh` | rebuilds `references.bib` from a Zotero collection, behind a paper's `make bib` |
 | `crossref.yml` | pandoc-crossref's caption settings, which it reads only from a metadata file |
 | `document.mk` | the build targets a document's Makefile includes |

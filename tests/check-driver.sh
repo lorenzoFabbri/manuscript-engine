@@ -144,6 +144,20 @@ status=0
     --bib-mode static --placement-figures end --out "$tmp/main.pdf" > "$tmp/log" 2>&1 || status=$?
 expect "a placement asked of the PDF" 2 "--placement-figures arranges a DOCX for a journal"
 
+# A layout setting in paper.yml the driver does not know stops both outputs,
+# where taking the default would ignore what the author asked for.
+for setting in "line-numbers: yes|build.line-numbers in bad-layout.yml must be true or false (got yes)" \
+    "line-spacing: 2|build.line-spacing in bad-layout.yml must be single, 1.5 or double (got 2)" \
+    "page-numbers: on|build.page-numbers in bad-layout.yml must be true or false (got on)"; do
+    printf 'build:\n  %s\n' "${setting%%|*}" > "$tmp/bad-layout.yml"
+    run_docx "" --metadata-file "$tmp/bad-layout.yml"
+    expect "${setting%%|*} in the DOCX" 3 "${setting#*|}"
+    status=0
+    "$DRIVER" --input "$tmp/main.md" --metadata-file "$tmp/bad-layout.yml" --pipeline "$PIPELINE" \
+        --format typst --bib-mode static --out "$tmp/main.pdf" > "$tmp/log" 2>&1 || status=$?
+    expect "${setting%%|*} in the PDF" 3 "${setting#*|}"
+done
+
 # The live-citation build, against a stand-in curl for Better BibTeX's probe.
 for answer in ready nope; do
     mkdir -p "$tmp/curl-$answer"

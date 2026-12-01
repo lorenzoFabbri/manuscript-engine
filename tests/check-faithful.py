@@ -14,6 +14,7 @@ The paper must already be built into <paper-dir>/build.
 
 from __future__ import annotations
 
+import itertools
 import json
 import re
 import shutil
@@ -527,6 +528,253 @@ def check_correspondence(report: Report, paper: Path, built: Path, label: str) -
         not missing and (bool(lines) == bool(emails)),
         f"{label} prints a correspondence line for each address, and none without one",
         f"addresses {emails}; lines {lines[:3]}",
+    )
+
+
+# The layout a paper gets when paper.yml says nothing, and the line height
+# Word gives each spacing, in 240ths of a line.
+LAYOUT_DEFAULTS = {"line-numbers": True, "line-spacing": "double", "page-numbers": True}
+WORD_LINE = {"single": "240", "1.5": "360", "double": "480"}
+# The distance from one line to the next in the PDF, in multiples of the
+# theme's 12pt type: single spacing below 1.5, double from 1.95.
+PDF_PITCH = {"single": (1.1, 1.5), "1.5": (1.5, 1.95), "double": (1.95, 2.6)}
+PAGE_FIELD = re.compile(r'w:instr="\s*PAGE\b|<w:instrText[^>]*>\s*PAGE\b')
+LAYOUT_SCRIPT = ENGINE / "reference_layout.py"
+
+
+def layout_of(paper: Path) -> dict:
+    """The layout paper.yml asks for, with the defaults filled in."""
+    build = json.loads(
+        subprocess.run(
+            ["yq", "-o=json", ".build // {}", str(paper / "paper.yml")],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+    )
+    layout = dict(LAYOUT_DEFAULTS)
+    for key in layout:
+        if build.get(key) is not None:
+            layout[key] = build[key] if key != "line-spacing" else str(build[key])
+    return layout
+
+
+def word_layout(docx: Path) -> dict:
+    """What a DOCX's own XML says of its layout.
+
+    The section's line numbering, the line height of the default paragraph
+    properties and of every style that sets one, the page number fields of
+    the headers and footers the section points at, and their text.
+    """
+    with zipfile.ZipFile(docx) as archive:
+        names = set(archive.namelist())
+
+        def read(name: str) -> str:
+            return archive.read(name).decode("utf-8") if name in names else ""
+
+        document, styles = read("word/document.xml"), read("word/styles.xml")
+        rels = read("word/_rels/document.xml.rels")
+        sections = re.findall(
+            r"<w:sectPr\b.*?</w:sectPr>|<w:sectPr\b[^>]*/>", document, re.DOTALL
+        )
+        last = sections[-1] if sections else ""
+        targets = dict(re.findall(r'Id="([^"]+)"[^>]*Target="([^"]+)"', rels))
+        targets |= {
+            k: v for v, k in re.findall(r'Target="([^"]+)"[^>]*Id="([^"]+)"', rels)
+        }
+        parts = [
+            read("word/" + targets.get(rid, "").lstrip("/").removeprefix("word/"))
+            for rid in re.findall(
+                r'<w:(?:header|footer)Reference\b[^>]*r:id="([^"]+)"', last
+            )
+        ]
+    defaults = re.search(r"<w:pPrDefault>.*?</w:pPrDefault>", styles, re.DOTALL)
+    lines = re.findall(
+        r'<w:spacing\b[^>]*\bw:line="(\d+)"', defaults.group(0) if defaults else ""
+    )
+    return {
+        "lnNumType": re.findall(r"<w:lnNumType\b[^>]*>", last),
+        "default line": lines[0] if lines else None,
+        "style lines": set(re.findall(r'<w:spacing\b[^>]*\bw:line="(\d+)"', styles)),
+        "rules": set(re.findall(r'<w:spacing\b[^>]*\bw:lineRule="(\w+)"', styles)),
+        "page fields": sum(len(PAGE_FIELD.findall(part)) for part in parts),
+        "footer text": " ".join(re.sub(r"<[^>]+>", " ", part) for part in parts),
+    }
+
+
+def check_word_layout(report: Report, paper: Path, docx: Path, label: str) -> None:
+    """A DOCX has the line numbers, spacing and page numbers paper.yml asks for."""
+    want = layout_of(paper)
+    got = word_layout(docx)
+    problems = []
+    numbered = [
+        'w:countBy="1"' in t and 'w:restart="continuous"' in t for t in got["lnNumType"]
+    ]
+    if want["line-numbers"] and numbered != [True]:
+        problems.append(
+            f"no continuous line numbering in its section: {got['lnNumType']}"
+        )
+    if not want["line-numbers"] and got["lnNumType"]:
+        problems.append(
+            f"line numbering, though paper.yml turns it off: {got['lnNumType']}"
+        )
+    line = WORD_LINE[want["line-spacing"]]
+    if (
+        got["default line"] != line
+        or got["style lines"] != {line}
+        or got["rules"] != {"auto"}
+    ):
+        problems.append(
+            f"{want['line-spacing']} spacing is w:line={line}; the default paragraph has "
+            f"{got['default line']}, the styles {sorted(got['style lines'])}, rules {sorted(got['rules'])}"
+        )
+    if want["page-numbers"] and got["page fields"] != 1:
+        problems.append(
+            f"{got['page fields']} page number fields in its headers and footers, not 1"
+        )
+    if not want["page-numbers"] and got["page fields"]:
+        problems.append("a page number field, though paper.yml turns page numbers off")
+    report.check(
+        not problems,
+        f"{label} has the line numbers, spacing and page numbers paper.yml asks for",
+        "; ".join(problems),
+    )
+
+
+def check_reference_doc_kept(report: Report, paper: Path) -> None:
+    """The author's reference document is read, never written, and only the
+    paragraph that prints the page number leaves its footer.
+
+    editorial's reference-doc.docx has numbered lines, 1.5 spacing, and a
+    footer of two paragraphs, a running line and "Page N of M", against a
+    paper.yml that turns all three off. The layout script is also run on it
+    directly, for the two cases the build does not reach: a footer that
+    already prints the page number gains no second one, and a footer that
+    does not gains one.
+    """
+    ref = paper / "reference-doc.docx"
+    if not ref.exists():
+        return
+    own = word_layout(ref)
+    built = word_layout(paper / "build" / "main.docx")
+    problems = []
+    if not own["lnNumType"] or own["page fields"] != 1 or own["default line"] != "360":
+        problems.append(f"reference-doc.docx was changed by the build: {own}")
+    if "Example running footer" not in built["footer text"]:
+        problems.append("the footer's running line did not reach main.docx")
+    with tempfile.TemporaryDirectory() as tmp:
+        on, off, back = (Path(tmp) / n for n in ("on.docx", "off.docx", "back.docx"))
+
+        def layout(source: Path, out: Path, pages: str) -> dict:
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(LAYOUT_SCRIPT),
+                    "--source",
+                    str(source),
+                    "--out",
+                    str(out),
+                    "--line-numbers",
+                    "true",
+                    "--line-spacing",
+                    "double",
+                    "--page-numbers",
+                    pages,
+                ],
+                check=True,
+            )
+            return word_layout(out)
+
+        kept = layout(ref, on, "true")
+        removed = layout(ref, off, "false")
+        added = layout(off, back, "true")
+    if kept["page fields"] != 1:
+        problems.append(
+            f"a footer that prints the page number has {kept['page fields']} after the script"
+        )
+    if removed["page fields"] or "Example running footer" not in removed["footer text"]:
+        problems.append(f"page numbers off left {removed['footer text']!r}")
+    if (
+        added["page fields"] != 1
+        or "Example running footer" not in added["footer text"]
+    ):
+        problems.append(f"a footer without a page number gained {added['page fields']}")
+    report.check(
+        not problems,
+        "the reference document is only read, and its footer keeps all but the page number",
+        "; ".join(problems),
+    )
+
+
+def check_pdf_layout(report: Report, paper: Path, pdf: Path) -> None:
+    """The PDF has the line numbers, spacing and page numbers paper.yml asks for.
+
+    Read from the position of each word: a line number is a number in the
+    left margin, numbered from 1 without restarting on a new page; a page
+    number is a word in the bottom margin, the page's own number; and the
+    spacing is the commonest distance between two lines of text, read where
+    that distance recurs at least five times.
+    """
+    want = layout_of(paper)
+    out = subprocess.run(
+        ["pdftotext", "-bbox", str(pdf), "-"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    margin = 2.5 / 2.54 * 72  # the theme's 2.5cm
+    line_numbers: list[str] = []
+    footers: list[list[str]] = []
+    pitches: dict[float, int] = {}
+    for page in out.split("<page ")[1:]:
+        size = re.search(r'height="([\d.]+)"', page)
+        height = float(size.group(1)) if size else 0.0
+        words = [
+            (float(x0), float(y0), float(x1), float(y1), text)
+            for x0, y0, x1, y1, text in re.findall(
+                r'xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)<',
+                page,
+            )
+        ]
+        line_numbers += [w[4] for w in words if w[2] < margin and w[4].isdigit()]
+        footers.append([w[4] for w in words if w[1] > height - margin])
+        rows = sorted(
+            {round(w[3], 1) for w in words if w[0] >= margin and w[3] < height - margin}
+        )
+        for a, b in itertools.pairwise(rows):
+            pitches[round(b - a, 1)] = pitches.get(round(b - a, 1), 0) + 1
+    problems = []
+    if want["line-numbers"] and line_numbers != [
+        str(n) for n in range(1, len(line_numbers) + 1)
+    ]:
+        problems.append(
+            f"line numbers do not run from 1 without a break: {line_numbers[:8]}"
+        )
+    if want["line-numbers"] and not line_numbers:
+        problems.append("no line numbers")
+    if not want["line-numbers"] and line_numbers:
+        problems.append(
+            f"line numbers, though paper.yml turns them off: {line_numbers[:5]}"
+        )
+    pages = [[str(n)] for n in range(1, len(footers) + 1)]
+    if want["page-numbers"] and footers != pages:
+        problems.append(f"the bottom margins hold {footers}, not each page's number")
+    if not want["page-numbers"] and any(footers):
+        problems.append(f"page numbers, though paper.yml turns them off: {footers}")
+    # A paper of headings alone, as skeleton is, has no two lines of running
+    # text, so its spacing cannot be read; the commonest distance must recur.
+    commonest = max(pitches, key=lambda k: pitches[k]) if pitches else 0.0
+    pitch = commonest / 12
+    low, high = PDF_PITCH[want["line-spacing"]]
+    if pitches.get(commonest, 0) >= 5 and not low <= pitch < high:
+        problems.append(
+            f"lines are {pitch:.2f} times the type size apart, outside {low} to {high} "
+            f"for {want['line-spacing']} spacing"
+        )
+    report.check(
+        not problems,
+        "pdf has the line numbers, spacing and page numbers paper.yml asks for",
+        "; ".join(problems),
     )
 
 
@@ -2406,6 +2654,8 @@ def main() -> None:
     check_figures_after_word(report, main_docx, "main")
     check_checklist_anchors(report, paper, main_docx)
     check_no_leakage(report, main_docx)
+    check_word_layout(report, paper, main_docx, "main")
+    check_reference_doc_kept(report, paper)
     check_writer_settings(report, paper, main_docx)
     check_affiliations(report, paper, main_docx, "main")
     check_author_property(report, paper, main_docx, "main")
@@ -2438,6 +2688,7 @@ def main() -> None:
         check_author_property(report, paper, supplement, "supplement")
         check_correspondence(report, paper, supplement, "supplement")
         check_caption_styles(report, supplement, "supplement")
+        check_word_layout(report, paper, supplement, "supplement")
         check_tables_in_place(report, paper, supplement, "supplement")
         check_results(report, paper, supplement, "supplement", supp_src)
         check_reference_lists(report, paper, supplement, "supplement")
@@ -2454,6 +2705,7 @@ def main() -> None:
         check_reference_forms(report, pdf, "pdf")
         check_results(report, paper, pdf, "pdf", main_src + supp_src)
         check_pdf_envelope(report, paper, pdf)
+        check_pdf_layout(report, paper, pdf)
         check_tables_in_place(report, paper, pdf, "pdf")
         check_reference_lists(report, paper, pdf, "pdf")
 

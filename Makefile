@@ -36,7 +36,8 @@ lint:
 		"$(ENGINE)/tests/check-live.sh" "$(ENGINE)/tests/check-driver.sh"
 	@uvx --quiet "$(RUFF)" check "$(ENGINE)"
 	@uvx --quiet "$(RUFF)" format --check "$(ENGINE)"
-	@uvx --quiet "$(PYRIGHT)" "$(ENGINE)/rename_for_submission.py" "$(ENGINE)/tests/"
+	@uvx --quiet "$(PYRIGHT)" "$(ENGINE)/rename_for_submission.py" \
+		"$(ENGINE)/reference_layout.py" "$(ENGINE)/tests/"
 	@uvx --quiet "$(YAMLLINT)" -c "$(ENGINE)/.yamllint" \
 		"$(ENGINE)/pipeline.yml" "$(ENGINE)/crossref.yml" \
 		"$(ENGINE)/styles/submission-rules/" "$(ENGINE)/.github/workflows/"

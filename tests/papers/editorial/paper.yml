@@ -22,6 +22,11 @@ build:
   csl: vancouver
   typst-theme: default
   zotero-collection: ""
+  # Every layout setting turned off, against a reference-doc.docx that has
+  # numbered lines, 1.5 spacing and a page number, so the setting must win.
+  line-numbers: false
+  line-spacing: single
+  page-numbers: false
   limits:
     main_text: 900
     references: 10

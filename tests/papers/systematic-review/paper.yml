@@ -21,5 +21,8 @@ build:
   csl: vancouver
   typst-theme: default
   zotero-collection: ""
+  line-numbers: true
+  line-spacing: 1.5
+  page-numbers: true
   limits:
     abstract: 350

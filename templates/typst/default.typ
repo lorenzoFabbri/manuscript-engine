@@ -2,6 +2,10 @@
 // wide margins. These are the formatting conditions most journals ask for at
 // first submission so that reviewers can annotate by line.
 //
+// The driver sets three variables from build: in paper.yml: line-spacing,
+// which is always set, and line-numbers and page-numbers, each set only when
+// it is on.
+//
 // A pandoc Typst template: pandoc reads dollar-delimited names as template
 // variables before Typst ever sees the file, so Typst math must be escaped by
 // doubling its delimiter.
@@ -11,7 +15,7 @@
 #set page(
   paper: "a4",
   margin: (x: 2.5cm, y: 2.5cm),
-  numbering: "1",
+  numbering: $if(page-numbers)$"1"$else$none$endif$,
 $if(short-title)$
   header: context {
     if counter(page).get().first() > 1 [
@@ -34,8 +38,15 @@ $endif$
   lang: "$if(lang)$$lang$$else$en$endif$",
 )
 
-#set par(justify: false, leading: 1.5em, spacing: 1.5em, first-line-indent: 0pt)
+// Double spacing is the leading this theme has always set. Single is Typst's
+// own default leading, and 1.5 puts the distance from one line to the next
+// halfway between the two. Paragraphs are spaced as lines are, so a
+// paragraph break adds no gap a line count would have to explain.
+#let leading = (single: 0.65em, "1.5": 1.08em, double: 1.5em).at("$if(line-spacing)$$line-spacing$$else$double$endif$")
+#set par(justify: false, leading: leading, spacing: leading, first-line-indent: 0pt)
+$if(line-numbers)$
 #set par.line(numbering: "1")
+$endif$
 
 #set heading(numbering: none)
 #show heading: it => block(above: 1.8em, below: 0.9em)[

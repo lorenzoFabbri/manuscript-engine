@@ -17,8 +17,8 @@ Each of `papers/<name>/` is a paper: `paper.yml`, `main.md` and `references.bib`
 | Paper | Holds against |
 |---|---|
 | `causal-cohort` | the ordinary case at realistic scale: five main figures, four main tables, a supplement with its own, cross-references between the two, checklist anchors on headings and divs, a bibliography long enough for an off-by-one to show, and a supplement citing a work the main text cites and one it does not |
-| `systematic-review` | ordered and bullet lists, block quotes, an inline table alongside placeholder divs, `@sec:` references, a required PRISMA checklist, and no `{#refs}` div, so the engine places the bibliography |
-| `editorial` | the short path: one author, no supplement, no figures, no tables, absent directories, and an abstract given in `paper.yml` under its own `abstract-title` |
+| `systematic-review` | each layout setting written out, with 1.5 spacing, ordered and bullet lists, block quotes, an inline table alongside placeholder divs, `@sec:` references, a required PRISMA checklist, and no `{#refs}` div, so the engine places the bibliography |
+| `editorial` | the short path: one author, no supplement, no figures, no tables, absent directories, an abstract given in `paper.yml` under its own `abstract-title`, and every layout setting turned off against a `reference-doc.docx` that turns each on: its section numbers lines, its styles set 1.5 spacing, and its footer holds a running line and "Page N of M" as Word writes the page field |
 | `skeleton` | what a paper is the moment it is cloned: headings, the supplement marker, no citations, an empty bibliography, no figures or tables. The state every paper passes through, and the one a fixture is least likely to have. |
 | `kitchen-sink` | everything hostile at once — maths inline and display, the display equation labelled, footnotes, links, code, accented and non-Latin text, a citation with a locator, a mixed cross-reference and citation group, one in each order, a table written in the manuscript before a table placeholder, number-only and capitalised references to a table and to a supplementary figure, a group of three consecutive section references and a reference to a supplementary heading, an unlabelled figure, an image with no caption, a div spanning the supplement boundary, co-author comments with and without attributes, a two-word style name, a checklist anchor on a paragraph, three authors with ORCIDs in both accepted forms, a table of contents with its own title, an image in a folder other than `figures/`, a raw Typst `header-includes`, and numbers filled from `results/results.json` in the abstract, a footnote, a caption, a co-author comment and the supplement, among them a negative value, an exact tie and a narrow no-break space as the thousands separator |
 
@@ -56,6 +56,9 @@ Per paper, against the source rather than a recording:
 - no affiliation mark is printed without its affiliation, which `skeleton`, whose institute has an empty name, would otherwise show
 - each corresponding author with an email in `paper.yml` has a correspondence line naming the address, in the main DOCX and the supplement, and none is printed when no corresponding author has one, as for `skeleton`'s author, marked corresponding with `email: ""`
 - the settings `paper.yml` gives the writers reach the output: `abstract-title` and `toc-title` in the DOCX and the PDF, an abstract given in `paper.yml` printed under its heading in both, which `editorial` has, and `header-includes` and the outline in the `.typ` the PDF is compiled from. `kitchen-sink`'s `toc-title` differs from Typst's French default, so a theme that ignored it would show
+- each DOCX has the layout `paper.yml` asks for, read from its XML: continuous line numbering in its section when lines are numbered and none otherwise, a line height of 240, 360 or 480 in the default paragraph properties and in every style that sets one, and one page number field in the headers and footers its section points at when pages are numbered and none otherwise; on every paper, so the defaults are checked on three
+- the PDF has the same layout, read from where each word sits: numbers in the left margin that run from 1 without starting again on a new page, each page's own number alone in its bottom margin, and the commonest distance between two lines of text within the band for its spacing, measured in multiples of the theme's 12pt type, on each paper with enough running text for that distance to recur five times, which `skeleton`, all headings, has not
+- `editorial`'s `reference-doc.docx` is unchanged by the build, and its footer's running line reaches the DOCX while its page number does not. The layout script, run on the file directly, adds no second page number to a footer that prints one, and adds one to a footer that does not
 - nothing leaks from the main DOCX: no build settings in its document properties, no `/Users/` or `/home/` path in any of its XML parts
 - the bundle numbers figures and tables as the manuscript does, compared by content, each figure keeping its own file's extension and each table a `.docx`, and carries table files only when tables take the `separate` form, so `kitchen-sink`, sent to AJE, whose profile puts tables at the end, carries none
 - figures in a format the journal's own page accepts are packaged without a warning, for the journals listed with a quotation from their page in `check-faithful.py`, and no figure is warned about when the profile states no format; `causal-cohort` submits PNG figures to the International Journal of Epidemiology (IJE), its TIFF as the TIFF and its PDF as the PNG beside it, since IJE's page refuses PDF, and `systematic-review` to a profile that states none
@@ -146,6 +149,7 @@ The other steps hold the stops that keep a wrong document from being written:
 | raw Typst in the manuscript that does not parse, so Typst stops on its `<stdin>` | 1, Typst's | the `.typ` that `<stdin>` stands for |
 | no `--input`, an unknown `--format`, a flag without its value | 2 | the argument |
 | a placement form other than `inline`, `end` or `separate`, and a placement asked of the PDF, which is the co-authors' copy | 2 | the argument |
+| a `line-numbers` or `page-numbers` in `paper.yml` other than `true` or `false`, or a `line-spacing` other than `single`, `1.5` or `double`, in the DOCX and in the PDF | 3 | the setting and the values it takes |
 | a live build whose probe of Zotero's port is answered by something other than Better BibTeX, played by a stand-in `curl` | 4 | Better BibTeX |
 | an in-text `@smith2020` in a live build under Vancouver, which must stop as the static build does, before `zotero.lua` asks Zotero for anything | 5 | the key |
 
@@ -249,6 +253,11 @@ The checks are worth having only if they fail when they should. Each one was con
 | the driver making only `figures/` and `tables/` visible to Typst | the PDF build of `kitchen-sink` |
 | the driver compiling the PDF with the document's folder as the root and the `.typ` outside it | every case that builds, whose PDF goes to a temporary folder |
 | the driver dropping `--reference-doc` | the study's reference-document check |
+| the driver building the DOCX against the reference document as it is, without the layout | the DOCX layout check, on every paper |
+| the Typst theme ignoring the layout settings | the PDF layout check, on `editorial` and `systematic-review` |
+| the driver writing the layout into the author's `reference-doc.docx` | the reference-document check, on `editorial` |
+| the layout script adding a page number to a footer that prints one, or emptying the whole footer when page numbers are off | the reference-document check, on `editorial` |
+| the driver taking a layout value it does not know | the layout steps in `check-driver.sh` |
 | the driver putting the document's folder into the DOCX's `subject` | the study's path check |
 | `help:` instead of `help::` in `document.mk` or `study.mk` | the study's `help::` check |
 | `study.mk` finding no documents, or `make clean` at the root cleaning none | the study's root checks |

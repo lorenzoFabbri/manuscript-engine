@@ -104,6 +104,55 @@ done
 
 ENGINE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# The page layout paper.yml asks for under build:, applied to the DOCX and the
+# PDF alike. Without a setting, each is what journals ask of a first
+# submission, so reviewers can cite a line and a page: numbered lines, double
+# spacing, numbered pages.
+LINE_NUMBERS=true
+LINE_SPACING=double
+PAGE_NUMBERS=true
+layout_settings() {
+    [[ -n "$METADATA_FILE" ]] || return 0
+    local key value where
+    where=$(basename "$METADATA_FILE")
+    for key in line-numbers line-spacing page-numbers; do
+        if ! value=$(yq -r ".build[\"$key\"]" "$METADATA_FILE" 2>&1); then
+            echo "[driver] ERROR: cannot read build.$key from $METADATA_FILE" >&2
+            echo "[driver]        $value" >&2
+            exit 3
+        fi
+        [[ "$value" == null ]] || [[ -z "$value" ]] && continue
+        case "$key:$value" in
+            line-numbers:true|line-numbers:false) LINE_NUMBERS=$value ;;
+            page-numbers:true|page-numbers:false) PAGE_NUMBERS=$value ;;
+            line-spacing:single|line-spacing:1.5|line-spacing:double) LINE_SPACING=$value ;;
+            line-spacing:*)
+                echo "[driver] ERROR: build.line-spacing in $where must be single, 1.5 or double (got $value)" >&2
+                exit 3 ;;
+            *)
+                echo "[driver] ERROR: build.$key in $where must be true or false (got $value)" >&2
+                exit 3 ;;
+        esac
+    done
+    return 0
+}
+
+# Pandoc takes the DOCX's page layout from the reference document, so the
+# layout goes into a copy of whichever one is in force, written beside the
+# DOCX; the author's own file is only read.
+layout_reference() {
+    local out
+    out="$(dirname "$OUT_MAIN")/reference-layout.docx"
+    if ! python3 "$ENGINE_ROOT/reference_layout.py" \
+        ${REFERENCE_DOC:+--source} ${REFERENCE_DOC:+"$REFERENCE_DOC"} --out "$out" \
+        --line-numbers "$LINE_NUMBERS" --line-spacing "$LINE_SPACING" \
+        --page-numbers "$PAGE_NUMBERS"; then
+        echo "[driver] ERROR: could not write the page layout into a copy of ${REFERENCE_DOC:-the reference document pandoc supplies}" >&2
+        exit 3
+    fi
+    REFERENCE_DOC="$out"
+}
+
 # The reference-doc beside paper.yml wins, then the engine's, then pandoc's own
 # built-in styles. Resolved here because make cannot test a path with a space
 # in it.
@@ -530,6 +579,9 @@ case "$FORMAT" in
         # Build 1: every filter runs; the split drops the supplement.
         echo "[driver] === Building main document ==="
         collect_filters docx main
+        layout_settings
+        layout_reference
+        echo "[driver] layout: line numbers $LINE_NUMBERS, $LINE_SPACING spacing, page numbers $PAGE_NUMBERS → $(basename "$REFERENCE_DOC")"
         MAIN_FILTERS=("${COLLECTED_FILTERS[@]+"${COLLECTED_FILTERS[@]}"}")
         build_input_args
         build_cite_args
@@ -583,6 +635,14 @@ case "$FORMAT" in
         echo "[driver] === Building typst PDF ==="
         collect_filters typst all
         TYPST_FILTERS=("${COLLECTED_FILTERS[@]+"${COLLECTED_FILTERS[@]}"}")
+        layout_settings
+        # Template variables rather than metadata: strip-metadata.lua drops
+        # the build: block before the writer runs, and an unset variable is
+        # how the theme reads false.
+        LAYOUT_VARS=(--variable "line-spacing=$LINE_SPACING")
+        [[ "$LINE_NUMBERS" == true ]] && LAYOUT_VARS+=(--variable line-numbers=true)
+        [[ "$PAGE_NUMBERS" == true ]] && LAYOUT_VARS+=(--variable page-numbers=true)
+        echo "[driver] layout: line numbers $LINE_NUMBERS, $LINE_SPACING spacing, page numbers $PAGE_NUMBERS"
         build_input_args
         build_cite_args
 
@@ -593,6 +653,7 @@ case "$FORMAT" in
         run_pandoc "$TYP_INTERMEDIATE" "${INPUT_ARGS[@]}" \
             "${TYPST_FILTERS[@]+"${TYPST_FILTERS[@]}"}" \
             "${CITE_ARGS[@]}" \
+            "${LAYOUT_VARS[@]}" \
             --to typst \
             --template "$THEME_PATH"
 
