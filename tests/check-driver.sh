@@ -250,6 +250,29 @@ else
     done
 fi
 
+# An abstract div under a heading the author wrote is headed by that heading
+# alone, in the DOCX and the PDF. Checked here because every paper's abstract
+# div opens the manuscript.
+mkdir -p "$tmp/headed"
+printf '# Abstract\n\n::: {.style-abstract}\nWhat the study found.\n:::\n\n# Introduction\n\nText.\n' \
+    > "$tmp/headed/main.md"
+for format in docx typst; do
+    drive --input "$tmp/headed/main.md" --pipeline "$PIPELINE" --format "$format" --bib-mode static \
+        --out-main "$tmp/headed/main.docx" --out-supplement "$tmp/headed/supplement.docx" \
+        --out "$tmp/headed/main.pdf"
+    if [[ $status -ne 0 ]]; then
+        fail "an abstract under the author's heading ($format): the build exited $status"
+        continue
+    fi
+    if [[ "$format" == docx ]]; then
+        text=$(pandoc "$tmp/headed/main.docx" --to plain --wrap=none 2>/dev/null)
+    else
+        text=$(pdftotext "$tmp/headed/main.pdf" - 2>/dev/null)
+    fi
+    count=$(grep -c '^Abstract$' <<< "$text" || true)
+    [[ "$count" -eq 1 ]] || fail "an abstract under the author's heading ($format): headed $count times, not once"
+done
+
 # Two decisions turn on a file in the engine: a live build needs zotero.lua,
 # and a reference document named but not there falls back to the engine's
 # templates/reference-doc.docx. A copy of the engine has one and lacks the

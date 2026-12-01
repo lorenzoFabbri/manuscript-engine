@@ -35,6 +35,12 @@ filters:
       Normalise author and institute metadata from paper.yml into pandoc's
       internal representation, resolving affiliation ids to numbers.
 
+  - name: front-matter
+    path: filters/front-matter.lua
+    description: >
+      Head an abstract written in main.md as a .style-abstract div, as the
+      writers head one given in paper.yml.
+
   - name: author-info-blocks
     path: filters/author-info-blocks.lua
     description: >

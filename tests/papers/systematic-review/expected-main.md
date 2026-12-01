@@ -4,6 +4,8 @@
 
 ORCID: Grace Hopper [0000-0003-9999-0000](https://orcid.org/0000-0003-9999-0000)
 
+Abstract
+
 **Background.** Occupational solvent exposure remains common in manufacturing and cleaning, and the comparative effectiveness of interventions to reduce it has not been synthesised.
 
 **Methods.** We searched four databases from inception to March 2026, screened records in duplicate, and pooled standardised mean differences using random-effects models.

@@ -9,6 +9,8 @@
 
 ORCID: Émilie du Châtelet [0000-0002-1825-0097](https://orcid.org/0000-0002-1825-0097); Sofia Kovalevskaya [0000-0001-9999-000X](https://orcid.org/0000-0001-9999-000X); Ada Lovelace [0000-0003-9999-0000](https://orcid.org/0000-0003-9999-0000)
 
+Résumé
+
 Un résumé court, avec des caractères accentués --- é, à, ç, ü --- et un peu de 日本語 pour vérifier l'encodage. Le risque relatif était de 0.87 (intervalle de confiance à 95 % 0.80 à 0.95).
 
 # Introduction

@@ -8,6 +8,8 @@
 
 ORCID: Ada Lovelace [0000-0002-1825-0097](https://orcid.org/0000-0002-1825-0097); Charles Babbage [0000-0001-9999-000X](https://orcid.org/0000-0001-9999-000X); Grace Hopper [0000-0003-9999-0000](https://orcid.org/0000-0003-9999-0000)
 
+Abstract
+
 **Background.** Ambient particulate matter is an established respiratory carcinogen, but its relationship with urothelial malignancy is less well characterised, and existing studies rarely address time-varying confounding by residential mobility.
 
 **Methods.** We followed 84,213 adults enrolled in a population-based cohort between 1998 and 2019, linking annual residential addresses to modelled concentrations of particulate matter under 2.5 micrometres in diameter. Incident bladder cancer was ascertained through regional cancer registries. We estimated hazard ratios using marginal structural Cox models with stabilised inverse-probability-of-treatment weights.

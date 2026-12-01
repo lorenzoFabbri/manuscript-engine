@@ -1559,6 +1559,80 @@ def check_writer_settings(report: Report, paper: Path, main_docx: Path) -> None:
         )
 
 
+# The word pandoc's writers head an abstract with, from pandoc's translations,
+# for the languages the test papers are written in.
+ABSTRACT_WORD = {"en": "Abstract", "fr": "Résumé"}
+
+
+def check_abstract_heading(report: Report, paper: Path, main_docx: Path) -> None:
+    """An abstract written as a .style-abstract div is headed, once.
+
+    The heading is abstract-title from paper.yml, or the word for the
+    document's language, directly before the abstract's first words: in the
+    DOCX in the "Abstract Title" style an abstract in paper.yml is headed
+    with, and in the PDF. An empty div, an abstract not written yet, has no
+    heading in either.
+    """
+    source = (paper / "main.md").read_text()
+    found = re.search(
+        r"^:::+\s*\{\.style-abstract\}\s*\n(.*?)^:::+\s*$",
+        source,
+        flags=re.MULTILINE | re.DOTALL,
+    )
+    if not found:
+        return
+    meta = json.loads(
+        subprocess.run(
+            ["yq", "-o=json", ".", str(paper / "paper.yml")],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        or "{}"
+    )
+    title = str(
+        meta.get("abstract-title") or ABSTRACT_WORD[str(meta.get("lang") or "en")[:2]]
+    )
+    paragraphs = [
+        (style, text) for style, text, _ in docx_paragraphs(main_docx) if text
+    ]
+    headings = [
+        i for i, (style, _) in enumerate(paragraphs) if style == "AbstractTitle"
+    ]
+    pdf = paper / "build" / "main.pdf"
+    printed = letter_words(pdf_text(pdf)) if pdf.exists() else []
+    first = letter_words(strip_syntax(found.group(1)))[:6]
+    if not first:
+        report.check(
+            not headings and letter_words(title)[0] not in printed,
+            "an empty abstract div has no heading, in the DOCX or the PDF",
+            f"Abstract Title paragraphs: {[paragraphs[i][1] for i in headings]}",
+        )
+        return
+    starts = [
+        i for i, (_, text) in enumerate(paragraphs) if letter_words(text)[:6] == first
+    ]
+    problems = []
+    if len(headings) != 1:
+        problems.append(f"{len(headings)} Abstract Title paragraphs in the DOCX")
+    if (
+        not starts
+        or starts[0] == 0
+        or paragraphs[starts[0] - 1] != ("AbstractTitle", title)
+    ):
+        before = paragraphs[starts[0] - 1] if starts and starts[0] > 0 else None
+        problems.append(f"the DOCX's abstract follows {before!r}")
+    if pdf.exists() and not holds_run(printed, letter_words(title) + first):
+        problems.append(
+            f"the PDF does not print {title!r} directly before the abstract"
+        )
+    report.check(
+        not problems,
+        f"the abstract is headed {title!r} in the DOCX and the PDF",
+        "; ".join(problems),
+    )
+
+
 def check_no_leakage(report: Report, built: Path) -> None:
     """Build settings and local paths do not travel to the journal.
 
@@ -3421,6 +3495,7 @@ def main() -> None:
     check_reference_doc_kept(report, paper)
     check_layout_script(report, paper)
     check_writer_settings(report, paper, main_docx)
+    check_abstract_heading(report, paper, main_docx)
     check_affiliations(report, paper, main_docx, "main")
     check_author_property(report, paper, main_docx, "main")
     check_no_bare_marks(report, main_docx, "main")

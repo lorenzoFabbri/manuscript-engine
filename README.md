@@ -95,6 +95,18 @@ build:
 
 Without `build.csl`, or with it empty, the paper cites in APA. A name the engine does not ship, or a path to a file that is not there, stops the build with exit 3 before anything is built, naming what `build.csl` gave and the four names.
 
+## The abstract
+
+An abstract is written at the top of `main.md` as a div, or given in `paper.yml` as `abstract:`:
+
+```markdown
+::: {.style-abstract}
+**Background.** …
+:::
+```
+
+Either is headed in the DOCX and the PDF with `abstract-title` from `paper.yml`, or without it with the word for "Abstract" in the document's `lang`, such as "Résumé" under `lang: fr`. In the DOCX the heading is a paragraph in Word's "Abstract Title" style rather than a heading, so it takes no section number and no place in a table of contents, and `make submit`, which counts the words `main.md` and `paper.yml` hold, counts none of its words. A heading you write directly above the div is taken as the abstract's own, and no second one is added; an empty div, as in a paper just cloned, has no heading.
+
 ## In-text citations under a numeric style
 
 `@key showed` asks for the author's name in the sentence. An author-date style such as APA prints it, "Dickerman et al. (2020) showed", but a numeric style's citation has no names in it, so citeproc prints "(2) showed". Under a numeric style, which includes Vancouver, AMA and Nature, write the name yourself before a bracketed citation, in the form the journal uses:
