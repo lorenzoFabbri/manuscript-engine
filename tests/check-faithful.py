@@ -18,11 +18,13 @@ import itertools
 import json
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tarfile
 import tempfile
 import zipfile
+import zlib
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -1866,6 +1868,90 @@ def check_placement(report: Report, paper: Path) -> None:
 STAND_IN_FORMATS = {".pdf", ".eps", ".tif", ".tiff"}
 
 
+def check_unlabelled_in_place(report: Report, paper: Path) -> None:
+    """A figure without a {#fig:} label stays in place in every form.
+
+    Only a labelled figure is numbered and packaged, so make submit, asked
+    for figures at the end or as separate files, takes the labelled figure's
+    image out of the manuscript and leaves the unlabelled one where it
+    stands, on a copy of the shortest paper with one of each appended.
+    """
+    if paper.name != RULES_PAPER:
+        return
+    source = (paper / "main.md").read_text()
+    for form in ("end", "separate"):
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / paper.name
+            shutil.copytree(paper, copy)
+            (copy / "main.md").write_text(
+                source
+                + "\n![A labelled figure.](figures/labelled.png){#fig:labelled}\n"
+                + "\n![An unlabelled figure.](figures/unlabelled.png)\n"
+            )
+            (copy / "figures").mkdir(exist_ok=True)
+            for name, colour in (
+                ("labelled", (200, 20, 20)),
+                ("unlabelled", (20, 20, 200)),
+            ):
+                (copy / "figures" / f"{name}.png").write_bytes(tiny_png(colour))
+            subprocess.run(
+                [
+                    "yq",
+                    "-i",
+                    f'.build.placement = {{"figures": "{form}"}}',
+                    str(copy / "paper.yml"),
+                ],
+                check=True,
+            )
+            result = subprocess.run(
+                [
+                    "make",
+                    "--no-print-directory",
+                    "-C",
+                    str(copy),
+                    "-f",
+                    str(ENGINE / "document.mk"),
+                    f"ENGINE={ENGINE}",
+                    "submit",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            built = copy / "build" / "submission" / "main.docx"
+            media: list[bytes] = []
+            if built.is_file():
+                with zipfile.ZipFile(built) as archive:
+                    media = [
+                        archive.read(n)
+                        for n in archive.namelist()
+                        if n.startswith("word/media/")
+                    ]
+            report.check(
+                result.returncode == 0
+                and media == [(copy / "figures" / "unlabelled.png").read_bytes()],
+                f"figures {form}: the unlabelled figure alone stays in the manuscript",
+                f"exit {result.returncode}; {len(media)} images in the DOCX\n{result.stderr[-300:]}",
+            )
+
+
+def tiny_png(rgb: tuple[int, int, int]) -> bytes:
+    """A PNG of four by four pixels of one colour."""
+    raw = b"".join(b"\x00" + bytes(rgb) * 4 for _ in range(4))
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        crc = zlib.crc32(kind + data) & 0xFFFFFFFF
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", crc)
+
+    header = struct.pack(">IIBBBBB", 4, 4, 8, 2, 0, 0, 0)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", zlib.compress(raw))
+        + chunk(b"IEND", b"")
+    )
+
+
 def check_figure_stand_ins(report: Report, paper: Path, main_docx: Path) -> None:
     """A figure given as PDF, EPS or TIFF with a PNG beside it shows the PNG.
 
@@ -3251,6 +3337,7 @@ def main() -> None:
     check_correspondence(report, paper, main_docx, "main")
     check_bundle(report, paper)
     check_placement(report, paper)
+    check_unlabelled_in_place(report, paper)
     check_packager_rules(report, paper)
     check_packager_stops(report, paper)
     main_src, supp_src = split_source(paper)
