@@ -4,7 +4,9 @@ Changes to the engine. A paper carries this file at `engine/CHANGELOG.md`; it is
 
 Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. Before 3.0.0 a paper copied this repository's files, vendored in 1.0.0 and cloned from the template in 2.x, rather than pinning one of its commits, so no paper's gitlink names a commit of those four releases and none needs a tag to stay reachable.
 
-## Unreleased
+## 3.8.0
+
+A table of contents fills in Word.
 
 - `make check` asks the stand-in for Better BibTeX once before the live steps, and when it listens but does not answer, as in a network namespace whose loopback is down, says so in one line with how to bring loopback up, rather than failing every live step as though Zotero misbehaved.
 - A document with `toc: true` asks Word, on opening its DOCX, whether to update its fields, and Yes fills the table of contents. Pandoc writes the contents as a field for Word to fill, so it opened empty until someone updated it from its right-click menu. A document without a contents is unchanged.
