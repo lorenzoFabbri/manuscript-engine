@@ -97,9 +97,42 @@ done
 doc=$(fresh no-journal)
 yq -i '.build.journal = ""' "$doc/paper.yml"
 expect "no journal" "$doc" submit "paper.yml names no journal (build.journal is empty)"
+# A journal no profile names, in the engine or beside paper.yml, stops make
+# submit listing the keys of both.
 doc=$(fresh no-profile)
 yq -i '.build.journal = "nosuch"' "$doc/paper.yml"
-expect "no profile" "$doc" submit "[paper] ERROR: no profile for journal 'nosuch'"
+mkdir -p "$doc/submission-rules"
+printf 'journal_key: mine\ndisplay_name: Mine\n' > "$doc/submission-rules/mine.yml"
+for says in "[packager] ERROR: no profile for journal 'nosuch'" \
+    "This paper's own profiles: mine" "The engine's profiles: aje, ajph,"; do
+    expect "no profile" "$doc" submit "$says"
+done
+
+# A profile in submission-rules/ beside paper.yml is used before the engine's
+# of the same key, and for a key the engine lacks, and make submit says which
+# file it used. It is checked as the engine's are.
+own_profile() {
+    doc=$(fresh "own-profile-$1")
+    yq -i ".build.journal = \"$1\"" "$doc/paper.yml"
+    mkdir -p "$doc/submission-rules"
+    printf '%b' "$2" > "$doc/submission-rules/$1.yml"
+}
+for journal in lancet-comment mine; do
+    own_profile "$journal" "journal_key: $journal\ndisplay_name: The paper's own $journal\nbundle_format: none\n"
+    if ! out=$(make --no-print-directory -C "$doc" -f "$ENGINE_ROOT/document.mk" ENGINE=engine submit 2>&1); then
+        fail "a profile of the paper's own ($journal): make submit failed: $(grep ERROR <<< "$out" | head -3 | tr '\n' ' ')"
+        continue
+    fi
+    for says in "[packager] packaging for The paper's own $journal" \
+        "[packager] profile: $doc/submission-rules/$journal.yml"; do
+        [[ "$(grep -cF -- "$says" <<< "$out")" -eq 1 ]] \
+            || fail "a profile of the paper's own ($journal): make submit did not say once: $says"
+    done
+    [[ -d "$doc/build/submission-$journal" ]] \
+        || fail "a profile of the paper's own ($journal): no folder bundle, which the profile asks for"
+done
+own_profile mine 'journal_key: mine\ndisplay_name: Mine\nlimits:\n  abstract: 200\n'
+expect "a profile of the paper's own with an unknown key" "$doc" submit "mine.yml has unrecognised keys: limits"
 doc=$(fresh no-collection)
 yq -i '.build.zotero-collection = ""' "$doc/paper.yml"
 expect "no collection" "$doc" bib "[paper] ERROR: set build.zotero-collection in paper.yml"

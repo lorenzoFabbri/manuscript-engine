@@ -8,7 +8,8 @@ where it gives none, the engine's own.
 Usage:
     rename_for_submission.py --paper-root <dir> --journal <key> --out <path>
 
-The packager reads two files. The journal's profile,
+The packager reads two files. The journal's profile, the paper's own
+submission-rules/<journal>.yml beside paper.yml or else the engine's
 styles/submission-rules/<journal>.yml, holds what the journal's page states
 about the files: their names, formats and caps, and the checklists it
 requires. The paper's own paper.yml holds the word and reference limits under
@@ -127,16 +128,35 @@ class JournalRules:
     verified: bool
     source_url: str
     placement: dict
+    path: Path
 
     @classmethod
-    def load(cls, journal_key: str) -> JournalRules:
-        path = STYLES_DIR / f"{journal_key}.yml"
+    def load(cls, journal_key: str, paper_root: Path) -> JournalRules:
+        """The profile for a journal: the paper's own, else the engine's.
+
+        A paper keeps a profile for a journal the engine has none for, or one
+        it reads differently, in submission-rules/ beside paper.yml, where it
+        is committed with the paper; it is read and checked as the engine's
+        are.
+        """
+        own_dir = paper_root / "submission-rules"
+        own = own_dir / f"{journal_key}.yml"
+        path = own if own.exists() else STYLES_DIR / f"{journal_key}.yml"
         if not path.exists():
-            available = sorted(p.stem for p in STYLES_DIR.glob("*.yml"))
+
+            def keys(folder: Path) -> str:
+                return ", ".join(sorted(p.stem for p in folder.glob("*.yml"))) or "none"
+
             sys.stderr.write(
-                f"[packager] ERROR: no rules for journal {journal_key!r}.\n"
-                f"[packager]        Expected {path}\n"
-                f"[packager]        Available: {', '.join(available)}\n"
+                f"[packager] ERROR: no profile for journal {journal_key!r}: neither\n"
+                f"[packager]        {own} nor\n"
+                f"[packager]        {path} is there.\n"
+                f"[packager]        This paper's own profiles: {keys(own_dir)}\n"
+                f"[packager]        The engine's profiles: {keys(STYLES_DIR)}\n"
+                f"[packager]        Set build.journal to one of these, or write "
+                f"submission-rules/{journal_key}.yml\n"
+                f"[packager]        beside paper.yml, as the engine's "
+                f"styles/submission-rules/README.md describes.\n"
             )
             sys.exit(3)
         data = read_yaml(path)
@@ -196,6 +216,7 @@ class JournalRules:
             verified=bool(data.get("verified", False)),
             source_url=data.get("source_url", ""),
             placement=placement,
+            path=path,
         )
 
 
@@ -859,7 +880,10 @@ def main() -> None:
         "--paper-root", required=True, type=Path, help="Directory holding main.md."
     )
     p.add_argument(
-        "--journal", required=True, help="Key of a styles/submission-rules/<key>.yml."
+        "--journal",
+        required=True,
+        help="Key of a submission-rules/<key>.yml beside paper.yml, else of the "
+        "engine's styles/submission-rules/<key>.yml.",
     )
     p.add_argument("--out", type=Path, help="Where to write the bundle.")
     p.add_argument(
@@ -891,11 +915,12 @@ def main() -> None:
         sys.stderr.write(f"[packager] ERROR: no main.md in {paper_root}.\n")
         sys.exit(8)
 
-    rules = JournalRules.load(args.journal)
+    rules = JournalRules.load(args.journal, paper_root)
     build = read_build(paper_root)
     forms = read_placement(build, rules)
     built = (args.built or paper_root / "build").resolve()
     say(f"[packager] packaging for {rules.display_name}\n")
+    say(f"[packager] profile: {rules.path}\n")
     for kind in ("tables", "figures"):
         form, source = forms[kind]
         say(f"[packager] {kind} {form}: {FORM_PHRASES[(kind, form)]}; from {source}\n")

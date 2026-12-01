@@ -1,6 +1,6 @@
 # submission-rules/
 
-One file per journal, read by `rename_for_submission.py` when a paper runs `make submit`. The packager renames the build artefacts as the profile says.
+One file per journal, read by `rename_for_submission.py` when a paper runs `make submit`, unless the paper keeps a profile of its own for the journal. The packager renames the build artefacts as the profile says.
 
 Select a journal in `paper.yml`:
 
@@ -8,6 +8,17 @@ Select a journal in `paper.yml`:
 build:
   journal: aje
 ```
+
+## A paper's own profile
+
+A paper may keep a profile of its own in `submission-rules/<journal>.yml` beside its `paper.yml`, for a journal the engine has no profile for or one it reads differently. `make submit` uses it before the engine's profile of the same key, reads it against the schema below and stops on it exactly as on the engine's, and prints the file it used:
+
+```
+[packager] packaging for Journal of Examples
+[packager] profile: /…/my-paper/submission-rules/joe.yml
+```
+
+A `build.journal` that names neither a profile of the paper's own nor one of the engine's stops `make submit` with exit 3, listing the keys in both folders. A profile kept in the paper is committed with it and needs no engine release; one worth sharing belongs here, as "Adding a journal" below describes.
 
 ## What lives here, and what does not
 
@@ -119,7 +130,7 @@ Most publishers refuse automated requests, and a page read through a fetcher tha
 |---|---|
 | 0 | the bundle was written |
 | 2 | the packager was called with the wrong arguments |
-| 3 | the profile or `paper.yml` cannot be used: no profile for the journal, a key the packager does not know, no `display_name`, a `bundle_format` other than `zip`, `tar` or `none`, or a `paper.yml` that is not one YAML document |
+| 3 | the profile or `paper.yml` cannot be used: no profile for the journal, in the paper or the engine, a key the packager does not know, no `display_name`, a `bundle_format` other than `zip`, `tar` or `none`, or a `paper.yml` that is not one YAML document |
 | 5 | the paper is not ready to send; every problem is listed above the last line |
 | 8 | `main.md` is missing, or pandoc cannot measure it |
 
@@ -135,7 +146,7 @@ It remains an approximation of what an editorial office counts. Treat a result n
 
 ## Adding a journal
 
-1. In the engine repository, not in a paper's `engine/` checkout, copy the closest existing file to `<journal-key>.yml`. A profile added inside a paper is not recorded by its pin, so release the engine and move the paper's pin to it.
+1. In the engine repository, not in a paper's `engine/` checkout, copy the closest existing file to `<journal-key>.yml`. A file added inside a paper's `engine/` is not recorded by its pin, so release the engine and move the paper's pin to it; a profile one paper alone needs goes in that paper's own `submission-rules/` instead.
 2. Read the journal's current author instructions and fill in every field.
 3. Set `checked` to today and `source_url` to the page you read, and `verified: true` only if every value was read on it word for word. Leave out every field the page does not state.
 4. Put its limits in your paper's `paper.yml`, under `build.limits`.

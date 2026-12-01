@@ -2830,7 +2830,7 @@ def check_packager_stops(report: Report, paper: Path) -> None:
         (
             "a journal with no profile",
             3,
-            "no rules for journal",
+            "no profile for journal 'nosuch'",
             {"journal": "nosuch"},
         ),
         (

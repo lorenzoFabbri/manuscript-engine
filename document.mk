@@ -160,6 +160,9 @@ bib: paper-yml
 # The journal is checked before the build, so a missing key fails in a second
 # rather than after two pandoc runs. An empty key is a document no journal
 # receives, a protocol or an analysis plan, and only this target needs one.
+# The packager finds the journal's profile, the document's own
+# submission-rules/<journal>.yml before the engine's, and lists both folders'
+# keys when neither has one.
 #
 # The packager first checks everything it can before the build, reporting
 # every problem at once, and says which form the journal wants tables and
@@ -170,8 +173,8 @@ submit: precheck
 	@test -n "$(JOURNAL)" || { \
 		echo "[paper] ERROR: paper.yml names no journal (build.journal is empty), so there is nothing to package." >&2; \
 		echo "[paper]        Every other target builds without one. To package for a journal, set" >&2; \
-		echo "[paper]        build.journal to a file name in $(ENGINE)/styles/submission-rules/." >&2; exit 1; }
-	@test -f "$(ENGINE_DIR)/styles/submission-rules/$(JOURNAL).yml" || { echo "[paper] ERROR: no profile for journal '$(JOURNAL)'" >&2; exit 1; }
+		echo "[paper]        build.journal to a file name in $(ENGINE)/styles/submission-rules/, or in" >&2; \
+		echo "[paper]        submission-rules/ beside paper.yml for a profile of the paper's own." >&2; exit 1; }
 	@test -f "$(REFERENCES_BIB)" || { echo "[paper] ERROR: references.bib missing; run 'make bib'" >&2; exit 1; }
 	@forms=$$(python3 "$(PACKAGER)" --paper-root "$(ROOT)" --journal "$(JOURNAL)" --check) || exit $$?; \
 	mkdir -p "$(SUBMISSION)" && \
