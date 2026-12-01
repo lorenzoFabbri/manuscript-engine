@@ -22,7 +22,14 @@ build:
 
 The name is the filename without the extension. Without `build.csl`, or with it empty, `make docx`, `make pdf`, `make docx-live` and `make submit` all cite in APA, from `apa.csl`.
 
-For a style that is not here, download it from the [Citation Style Language repository](https://github.com/citation-style-language/styles) or [zotero.org/styles](https://www.zotero.org/styles), add the `.csl` file to this directory in the engine repository and cut a release, then move the paper's pin to it and name the style in `paper.yml`. A file dropped into a paper's `engine/` checkout is not recorded by the pin and is missing from every fresh clone.
+For a style that is not here, download its `.csl` file from the [Citation Style Language repository](https://github.com/citation-style-language/styles) or [zotero.org/styles](https://www.zotero.org/styles) into the paper, commit it there, and give its path from the folder `paper.yml` is in:
+
+```yaml
+build:
+  csl: styles/my-journal.csl
+```
+
+A value ending in `.csl` is read as such a path, in every build; any other value must be one of the four names above. A name the engine does not ship, or a path to a file that is not there, stops `make docx`, `make pdf`, `make docx-live` and `make submit` with exit 3, naming what `build.csl` gave and the four styles shipped here. `make docx-live` names a paper's own style to Zotero by the id its file declares, so install that file in Zotero as you would one of these. A file dropped into a paper's `engine/` checkout is not recorded by the pin and is missing from every fresh clone; a style kept in the paper is.
 
 All four are licensed CC BY-SA 3.0 by their respective authors, as recorded in each file.
 

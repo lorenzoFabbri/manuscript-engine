@@ -53,7 +53,13 @@ CSL_NAME := $(shell yq -r '.build.csl // ""' "$(PAPER_YML)" 2>/dev/null)
 TYPST_THEME := $(shell yq -r '.build.typst-theme // ""' "$(PAPER_YML)" 2>/dev/null)
 ZOTERO_COLLECTION := $(shell yq -r '.build.zotero-collection // ""' "$(PAPER_YML)" 2>/dev/null)
 
-CSL_FILE := $(ENGINE_DIR)/styles/$(CSL_NAME).csl
+# build.csl is a style the engine ships, by name, or a path ending in .csl
+# from the document's folder; without it, APA. The driver resolves it and
+# stops on a style that is not there, since make cannot test a path holding
+# a space. CSL_FILE is the file it names, for a document's own targets, and
+# CSL_SHOWN that file as the author finds it.
+CSL_FILE := $(if $(filter %.csl,$(CSL_NAME)),$(if $(filter /%,$(CSL_NAME)),$(CSL_NAME),$(ROOT)/$(CSL_NAME)),$(ENGINE_DIR)/styles/$(or $(CSL_NAME),apa).csl)
+CSL_SHOWN := $(if $(filter %.csl,$(CSL_NAME)),$(CSL_NAME),$(ENGINE)/styles/$(or $(CSL_NAME),apa).csl)
 
 # A reference-doc.docx beside paper.yml overrides the engine's; without either,
 # pandoc's built-in DOCX styles are used. Which of the three applies is decided
@@ -113,7 +119,7 @@ precheck: paper-yml
 
 # An empty setting in paper.yml must not reach the driver as a bare flag.
 # Paths are passed whether or not they exist; the driver resolves them.
-_CSL_OPTS = $(if $(CSL_NAME),--csl-name "$(CSL_NAME)" --csl "$(CSL_FILE)",)
+_CSL_OPTS = $(if $(CSL_NAME),--csl-name "$(CSL_NAME)",)
 
 docx: precheck
 	@test -f "$(REFERENCES_BIB)" || { echo "[paper] ERROR: references.bib missing; run 'make bib'" >&2; exit 1; }
@@ -127,8 +133,7 @@ docx: precheck
 	@test ! -f "$(DOCX_SUPP)" || echo "[paper] $(DOCX_SUPP)"
 
 # Citations become Zotero fields rather than formatted text, so co-authors can
-# add and refresh references in Word during revision. Without build.csl the
-# driver builds in APA, so the advice names APA's file.
+# add and refresh references in Word during revision.
 docx-live: precheck
 	@"$(DRIVER)" --input "$(MAIN_MD)" --metadata-file "$(PAPER_YML)" \
 		--pipeline "$(PIPELINE_YML)" --format docx --bib-mode live \
@@ -137,7 +142,7 @@ docx-live: precheck
 		--out-main "$(DOCX_MAIN)" --out-supplement "$(DOCX_SUPP)" \
 		--out-numbering "$(NUMBERING)"
 	@echo "[paper] $(DOCX_MAIN)"
-	@echo "[paper] Before the first Refresh, install $(ENGINE)/styles/$(or $(CSL_NAME),apa).csl in Zotero once"
+	@echo "[paper] Before the first Refresh, install $(CSL_SHOWN) in Zotero once"
 	@echo "[paper] (Settings, Cite, Add from File…), or Zotero downloads a style of its id from zotero.org."
 
 pdf: have-typst precheck

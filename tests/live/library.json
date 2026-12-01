@@ -3,7 +3,8 @@
     "http://www.zotero.org/styles/apa": "author-date",
     "http://www.zotero.org/styles/american-medical-association": "numeric",
     "http://www.zotero.org/styles/nature": "numeric",
-    "http://www.zotero.org/styles/nlm-citation-sequence": "numeric"
+    "http://www.zotero.org/styles/nlm-citation-sequence": "numeric",
+    "http://www.zotero.org/styles/my-journal": "author-date"
   },
   "items": [
     {

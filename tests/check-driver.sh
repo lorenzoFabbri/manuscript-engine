@@ -336,7 +336,7 @@ PATH="$tmp/curl-ready:$PATH" "$DRIVER" --input "$tmp/main.md" --pipeline "$PIPEL
     --format docx --bib-mode live --csl-name nosuch \
     --out-main "$tmp/live.docx" --out-supplement "$tmp/live-supplement.docx" \
     > "$tmp/log" 2>&1 || status=$?
-expect "a live build whose style file is not there" 3 "$ENGINE_ROOT/styles/nosuch.csl is not there"
+expect "a live build whose style file is not there" 3 "build.csl in paper.yml names nosuch, which is not a style the engine ships"
 sed 's|<id>[^<]*</id>||' "$ENGINE_ROOT/styles/apa.csl" > "$tmp/no-id.csl"
 status=0
 PATH="$tmp/curl-ready:$PATH" "$DRIVER" --input "$tmp/main.md" --pipeline "$PIPELINE" \

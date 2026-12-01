@@ -132,6 +132,7 @@ Then the lookups, each a document of one paragraph under APA:
 
 - an item cited in brackets and in the text must become two fields naming the item's Zotero URI, the in-text one preceded by the author's name; the build must make the probe and one request for citations and nothing else, that request must ask `item.pandoc_filter` for the cited key under the id APA's CSL file declares, and the build log must not print the address it asked
 - a citation under Vancouver must ask for the id `vancouver.csl` declares, `http://www.zotero.org/styles/nlm-citation-sequence`, which is the style Zotero holds once the engine's file is installed in it, and must build; the stand-in's Zotero has no style under the name `vancouver`
+- a document whose `build.csl` is `styles/my-journal.csl`, a copy of APA declaring the id `http://www.zotero.org/styles/my-journal`, must name that id in `ZOTERO_PREF_1` and in its request for citations, and the advice after the build must name `styles/my-journal.csl`
 - in-text citations of works by two and by three authors must be preceded by the name Better BibTeX gives as `custom.author`, which it fills under an author-date style
 - with the stand-in leaving `custom.author` empty, as Better BibTeX does under a numeric style, in-text citations of works by one, two and three authors and by an institution must be preceded by the name `author_in_text_name` builds from the item's authors
 - a key the library lacks, cited on two lines, and one it holds twice must stop the build with exit 6, naming each with its lines, and not the item it has
@@ -195,7 +196,7 @@ The other steps hold the stops that keep a wrong document from being written, an
 | `build.journal` empty, or naming no profile | `submit` | no journal is named, or which has no profile |
 | `build.zotero-collection` empty | `bib` | to set it |
 
-Then the citation style. A document without `build.csl`, and one with it empty, citing a work in its `references.bib`, must cite it as APA does, "(Lovelace, 1843)", in the DOCX and the PDF of `make docx` and `make pdf`, where pandoc's own default, Chicago author-date, prints "(Lovelace 1843)".
+Then the citation style. A document without `build.csl`, and one with it empty, citing a work in its `references.bib`, must cite it as APA does, "(Lovelace, 1843)", in the DOCX and the PDF of `make docx` and `make pdf`, where pandoc's own default, Chicago author-date, prints "(Lovelace 1843)". A document whose `build.csl` is `styles/my-journal.csl`, a copy of `vancouver.csl` in its own folder, must cite "(1)" in the DOCX and the PDF and in the manuscript `make submit` builds. A `build.csl` naming `harvard`, which the engine does not ship, `styles/none.csl`, which is not there, and `../styles/apa`, which is neither a name nor a path ending in `.csl`, must stop `make docx`, `make docx-live`, `make pdf` and `make submit`, each naming the value and listing the four styles shipped.
 
 Then the targets whose work is another program's. `make lint` must run the yamllint version `linters.mk` pins, through `uvx`, with the engine's `.yamllint`, on the document's `paper.yml`, and fail when it fails; a stand-in `uvx` records each call. `make check` must run the engine's `tests/run-tests.sh`, read from `make -n`, since running the suite from inside the suite would not end, and `make clean` must remove `build/` and say so. A target the document's Makefile adds after the include must see `ROOT` as the document's folder, `ENGINE_DIR` as the engine's, and the pinned `SHELLCHECK` and `YAMLLINT`. An `ENGINE` given as an absolute path must build.
 
@@ -326,6 +327,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | `refresh-bib.sh` writing an export with no entries, or one answered with an HTTP error, over `references.bib` | the export steps for `refresh-bib.sh` in `check-live.sh` |
 | `make docx-live` naming `styles/.csl` when `build.csl` is empty | the live-citation build's no-style build |
 | the driver leaving a DOCX or PDF without a style to pandoc's default, Chicago author-date | the no-style steps in `check-make.sh` |
+| the driver reading a `build.csl` ending in `.csl` as a name in `styles/`, or from anywhere but the folder `paper.yml` is in, or taking a name with a slash in it | the own-style and bad-style steps in `check-make.sh`, and the own-style live build |
 | escaping the style id with `${1//\"/&quot;}`, which bash 5.2 writes as `"quot;` | the live-citation build's quoted-id build, under bash 5.2 as CI runs it; bash 3.2 writes `&quot;` either way |
 | the driver dropping `--metadata-file` | the study's own-title check |
 | the driver making only `figures/` and `tables/` visible to Typst | the PDF build of `kitchen-sink` |

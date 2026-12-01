@@ -119,13 +119,47 @@ done
 
 ENGINE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# Without a style, every output cites in APA, the engine's apa.csl. Left to
-# pandoc, the DOCX and the PDF would take its own default, Chicago
+# The citation style, resolved before anything is built. --csl names a file
+# and is taken as it is. Otherwise --csl-name is what build.csl says: a path
+# ending in .csl, read from the folder paper.yml is in, or the name of a style
+# in styles/. Without either every output cites in APA, the engine's apa.csl:
+# left to pandoc, the DOCX and the PDF would take its own default, Chicago
 # author-date, while the live build, which must name a style to Zotero, took
-# APA, so one paper would cite in two styles.
-if [[ -z "$CSL" ]] && [[ -z "$CSL_NAME" ]]; then
-    CSL_NAME=apa
-    CSL="$ENGINE_ROOT/styles/apa.csl"
+# APA, so one paper would cite in two styles. A style that is not there is an
+# error, since falling back would restyle every reference without a word.
+refuse_style() {
+    local names="" file
+    for file in "$ENGINE_ROOT"/styles/*.csl; do
+        file=$(basename "$file" .csl)
+        names="${names:+$names, }$file"
+    done
+    names=$(printf '%s' "$names" | sed 's/, \([^,]*\)$/ and \1/')
+    echo "[driver] ERROR: build.csl in paper.yml names $CSL_NAME, $1." >&2
+    echo "[driver]        The engine ships $names. For another style, give the path to its" >&2
+    echo "[driver]        .csl file from the folder paper.yml is in, such as styles/my-journal.csl." >&2
+    exit 3
+}
+if [[ -n "$CSL" ]]; then
+    if [[ ! -f "$CSL" ]]; then
+        echo "[driver] ERROR: citation style not found: $CSL" >&2
+        exit 3
+    fi
+else
+    case "${CSL_NAME:=apa}" in
+        *.csl)
+            if [[ "$CSL_NAME" == /* ]]; then
+                CSL="$CSL_NAME"
+            else
+                CSL="$(cd "$(dirname "${METADATA_FILE:-$INPUT}")" && pwd)/$CSL_NAME"
+            fi
+            [[ -f "$CSL" ]] || refuse_style "and $CSL is not there"
+            ;;
+        */*) refuse_style "which is neither a style the engine ships nor a path ending in .csl" ;;
+        *)
+            CSL="$ENGINE_ROOT/styles/$CSL_NAME.csl"
+            [[ -f "$CSL" ]] || refuse_style "which is not a style the engine ships"
+            ;;
+    esac
 fi
 
 # The page layout paper.yml asks for under build:, applied to the DOCX and the
@@ -355,12 +389,9 @@ build_cite_args() {
     # A numeric style prints an in-text @key as its number alone, so the
     # sentence loses its subject. Checked ahead of both citation filters, so
     # the same source builds with static and live citations or with neither.
-    local style_file="$CSL"
-    [[ "$BIB_MODE" == "live" ]] && style_file="${CSL:-$ENGINE_ROOT/styles/${CSL_NAME:-apa}.csl}"
-    if [[ -n "$style_file" ]] && [[ -f "$style_file" ]] \
-        && grep -q 'citation-format="numeric"' "$style_file"; then
+    if grep -q 'citation-format="numeric"' "$CSL"; then
         args+=(
-            --metadata "engine-numeric-style=$(basename "$style_file" .csl)"
+            --metadata "engine-numeric-style=$(basename "$CSL" .csl)"
             --lua-filter "$ENGINE_ROOT/filters/narrative-citations.lua"
         )
     fi
@@ -381,17 +412,11 @@ build_cite_args() {
             echo "[driver]        Start Zotero, or use 'make docx'." >&2
             exit 4
         fi
-        local style="${CSL_NAME:-apa}"
-        local style_file="${CSL:-$ENGINE_ROOT/styles/$style.csl}" style_id=""
-        [[ -f "$style_file" ]] && style_id=$(csl_style_id "$style_file")
+        local style_id
+        style_id=$(csl_style_id "$CSL")
         if [[ -z "$style_id" ]]; then
             echo "[driver] ERROR: live citations name their style to Zotero by the id in its CSL file," >&2
-            if [[ -f "$style_file" ]]; then
-                echo "[driver]        and $style_file declares no <id>." >&2
-            else
-                echo "[driver]        and $style_file is not there." >&2
-            fi
-            echo "[driver]        Check build.csl in paper.yml against the engine's styles/ directory." >&2
+            echo "[driver]        and $CSL declares no <id>." >&2
             exit 3
         fi
         # Better BibTeX formats each citation's author under the style it is
@@ -403,7 +428,7 @@ build_cite_args() {
         style_request=$(printf '%s' "$style_id" | sed -e 's/&lt;/</g' -e 's/&gt;/>/g' \
             -e 's/&quot;/"/g' -e "s/&apos;/'/g" -e 's/&amp;/\&/g')
         LIVE_STYLE_ID="$style_request"
-        LIVE_STYLE_FILE="$style_file"
+        LIVE_STYLE_FILE="$CSL"
         args+=(
             --lua-filter "$ENGINE_ROOT/filters/zotero.lua"
             --metadata "zotero-csl-style=$style_request"
@@ -412,7 +437,7 @@ build_cite_args() {
             --metadata "zotero-author-in-text=true"
             --metadata "ZOTERO_PREF_1=$(zotero_prefs "$style_id")"
         )
-        echo "[driver] citations: live Zotero fields (style: $style, Zotero id $style_id)"
+        echo "[driver] citations: live Zotero fields (style: $(basename "$CSL"), Zotero id $style_id)"
     else
         # The PDF holds the main text and the supplement in one document, so
         # citeproc runs on each half, as it does on each DOCX, and each is
@@ -425,18 +450,8 @@ build_cite_args() {
         fi
         echo "[driver] citations: citeproc against $BIBLIOGRAPHY"
         [[ -n "$BIBLIOGRAPHY" ]] && args+=(--bibliography "$BIBLIOGRAPHY")
-        # A named style that is not on disk is an error. Falling back to
-        # pandoc's default would reformat every reference in the manuscript
-        # and say nothing about it.
-        if [[ -n "$CSL" ]]; then
-            if [[ ! -f "$CSL" ]]; then
-                echo "[driver] ERROR: citation style not found: $CSL" >&2
-                echo "[driver]        Check build.csl in paper.yml against the engine's styles/ directory." >&2
-                exit 3
-            fi
-            args+=(--csl "$CSL")
-            echo "[driver] style: $(basename "$CSL")"
-        fi
+        args+=(--csl "$CSL")
+        echo "[driver] style: $CSL"
     fi
     # Metadata is stripped after the citation filters, which are the last thing
     # to read it. Declaring this in pipeline.yml would place it before them.

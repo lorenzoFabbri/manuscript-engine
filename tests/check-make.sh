@@ -140,6 +140,44 @@ for setting in absent empty; do
         || fail "build.csl $setting: the PDF does not cite in APA: $(grep -F 'As shown' <<< "$pdf_text")"
 done
 
+# build.csl may give the path to a .csl file from the document's folder, and
+# make docx, make pdf and make submit cite with it: here a copy of
+# vancouver.csl kept as styles/my-journal.csl, which numbers the citation
+# where APA, the style without build.csl, names the author.
+doc=$(fresh own-style)
+mkdir -p "$doc/styles"
+cp "$ENGINE_ROOT/styles/vancouver.csl" "$doc/styles/my-journal.csl"
+yq -i '.build.csl = "styles/my-journal.csl"' "$doc/paper.yml"
+printf 'As shown [@lovelace1843].\n' > "$doc/main.md"
+# shellcheck disable=SC2059 # the entry's newlines are printf's escapes
+printf "$lovelace" > "$doc/references.bib"
+if cites "$doc" docx pdf submit; then
+    submitted=$(pandoc "$doc/build/submission/main.docx" --to plain --wrap=none 2>/dev/null)
+    for output in DOCX PDF submission; do
+        case "$output" in
+            DOCX) text="$docx_text" ;;
+            PDF) text="$pdf_text" ;;
+            submission) text="$submitted" ;;
+        esac
+        grep -qF "As shown (1)." <<< "$text" \
+            || fail "a style of the paper's own: the $output does not cite with it: $(grep -F 'As shown' <<< "$text")"
+    done
+fi
+
+# A name the engine does not ship, and a path to a file that is not there,
+# stop every build before it starts, naming what build.csl gave and the
+# styles the engine ships.
+for style in "harvard|which is not a style the engine ships" \
+    "styles/none.csl|and $tmp/bad-style/styles/none.csl is not there" \
+    "../styles/apa|which is neither a style the engine ships nor a path ending in .csl"; do
+    for target in docx docx-live pdf submit; do
+        doc=$(fresh bad-style)
+        yq -i ".build.csl = \"${style%%|*}\"" "$doc/paper.yml"
+        expect "build.csl ${style%%|*}" "$doc" "$target" "build.csl in paper.yml names ${style%%|*}, ${style#*|}"
+        expect "build.csl ${style%%|*}" "$doc" "$target" "The engine ships ama, apa, nature and vancouver."
+    done
+done
+
 # make lint runs the pinned yamllint with the engine's settings over paper.yml,
 # and fails when it does. The stand-in uvx records each call and exits with
 # $UVX_STATUS.

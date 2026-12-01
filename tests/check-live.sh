@@ -173,8 +173,7 @@ done
 
 # A style id holding a double quote must reach ZOTERO_PREF_1 escaped, under
 # any bash: from 5.2 an & in a pattern substitution's replacement stands for
-# the match. Built with the driver directly, since make finds styles only in
-# the engine's styles/.
+# the match. Built with the driver directly, given the file with --csl.
 doc="$tmp/quoted-id"
 mkdir "$doc"
 quoted='http://example.org/styles/a"b'
@@ -319,6 +318,27 @@ p = json.loads(sys.stdin.read())["params"]
 sys.exit(0 if p["style"] == "http://www.zotero.org/styles/nlm-citation-sequence" else 1)
 '; then
     fail "lookup under vancouver: the request does not ask for vancouver.csl's id: $(rpc_requests)"
+fi
+
+# A style of the paper's own, build.csl giving the path to its file, is named
+# to Zotero and to Better BibTeX by the id that file declares, and the advice
+# after the build names the file as paper.yml gives it.
+mkdir -p "$tmp/own-style/styles"
+sed 's|<id>[^<]*</id>|<id>http://www.zotero.org/styles/my-journal</id>|' \
+    "$ENGINE_ROOT/styles/apa.csl" > "$tmp/own-style/styles/my-journal.csl"
+live_doc own-style 'The engine was described [@lovelace1843].' styles/my-journal.csl
+if [[ $status -ne 0 ]]; then
+    fail "a style of the paper's own: the live build failed: $(tail -3 "$doc/log" | tr '\n' ' ')"
+elif [[ "$(pref_style_id "$doc/build/main.docx")" != "http://www.zotero.org/styles/my-journal" ]]; then
+    fail "a style of the paper's own: ZOTERO_PREF_1 names $(pref_style_id "$doc/build/main.docx")"
+elif ! rpc_requests | python3 -c '
+import json, sys
+p = json.loads(sys.stdin.read())["params"]
+sys.exit(0 if p["style"] == "http://www.zotero.org/styles/my-journal" else 1)
+'; then
+    fail "a style of the paper's own: the request does not ask for its id: $(rpc_requests)"
+elif ! grep -qF "install styles/my-journal.csl in Zotero" "$doc/log"; then
+    fail "a style of the paper's own: the advice names $(grep -o 'install [^ ]*' "$doc/log")"
 fi
 
 # The name written before an in-text citation is the author part of the
