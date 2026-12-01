@@ -44,6 +44,36 @@ local stats = {
 
 local seen_reference = {}
 
+-- Whether a code point is a letter or a digit, in any script. Lua's %w reads
+-- bytes, and in pandoc it takes every byte of a character outside ASCII for
+-- one, so an em dash or a guillemet standing alone would count as a word.
+-- Outside ASCII, what is not a letter or a digit is told by its block:
+-- Latin-1's punctuation and signs, General Punctuation and the symbol blocks
+-- after it, CJK punctuation, and the small and fullwidth punctuation forms.
+local function letter_or_digit(cp)
+    if cp < 0x80 then return string.char(cp):match("%w") ~= nil end
+    if cp == 0xAA or cp == 0xB5 or cp == 0xBA then return true end
+    if cp < 0xC0 or cp == 0xD7 or cp == 0xF7 then return false end
+    if (cp >= 0x2000 and cp <= 0x2BFF) or (cp >= 0x3000 and cp <= 0x303F)
+        or (cp >= 0xFE10 and cp <= 0xFE6F) then
+        return false
+    end
+    if cp >= 0xFF01 and cp <= 0xFF65 then
+        -- Fullwidth forms: the letters and digits are words, the rest is not.
+        return (cp >= 0xFF10 and cp <= 0xFF19) or (cp >= 0xFF21 and cp <= 0xFF3A)
+            or (cp >= 0xFF41 and cp <= 0xFF5A)
+    end
+    return true
+end
+
+--- Whether a run of text is a word: it holds a letter or a digit.
+local function is_word(text)
+    for _, cp in utf8.codes(text) do
+        if letter_or_digit(cp) then return true end
+    end
+    return false
+end
+
 -- pandoc-crossref labels share the Cite syntax but are not citations, in
 -- either form: `@tbl:x`, or `@Tbl:x`, which capitalises the prefix it prints.
 local function is_crossref(id)
@@ -85,7 +115,7 @@ local function measure_block(block, ctx)
     counted:walk({
         Str = function(s)
             -- Punctuation on its own is not a word.
-            if s.text:match("%w") then words = words + 1 end
+            if is_word(s.text) then words = words + 1 end
         end,
 
         Cite = function(cite)
@@ -194,7 +224,7 @@ function Pandoc(doc)
     if doc.meta.abstract and stats.abstract_words == 0 then
         pandoc.Blocks(doc.meta.abstract):walk({
             Str = function(s)
-                if s.text:match("%w") then
+                if is_word(s.text) then
                     stats.abstract_words = stats.abstract_words + 1
                 end
             end

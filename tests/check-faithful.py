@@ -2382,6 +2382,30 @@ def profile_text(key: str, body: str = "") -> str:
     return f"journal_key: {key}\ndisplay_name: {key.title()}\n{body}"
 
 
+def words_of(text: str) -> list[str]:
+    """The words a reader counts: runs between spaces that hold a letter or a
+    digit, in any script, so a dash standing alone is not one."""
+    return [w for w in text.split() if re.search(r"[^\W_]", w)]
+
+
+def main_text_words(source: str) -> list[str]:
+    """The main text's words as main.md writes them: before the supplement,
+    without the abstract's div or the reference list's, attribute blocks or
+    the fences of divs, with a figure's caption once and not its path."""
+    marker = re.search(r"^#+\s.*\{#sec:supp[^}]*\}\s*$", source, re.MULTILINE)
+    main = source[: marker.start()] if marker else source
+    main = re.sub(r"!\[([^\]]*)\]\([^)]*\)", r"\1", main)
+    main = re.sub(
+        r"^:::+ *\{[^}]*\.style-abstract[^}]*\}.*?^:::+ *$",
+        " ",
+        main,
+        flags=re.DOTALL | re.MULTILINE,
+    )
+    main = re.sub(r"^:::+.*$", " ", main, flags=re.MULTILINE)
+    main = re.sub(r"\{[^}]*\}", " ", main)
+    return words_of(main)
+
+
 def check_packager_stops(report: Report, paper: Path) -> None:
     """Packaging stops where a bundle would otherwise reach the journal wrong.
 
@@ -2713,22 +2737,39 @@ def check_packager_stops(report: Report, paper: Path) -> None:
                 check=True,
             ).stdout
         )
+        # The main text gains a figure, whose caption is counted once though
+        # pandoc holds it twice, as the caption and as the image's text.
         keys = cited_from_source(paper)
-        for limit, count, says in (
-            ("abstract", len(str(meta["abstract"]).split()), "abstract is {n} words"),
-            ("references", len(keys), "{n} references cited"),
+        figured = source + "\n![A caption of six words.](figures/w.png){#fig:w}\n"
+        text_files = {"main.md": figured.encode(), "figures/w.png": b"w"}
+        for limit, count, says, files in (
+            (
+                "abstract",
+                len(words_of(str(meta["abstract"]))),
+                "abstract is {n} words",
+                None,
+            ),
+            (
+                "main_text",
+                len(main_text_words(figured)),
+                "main text is {n} words",
+                text_files,
+            ),
+            ("references", len(keys), "{n} references cited", None),
         ):
             fits, _ = package_copy(
                 paper,
                 work,
                 "lancet-comment",
                 edits=(f'.build.limits = {{"{limit}": {count}}}',),
+                files=files,
             )
             over, _ = package_copy(
                 paper,
                 work,
                 "lancet-comment",
                 edits=(f'.build.limits = {{"{limit}": {count - 1}}}',),
+                files=files,
             )
             report.check(
                 fits.returncode == 0

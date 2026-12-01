@@ -86,7 +86,7 @@ Per paper, against the source rather than a recording:
 - a checklist named as a string, `checklists: strobe`, is packaged as a list of one
 - a `build.limits` whose every value is `~` is warned about as setting no limit, not as missing
 - packaging warns, and still packages, for a figure in a format the profile does not name, a file in `tables/` no placeholder declares, though not for `.gitkeep`, a `paper.yml` without `build.limits`, a paper without a cover letter, and prints the profile's `special_requirements` before submitting
-- the abstract and reference limits compare the counts the source gives: the abstract's words as `paper.yml` writes them, and the distinct keys `main.md` cites. At that count `editorial` is packaged, and one below it packaging stops with exit 5 naming the count
+- the abstract, main-text and reference limits compare the counts the source gives: the abstract's words as `paper.yml` writes them, the main text's words as `main.md` writes them, with a figure appended whose caption counts once, and the distinct keys `main.md` cites, a word being a run between spaces that holds a letter or a digit of any script, so a dash standing alone is not one. At that count a copy of `editorial` is packaged, and one below it packaging stops with exit 5 naming the count
 - every result the manuscript points at is printed in the DOCX, the supplement and the PDF. The check formats each value from the results file in Python, a second implementation of the rounding rule, so the filter is not asked about itself.
 
 Per document of the study, with the rest of the repository locked:
@@ -268,7 +268,8 @@ The checks are worth having only if they fail when they should. Each one was con
 | leaving the text a note is about out of the PDF's highlight, or printing it in the note's place | the PDF note check, on `kitchen-sink` |
 | printing empty parentheses after a PDF note without a date, or no question mark for a note without an author | the PDF note checks, on `kitchen-sink` |
 | writing a note into the PDF's Typst string without escaping its double quotes, or its backslashes | the PDF build of `kitchen-sink`, which Typst stops, and the PDF note checks, on `kitchen-sink` |
-| counting the abstract or the references one off | the limit-boundary checks, on `editorial` |
+| counting the abstract, the main text or the references one off | the limit-boundary checks, on `editorial` |
+| `manuscript-stats.lua` counting a dash standing alone as a word, as Lua's `%w` does with any byte outside ASCII, or a figure's caption twice | the main-text limit-boundary check, on `editorial` |
 | the packager reading `paper.yml` from the folder above the document | the study's lock |
 | the driver writing a log beside the document's folder | the study's lock, and its snapshot when the lock is removed |
 | the driver writing a file into the engine | the study's lock |
