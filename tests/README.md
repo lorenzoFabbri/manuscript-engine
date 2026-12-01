@@ -150,7 +150,7 @@ Four cases must build and warn. A folder with a `warns-with` file must build as 
 
 `check-driver.sh` calls `run-pipeline.sh` on a document of one sentence with one thing wrong, and asserts the exit code and the message. A `yq` that answers `--version` as kislyuk's does, `yq 3.4.3`, must stop the build with exit 3 and name mikefarah's. A mikefarah `yq` whose answer runs past a pipe's buffer must be accepted: the probe that reads it must read to the end, because under `pipefail` a reader that stops at the first match leaves the writer on a closed pipe, and its death fails the probe. Both are stand-ins first on `PATH` that hand every other call to the real `yq`.
 
-The other steps hold the stops that keep a wrong document from being written:
+The other steps hold the stops that keep a wrong document from being written, and one fallback: in a copy of the engine that holds `templates/reference-doc.docx`, a build naming a reference document that is not there must be styled by the engine's, marked with a font name of its own.
 
 | What is wrong | Exit | The message names |
 |---|---|---|
@@ -159,7 +159,12 @@ The other steps hold the stops that keep a wrong document from being written:
 | a citation style or a Typst theme not on disk, where pandoc's defaults would restyle the document | 3 | the missing file |
 | a PDF build with no `typst` on `PATH`, which must stop before pandoc runs and say nothing of `<stdin>` | 3 | Typst and where to install it |
 | raw Typst in the manuscript that does not parse, so Typst stops on its `<stdin>` | 1, Typst's | the `.typ` that `<stdin>` stands for |
-| no `--input`, an unknown `--format`, a flag without its value | 2 | the argument |
+| no `--input`, or one that is not there, no `--pipeline`, or one that is not there, no `--format`, or an unknown one, a DOCX build without `--out-main` or `--out-supplement`, a PDF build without `--out`, a flag without its value, and an argument the driver does not know | 2 | the argument |
+| a `paper.yml` that is not YAML, and a `build.results-file` yq cannot read, played by a stand-in `yq` that fails on that question | 3 | the setting and the file |
+| a reference document that is not a Word file, so the layout cannot be written into a copy of it | 3 | the file, and the layout script's reason |
+| a citation in a build given no bibliography | 6 | the key, its line, and that the build was given none |
+| Typst stopping on something other than the `.typ`, here a PDF it cannot write over a folder | 1, Typst's | the `.typ` it was compiling, and nothing about `<stdin>` |
+| a live build in a copy of the engine without `filters/zotero.lua` | 3 | the filter |
 | a placement form other than `inline`, `end` or `separate`, and a placement asked of the PDF, which is the co-authors' copy | 2 | the argument |
 | a `line-numbers` or `page-numbers` in `paper.yml` other than `true` or `false`, or a `line-spacing` other than `single`, `1.5` or `double`, in the DOCX and in the PDF | 3 | the setting and the values it takes |
 | a live build whose probe of Zotero's port is answered by something other than Better BibTeX, played by a stand-in `curl` | 4 | Better BibTeX |
@@ -357,6 +362,9 @@ The checks are worth having only if they fail when they should. Each one was con
 | the driver handing pandoc a citation style or Typst theme it has not found | the style and theme steps in `check-driver.sh` |
 | the driver finding typst missing only when it compiles, and blaming `<stdin>` | the missing-typst step in `check-driver.sh` |
 | the driver saying what `<stdin>` is without naming the `.typ` | the Typst step in `check-driver.sh` |
+| the driver building on without an argument it needs, or with one it does not know, or blaming `<stdin>` when Typst stops on something else | the argument and Typst steps in `check-driver.sh` |
+| the driver reading the layout or the results file from a `paper.yml` yq cannot read, building on when the layout cannot be written, or not saying a build was given no bibliography | the matching steps in `check-driver.sh` |
+| the driver running a live build without `zotero.lua`, or ignoring the engine's `templates/reference-doc.docx` | the engine-copy steps in `check-driver.sh` |
 | `make pdf` without its check for `typst` | the study's missing-typst check |
 | any check of `document.mk` or `study.mk` before a target runs, its guard on `ENGINE`, or `make bib` without its check for a collection | `check-make.sh`, which then sees another program's error or a build that succeeds |
 | `make lint` without the engine's `.yamllint`, `study.mk`'s `make lint` carrying on past a document that fails, or `make <document>` building the DOCX alone | `check-make.sh` |

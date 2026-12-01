@@ -18,6 +18,9 @@ PIPELINE="$ENGINE_ROOT/pipeline.yml"
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/engine-driver.XXXXXX") \
     || { echo "[driver-check] ERROR: cannot create a temporary directory" >&2; exit 2; }
 trap 'rm -rf "$tmp"' EXIT
+# Written as the driver and the layout script print it, without a doubled
+# slash from a TMPDIR that ends in one.
+tmp=$(cd "$tmp" && pwd -P)
 
 failures=()
 fail() { failures+=("$1"); }
@@ -134,6 +137,109 @@ run_docx "" --format pdf
 expect "an unknown format" 2 "--format must be docx or typst"
 run_docx "" --bibliography
 expect "a flag without its value" 2 "--bibliography needs a value"
+run_docx "" --colour blue
+expect "an argument the driver does not know" 2 "unknown arg: --colour"
+
+# drive <arguments>: the driver with these arguments and no others.
+drive() {
+    status=0
+    "$DRIVER" "$@" > "$tmp/log" 2>&1 || status=$?
+}
+drive --input "$tmp/nosuch.md" --pipeline "$PIPELINE" --format docx
+expect "an --input that is not there" 2 "--input $tmp/nosuch.md not found"
+drive --input "$tmp/main.md" --format docx
+expect "no --pipeline" 2 "--pipeline required"
+drive --input "$tmp/main.md" --pipeline "$tmp/nosuch.yml" --format docx
+expect "a --pipeline that is not there" 2 "--pipeline $tmp/nosuch.yml not found"
+drive --input "$tmp/main.md" --pipeline "$PIPELINE"
+expect "no --format" 2 "--format required (docx | typst)"
+drive --input "$tmp/main.md" --pipeline "$PIPELINE" --format docx --out-supplement "$tmp/s.docx"
+expect "a DOCX build without --out-main" 2 "--out-main required for --format docx"
+drive --input "$tmp/main.md" --pipeline "$PIPELINE" --format docx --out-main "$tmp/m.docx"
+expect "a DOCX build without --out-supplement" 2 "--out-supplement required for --format docx"
+drive --input "$tmp/main.md" --pipeline "$PIPELINE" --format typst
+expect "a PDF build without --out" 2 "--out required for --format typst"
+
+# A paper.yml yq cannot read stops the build before the layout is guessed,
+# and so does a results file setting yq cannot read, played by a yq that
+# fails on that one question.
+printf 'build: [\n' > "$tmp/not-yaml.yml"
+run_docx "" --metadata-file "$tmp/not-yaml.yml"
+expect "a paper.yml that is not YAML" 3 "cannot read build.line-numbers from $tmp/not-yaml.yml"
+mkdir -p "$tmp/yq-results"
+cat > "$tmp/yq-results/yq" <<STUB
+#!/bin/sh
+case "\$*" in *results-file*) echo "Error: stand-in failure" >&2; exit 1 ;; esac
+exec "$real_yq" "\$@"
+STUB
+chmod +x "$tmp/yq-results/yq"
+printf 'build:\n  csl: apa\n' > "$tmp/plain.yml"
+run_docx "$tmp/yq-results" --metadata-file "$tmp/plain.yml"
+expect "a results file setting yq cannot read" 3 "cannot read build.results-file from $tmp/plain.yml"
+
+# A reference document that is not a Word file cannot carry the layout, and
+# the build stops rather than lose it.
+printf 'not a zip\n' > "$tmp/bogus.docx"
+run_docx "" --reference-doc "$tmp/bogus.docx"
+expect "a reference document that is not a Word file" 3 "could not write the page layout into a copy of $tmp/bogus.docx"
+grep -qF "[layout] ERROR: $tmp/bogus.docx cannot be read as a Word document" "$tmp/log" \
+    || fail "a reference document that is not a Word file: the layout script did not say why"
+
+# A citation in a build given no bibliography is named, as a key the
+# bibliography lacks is.
+printf 'As shown [@smith2020].\n' > "$tmp/cites.md"
+drive --input "$tmp/cites.md" --pipeline "$PIPELINE" --format docx --bib-mode static \
+    --out-main "$tmp/cites.docx" --out-supplement "$tmp/cites-supplement.docx"
+expect "a citation with no bibliography" 6 "line 1: @smith2020 is not in the bibliography; the build was given none"
+
+# Typst stopping on something other than the .typ, here a PDF it cannot
+# write over a folder, is reported without a word about <stdin>.
+mkdir -p "$tmp/folder.pdf"
+drive --input "$tmp/main.md" --pipeline "$PIPELINE" --format typst --bib-mode static \
+    --out "$tmp/folder.pdf"
+expect "Typst stopping on its output" 1 "typst stopped compiling $tmp/folder.typ"
+grep -qF 'where it says <stdin>' "$tmp/log" && fail "Typst stopping on its output: the driver speaks of <stdin>"
+
+# Two decisions turn on a file in the engine: a live build needs zotero.lua,
+# and a reference document named but not there falls back to the engine's
+# templates/reference-doc.docx. A copy of the engine has one and lacks the
+# other.
+engine="$tmp/engine-copy"
+mkdir -p "$engine/templates"
+cp -R "$ENGINE_ROOT/filters" "$ENGINE_ROOT/styles" "$engine/"
+cp -R "$ENGINE_ROOT/templates/typst" "$engine/templates/"
+cp "$ENGINE_ROOT/run-pipeline.sh" "$ENGINE_ROOT/pipeline.yml" "$ENGINE_ROOT/crossref.yml" \
+    "$ENGINE_ROOT/reference_layout.py" "$engine/"
+rm "$engine/filters/zotero.lua"
+status=0
+PATH="$tmp/curl-ready:$PATH" "$engine/run-pipeline.sh" --input "$tmp/main.md" \
+    --pipeline "$engine/pipeline.yml" --format docx --bib-mode live \
+    --out-main "$tmp/live.docx" --out-supplement "$tmp/live-supplement.docx" \
+    > "$tmp/log" 2>&1 || status=$?
+expect "a live build without zotero.lua" 3 "live citations need $engine/filters/zotero.lua"
+marker="EngineReferenceDoc"
+pandoc -o "$engine/templates/reference-doc.docx" --print-default-data-file reference.docx
+python3 - "$engine/templates/reference-doc.docx" "$marker" <<'PY'
+import sys, zipfile
+path, marker = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(path) as zf:
+    parts = {n: zf.read(n) for n in zf.namelist()}
+styles = parts["word/styles.xml"].decode()
+parts["word/styles.xml"] = styles.replace('w:asciiTheme="minorHAnsi"', f'w:ascii="{marker}"', 1).encode()
+with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
+    for name, data in parts.items():
+        zf.writestr(name, data)
+PY
+status=0
+"$engine/run-pipeline.sh" --input "$tmp/main.md" --pipeline "$engine/pipeline.yml" \
+    --format docx --bib-mode static --reference-doc "$tmp/absent-reference.docx" \
+    --out-main "$tmp/styled.docx" --out-supplement "$tmp/styled-supplement.docx" \
+    > "$tmp/log" 2>&1 || status=$?
+if [[ $status -ne 0 ]]; then
+    fail "the engine's reference document: the build exited $status: $(tail -2 "$tmp/log" | tr '\n' ' ')"
+elif ! unzip -p "$tmp/styled.docx" word/styles.xml | grep -qF "$marker"; then
+    fail "the engine's reference document: a reference-doc.docx named but not there did not fall back to it"
+fi
 
 # A form for the journal's manuscript the filter does not know, or one asked
 # of the PDF, which is the co-authors' copy and shows everything in place.
