@@ -758,7 +758,9 @@ def check_layout_script(report: Report, paper: Path) -> None:
     spacing; document.xml without a sectPr, which must gain numbered lines and
     a footer with the page number; a footer whose page number sits in a text
     box inside the paragraph of its running line, of which only the text
-    box's paragraph may go when page numbers are off; and a styles.xml with
+    box's paragraph may go when page numbers are off; a relationship naming
+    the footer from the package root, /word/footer1.xml, whose page number
+    must go too; and a styles.xml with
     no w:styles element, which must stop the script with exit 3.
     """
     ref = paper / "reference-doc.docx"
@@ -879,6 +881,26 @@ def check_layout_script(report: Report, paper: Path) -> None:
         ):
             problems.append(
                 f"a page number in a text box: exit {code}, {found.get('footer text')!r}"
+            )
+
+        # A relationship may name its part from the package root, as some
+        # programs write it.
+        rooted = variant(
+            ref,
+            "rooted-target",
+            "word/_rels/document.xml.rels",
+            lambda xml: xml.replace(
+                'Target="footer1.xml"', 'Target="/word/footer1.xml"'
+            ),
+        )
+        code, err, found = layout(rooted, "false")
+        if (
+            code != 0
+            or found.get("page fields")
+            or "Example running footer" not in found.get("footer text", "")
+        ):
+            problems.append(
+                f"a footer named from the package root: exit {code}, {found.get('footer text')!r}"
             )
 
         rootless = variant(
