@@ -10,4 +10,6 @@
 
 ![A PDF with no PNG.](figures/e.pdf){#fig:e}
 
-See @fig:a, @fig:b, @fig:c, @fig:d and @fig:e.
+![A TIFF whose extension is in capitals, with a PNG beside it.](figures/f.TIF){#fig:f}
+
+See @fig:a, @fig:b, @fig:c, @fig:d, @fig:e and @fig:f.
