@@ -43,6 +43,8 @@ OUT_NUMBERING=""
 PLACEMENT_TABLES=""
 PLACEMENT_FIGURES=""
 BIB_MODE=""
+LIVE_STYLE_ID=""
+LIVE_STYLE_FILE=""
 
 # An empty setting in paper.yml expands to a bare flag, which would otherwise
 # consume the next flag as its value and fail somewhere unrelated. A value that
@@ -391,6 +393,8 @@ build_cite_args() {
         local style_request
         style_request=$(printf '%s' "$style_id" | sed -e 's/&lt;/</g' -e 's/&gt;/>/g' \
             -e 's/&quot;/"/g' -e "s/&apos;/'/g" -e 's/&amp;/\&/g')
+        LIVE_STYLE_ID="$style_request"
+        LIVE_STYLE_FILE="$style_file"
         args+=(
             --lua-filter "$ENGINE_ROOT/filters/zotero.lua"
             --metadata "zotero-csl-style=$style_request"
@@ -473,8 +477,14 @@ verify_live_citations() {
         echo "[driver] ERROR: Better BibTeX did not answer the request for citations." >&2
         grep 'could not fetch Zotero items' "$log" \
             | while IFS= read -r line; do echo "[driver]        $line" >&2; done
-        echo "[driver]        The citekeys are not the problem. Bring Zotero's main window" >&2
-        echo "[driver]        to the front and try again; if it persists, update Better BibTeX." >&2
+        if grep 'could not fetch Zotero items' "$log" | grep -q 'CSL style .* not found'; then
+            echo "[driver]        Zotero has no style installed under the id $LIVE_STYLE_ID. Install" >&2
+            echo "[driver]        $LIVE_STYLE_FILE in Zotero once (Settings, Cite, Add from File…)" >&2
+            echo "[driver]        and build again." >&2
+        else
+            echo "[driver]        The citekeys are not the problem. Bring Zotero's main window" >&2
+            echo "[driver]        to the front and try again; if it persists, update Better BibTeX." >&2
+        fi
         exit 6
     fi
 

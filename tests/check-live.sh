@@ -391,6 +391,11 @@ for failure in "status|json-rpc-status|500|curl" "body|json-rpc-body|Internal er
     elif grep -qF "is not in your Zotero library" "$doc/log"; then
         fail "a failed request ($what): the build blamed the keys"
     fi
+    # A style Zotero has not installed is fixed by installing it, and the
+    # build says which file; any other failure is Better BibTeX's.
+    advice="The citekeys are not the problem"
+    [[ "$what" == style ]] && advice="$tmp/apa-local.csl in Zotero once"
+    grep -qF -- "$advice" "$doc/log" || fail "a failed request ($what): the build did not advise: $advice"
 done
 
 # refresh-bib.sh, behind `make bib`, against the stand-in: the collection
