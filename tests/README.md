@@ -158,7 +158,7 @@ Four cases must build and warn. A folder with a `warns-with` file must build as 
 
 `check-driver.sh` calls `run-pipeline.sh` on a document of one sentence with one thing wrong, and asserts the exit code and the message. A `yq` that answers `--version` as kislyuk's does, `yq 3.4.3`, must stop the build with exit 3 and name mikefarah's. A mikefarah `yq` whose answer runs past a pipe's buffer must be accepted: the probe that reads it must read to the end, because under `pipefail` a reader that stops at the first match leaves the writer on a closed pipe, and its death fails the probe. Both are stand-ins first on `PATH` that hand every other call to the real `yq`.
 
-The other steps hold the stops that keep a wrong document from being written, and one fallback: in a copy of the engine that holds `templates/reference-doc.docx`, a build naming a reference document that is not there must be styled by the engine's, marked with a font name of its own. One build must succeed and print what no paper has: a table placeholder with no caption must print "Table 1.", and a reference to it with a prefix and a locator, `[see @tbl:bare, p. 2]`, must print both around "Table 1".
+The other steps hold the stops that keep a wrong document from being written, and one fallback: in a copy of the engine that holds `templates/reference-doc.docx`, a build naming a reference document that is not there must be styled by the engine's, marked with a font name of its own. Every output a build is asked to write, created beforehand as an earlier build's, must be gone after a build that stops: on a missing image, as a DOCX and as a PDF (exit 5), an undefined cross-reference (7), a citation the bibliography lacks in the main text and one only in the supplement, which stops after `main.docx` is written (6), a citation style not on disk, as a DOCX and as a PDF (3), an unknown placement (2) and Typst stopping (1); and a build that succeeds must replace them all. One build must succeed and print what no paper has: a table placeholder with no caption must print "Table 1.", and a reference to it with a prefix and a locator, `[see @tbl:bare, p. 2]`, must print both around "Table 1".
 
 | What is wrong | Exit | The message names |
 |---|---|---|
@@ -358,6 +358,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | reading the results file when no span needs it | `results-cases/no-spans-file-absent` |
 | resolving `results-file` against the working directory instead of `paper.yml`'s folder | `results-cases/` |
 | the driver building on without a `--metadata-file` it was given | `results-cases/paper-yml-absent` |
+| the driver stopping without deleting the DOCX, supplement, numbering file or PDF it was asked to write | the stopped-build steps in `check-driver.sh` |
 | the driver stopping on pandoc's failure with exit 1 instead of 5 | every case with an `exits-with` file, and `check-driver.sh` |
 | a filter stopping the build with `error()`, which pandoc follows with a Lua stack traceback | every case with a `fails-with` file |
 | the live build asking Better BibTeX for its style by the file's name, `vancouver`, rather than the id the file declares, which is the style Zotero has installed | the live-citation build's lookup step under Vancouver |

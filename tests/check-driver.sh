@@ -356,6 +356,52 @@ PATH="$tmp/curl-ready:$PATH" "$DRIVER" --input "$tmp/narrative.md" --pipeline "$
     > "$tmp/log" 2>&1 || status=$?
 expect "an in-text citation in a live build under Vancouver" 5 "@smith2020 is an in-text citation"
 
+# A build that stops removes every output it was asked to write, here each
+# left by an earlier build beforehand: on pandoc's failure (exit 5), on each
+# of the driver's refusals, and on Typst's, and when the supplement stops
+# after the main document was written. A build that succeeds keeps them.
+outs="$tmp/outs"
+mkdir -p "$outs/figures"
+printf 'See @fig:typo.\n' > "$outs/typo.md"
+printf '![A figure.](figures/none.png){#fig:a}\n\nSee @fig:a.\n' > "$outs/image.md"
+printf 'As shown [@smith2020].\n' > "$outs/cites.md"
+printf 'Main text.\n\n# Supplement {#sec:supp}\n\nAs shown [@smith2020].\n' > "$outs/supp-cites.md"
+printf '~~~{=typst}\n#let x =\n~~~\n' > "$outs/bad-typst.md"
+printf 'Main text.\n\n# Supplement {#sec:supp}\n\nMore text.\n' > "$outs/fine.md"
+# leaves <name> <exit> <format> <input> [arguments]: runs the build over stale
+# outputs and asserts its exit and that it left none of them.
+leaves() {
+    local name="$1" want="$2" format="$3" input="$4" file left=()
+    shift 4
+    local files=("$outs/main.docx" "$outs/supplement.docx" "$outs/numbering.tsv")
+    [[ "$format" == typst ]] && files=("$outs/main.pdf")
+    for file in "${files[@]}"; do printf 'stale\n' > "$file"; done
+    status=0
+    "$DRIVER" --input "$outs/$input" --pipeline "$PIPELINE" --format "$format" --bib-mode static \
+        --out-main "$outs/main.docx" --out-supplement "$outs/supplement.docx" \
+        --out-numbering "$outs/numbering.tsv" --out "$outs/main.pdf" "$@" > "$tmp/log" 2>&1 || status=$?
+    for file in "${files[@]}"; do [[ -e "$file" ]] && left+=("$(basename "$file")"); done
+    if [[ $status -ne $want ]]; then
+        fail "a stopped build ($name): exited $status, not $want: $(grep -i error "$tmp/log" | head -2 | tr '\n' ' ')"
+    elif [[ $want -ne 0 ]] && [[ ${#left[@]} -gt 0 ]]; then
+        fail "a stopped build ($name): left ${left[*]}"
+    elif [[ $want -eq 0 ]] && [[ ${#left[@]} -ne ${#files[@]} ]]; then
+        fail "a build that succeeds ($name): wrote ${left[*]:-nothing}, not all of ${files[*]##*/}"
+    fi
+}
+leaves "an image whose file is missing, DOCX" 5 docx image.md
+leaves "an image whose file is missing, PDF" 5 typst image.md
+leaves "an undefined cross-reference" 7 docx typo.md
+leaves "a citation the bibliography lacks" 6 docx cites.md
+leaves "a citation the supplement's bibliography lacks" 6 docx supp-cites.md
+leaves "an absent citation style, DOCX" 3 docx fine.md --csl "$tmp/nosuch.csl"
+leaves "an absent citation style, PDF" 3 typst fine.md --csl "$tmp/nosuch.csl"
+leaves "an unknown placement" 2 docx fine.md --placement-tables middle
+leaves "Typst stopping" 1 typst bad-typst.md
+leaves "a manuscript that builds, DOCX" 0 docx fine.md
+leaves "a manuscript that builds, PDF" 0 typst fine.md
+grep -qx stale "$outs/main.docx" && fail "a build that succeeds: left the earlier main.docx in place"
+
 if [[ ${#failures[@]} -gt 0 ]]; then
     echo "[tests] FAIL driver — its refusals"
     for f in "${failures[@]}"; do echo "       $f"; done

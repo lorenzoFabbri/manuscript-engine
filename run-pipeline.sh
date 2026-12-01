@@ -45,6 +45,24 @@ PLACEMENT_FIGURES=""
 BIB_MODE=""
 LIVE_STYLE_ID=""
 LIVE_STYLE_FILE=""
+PANDOC_LOG=""
+
+# A build that stops removes every output it was asked to write, so build/
+# never holds a document that looks current and is an earlier build's, or one
+# half-checked: pandoc writes the DOCX before the driver reads its log, and a
+# supplement can fail after the main document was written. The temporary log
+# goes on every exit.
+on_exit() {
+    local status=$? file
+    [[ -n "$PANDOC_LOG" ]] && rm -f "$PANDOC_LOG"
+    if [[ $status -ne 0 ]]; then
+        for file in "$OUT" "$OUT_MAIN" "$OUT_SUPPLEMENT" "$OUT_NUMBERING"; do
+            [[ -n "$file" ]] && rm -f "$file"
+        done
+    fi
+    return 0
+}
+trap on_exit EXIT
 
 # An empty setting in paper.yml expands to a bare flag, which would otherwise
 # consume the next flag as its value and fail somewhere unrelated. A value that
@@ -554,10 +572,8 @@ verify_live_citations() {
 # Pandoc writes the document to --output, so its stdout carries only filter
 # diagnostics. In a live-citation build those are the difference between a usable
 # handoff document and a broken one, so they are captured rather than printed.
-# The log is removed on exit, so every way the build stops, including those
-# inside verify_live_citations, removes it.
-PANDOC_LOG=""
-trap 'rm -f "$PANDOC_LOG"' EXIT
+# The log is removed on exit, by the trap set at the top, so every way the
+# build stops, including those inside verify_live_citations, removes it.
 run_pandoc() {
     local out="$1"; shift
     local log
