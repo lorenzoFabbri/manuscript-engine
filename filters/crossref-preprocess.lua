@@ -16,7 +16,12 @@ Runs BEFORE pandoc-crossref, and handles the two cases it leaves alone.
    supplementary and numbered S1, S2, … separately from the main sequence.
    pandoc-crossref has no appendix numbering, so supplementary figures have
    their identifier cleared to keep them out of the main sequence, and
-   references to them are resolved to text here.
+   references to them are resolved to text here. A supplementary figure in
+   panels, a div labelled fig: holding figures, is made here what
+   pandoc-crossref makes of one in the main text: one figure, Figure S2,
+   holding its panels captioned a, b, …, whose caption is the one the author
+   wrote followed by each panel's after its letter, as crossref.yml shapes
+   the main text's; a reference to a panel reads "Figure S2a".
 
 Captions keep their inline structure: the label is prepended to what the
 author wrote, so emphasis, maths and citations inside a caption survive to
@@ -27,7 +32,9 @@ another div is numbered like any other.
 local main_tbl_count = 0
 local supp_fig_count = 0
 local supp_tbl_count = 0
-local items = {}  -- id → { kind = "fig"|"tbl"|"main_tbl", num = N }
+-- id → { kind = "fig"|"tbl"|"main_tbl", num = N }, a panel figure's with
+-- panel = true, and a panel's { kind = "panel", num = N, letter = "a" }.
+local items = {}
 
 --- Number a table, placeholder or real, if its identifier makes it one.
 local function number_table(identifier, in_supp)
@@ -46,11 +53,34 @@ local function catalog(doc)
     local in_supp = false
 
     doc:walk({
+        traverse = "topdown",
+
         Header = function(el)
             if el.identifier == "sec:supp" then in_supp = true end
         end,
 
-        Div = function(el) number_table(el.identifier, in_supp) end,
+        -- A supplementary panel figure is one figure, and its panels are
+        -- lettered within it rather than numbered.
+        Div = function(el)
+            if in_supp and el.identifier:match("^fig:") then
+                supp_fig_count = supp_fig_count + 1
+                items[el.identifier] = { kind = "fig", num = supp_fig_count, panel = true }
+                local count = 0
+                for _, block in ipairs(el.content) do
+                    if block.t == "Figure" then
+                        count = count + 1
+                        if block.identifier:match("^fig:") then
+                            items[block.identifier] = {
+                                kind = "panel", num = supp_fig_count,
+                                letter = string.char(string.byte("a") + count - 1),
+                            }
+                        end
+                    end
+                end
+                return nil, false
+            end
+            number_table(el.identifier, in_supp)
+        end,
 
         Table = function(el) number_table(el.identifier, in_supp) end,
 
@@ -92,9 +122,58 @@ end
 --- The text a reference to a numbered item resolves to. `[-@tbl:x]` asks
 --- pandoc-crossref for the number alone, and gets it here too.
 local function reference_for(info, mode)
-    local num = (info.kind == "main_tbl" and "" or "S") .. info.num
+    local num = (info.kind == "main_tbl" and "" or "S") .. info.num .. (info.letter or "")
     if mode == "SuppressAuthor" then return num end
-    return (info.kind == "fig" and "Figure " or "Table ") .. num
+    local figure = info.kind == "fig" or info.kind == "panel"
+    return (figure and "Figure " or "Table ") .. num
+end
+
+-- DOCX readers show an image's alt text, so it carries the caption too. Only
+-- plain text survives that round trip, and a citation key is noise once
+-- rendered, so citations are dropped rather than stringified into it.
+local function with_alt_text(figure, caption)
+    local alt = pandoc.utils.stringify(
+        pandoc.Pandoc(caption):walk({
+            Cite = function() return {} end
+        }).blocks
+    ):gsub("%s+", " "):gsub("%s+([.,;:])", "%1")
+    figure.content = figure.content:walk({
+        Image = function(img)
+            img.caption = pandoc.Inlines({ pandoc.Str(alt) })
+            return img
+        end
+    })
+    return figure
+end
+
+-- A supplementary panel figure as one figure holding its panels: its
+-- caption is the last paragraph the author wrote in the div, after the bold
+-- label, followed by each panel's caption after its letter.
+local function panel_figure(div, info)
+    local content, caption = pandoc.Blocks({}), pandoc.Inlines({})
+    for i, block in ipairs(div.content) do
+        if i == #div.content and (block.t == "Para" or block.t == "Plain") then
+            caption:extend(block.content)
+        else
+            content:insert(block)
+        end
+    end
+    content:walk({
+        Figure = function(panel)
+            local panel_info = items[panel.attributes["data-orig-id"] or ""]
+            if panel_info and panel_info.caption then
+                local words = pandoc.utils.blocks_to_inlines(panel_info.caption)
+                if #words > 0 then
+                    caption:extend({ pandoc.Space(), pandoc.Str("(" .. panel_info.letter .. ")"),
+                        pandoc.Space() })
+                    caption:extend(words)
+                end
+            end
+        end,
+    })
+    local long = prefix_caption(pandoc.Blocks({ pandoc.Plain(caption) }), label_for(info))
+    return pandoc.Figure(content, { long = long },
+        pandoc.Attr("", {}, { ["data-orig-id"] = div.identifier }))
 end
 
 -- pandoc-crossref reads `@Tbl:x` as `@tbl:x` with its prefix capitalised. The
@@ -113,6 +192,7 @@ local function transform(doc)
         Div = function(el)
             local info = el.identifier and items[el.identifier]
             if not info then return nil end
+            if info.panel then return panel_figure(el, info) end
             el.content = prefix_caption(el.content, label_for(info))
             return el
         end,
@@ -131,23 +211,19 @@ local function transform(doc)
             local info = el.identifier and items[el.identifier]
             if not info then return nil end
 
-            el.caption.long = prefix_caption(el.caption.long, label_for(info))
-
-            -- DOCX readers show the image's alt text, so it carries the
-            -- caption too. Only plain text survives that round trip, and a
-            -- citation key is noise once rendered, so citations are dropped
-            -- rather than stringified into it.
-            local alt = pandoc.utils.stringify(
-                pandoc.Pandoc(el.caption.long):walk({
-                    Cite = function() return {} end
-                }).blocks
-            ):gsub("%s+", " "):gsub("%s+([.,;:])", "%1")
-            el.content = el.content:walk({
-                Image = function(img)
-                    img.caption = pandoc.Inlines({ pandoc.Str(alt) })
-                    return img
-                end
-            })
+            if info.kind == "panel" then
+                -- The panel's own caption joins the figure's, and the panel
+                -- is captioned with its letter, as pandoc-crossref captions
+                -- one in the main text.
+                info.caption = el.caption.long
+                el = with_alt_text(el, pandoc.Blocks({ pandoc.Plain(prefix_inlines(
+                    pandoc.utils.blocks_to_inlines(info.caption),
+                    "Figure S" .. info.num .. info.letter .. ".")) }))
+                el.caption.long = pandoc.Blocks({ pandoc.Plain({ pandoc.Str(info.letter) }) })
+            else
+                el.caption.long = prefix_caption(el.caption.long, label_for(info))
+                el = with_alt_text(el, el.caption.long)
+            end
 
             -- Cleared so pandoc-crossref leaves it out of the main sequence.
             el.attributes["data-orig-id"] = el.identifier

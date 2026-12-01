@@ -6,6 +6,7 @@ Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. 
 
 ## Unreleased
 
+- A figure in panels in the supplement is Figure S2, with its panels Figure S2a and S2b, captioned as one in the main text is. Each panel was numbered as a supplementary figure of its own, Figure S2 and S3, and the figure itself took the next number of the main text, Figure 4, so every later supplementary figure was misnumbered too.
 - A figure in panels is captioned as every figure is, "**Figure 2.** Exposure by year. (a) Men. (b) Women.", where it read "Figure 2. Exposure by year.. a — Men., b — Women." without the bold label; end the caption you write with its full stop. A reference to a panel prints "Figure 2a" rather than "Figure 2 (a)", and `build/numbering.tsv` lists the figure, which it left out, and each of its panels.
 - A heading labelled `{#sec:supp}` with nothing after it, as paper-template's `main.md` ends, gives no supplementary DOCX, and `make submit` sends none, where both held the heading alone and the bundle carried it as `supplementary-material.docx`. The build says that nothing follows the heading. Write the supplement under it and both come back.
 - An author's institute given by its number, `institute: [2]`, is the second institute `paper.yml` declares, and one given by a declared institute's name is that institute. The first printed an affiliation named "2" under a number of its own, and the second listed the institute twice, under two numbers.

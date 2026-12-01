@@ -2172,12 +2172,29 @@ A figure in two panels.
 ![The third figure.](figures/three.png){#fig:three}
 
 As @fig:one, @fig:panel, @fig:pa and @fig:three show.
+
+# Supplementary material {#sec:supp}
+
+![A supplementary figure.](figures/s1.png){#fig:s1}
+
+::: {#fig:spanel}
+![The first supplementary panel.](figures/sa.png){#fig:sa}
+
+![The second supplementary panel.](figures/sb.png){#fig:sb}
+
+A supplementary figure in two panels.
+:::
+
+See @fig:spanel and @fig:sb.
 """
 PANEL_FIGURES = {
     "one": (200, 20, 20),
     "pa": (20, 200, 20),
     "pb": (20, 20, 200),
     "three": (200, 200, 20),
+    "s1": (20, 200, 200),
+    "sa": (200, 20, 200),
+    "sb": (90, 90, 90),
 }
 
 
@@ -2203,10 +2220,29 @@ def check_panel_figures(report: Report, paper: Path) -> None:
         "Figure2a.png": art["figures/pa.png"],
         "Figure2b.png": art["figures/pb.png"],
         "Figure3.png": art["figures/three.png"],
+        "FigureS1.png": art["figures/s1.png"],
+        "FigureS2a.png": art["figures/sa.png"],
+        "FigureS2b.png": art["figures/sb.png"],
     }
     legend = (
         "Figure 2. A figure in two panels. (a) The first panel. (b) The second panel."
     )
+    supp_legends = [
+        "Figure S1. A supplementary figure.",
+        (
+            "Figure S2. A supplementary figure in two panels. (a) The first supplementary "
+            "panel. (b) The second supplementary panel."
+        ),
+    ]
+
+    def captions(built: Path) -> list[str]:
+        if not built.is_file():
+            return []
+        return [
+            text.replace(" ", " ")
+            for style, text, _ in docx_paragraphs(built)
+            if text and (style == "ImageCaption" or text.startswith(("As ", "See ")))
+        ]
 
     def build(
         tmp: str, form: str, target: str
@@ -2247,8 +2283,14 @@ def check_panel_figures(report: Report, paper: Path) -> None:
         copy, result = build(tmp, "inline", "docx")
         record = copy / "build" / "numbering.tsv"
         rows = record.read_text().splitlines() if record.is_file() else []
-        built = copy / "build" / "main.docx"
-        paragraphs = docx_paragraphs(built) if built.is_file() else []
+        main = captions(copy / "build" / "main.docx")
+        supplement = captions(copy / "build" / "supplement.docx")
+        alt = []
+        if (copy / "build" / "supplement.docx").is_file():
+            with zipfile.ZipFile(copy / "build" / "supplement.docx") as archive:
+                xml = archive.read("word/document.xml").decode("utf-8", "replace")
+            alt = re.findall(r'<wp:docPr [^>]*descr="([^"]*)"', xml)
+        # Under each panel's image, its letter in the caption style.
         report.check(
             result.returncode == 0
             and rows
@@ -2258,18 +2300,37 @@ def check_panel_figures(report: Report, paper: Path) -> None:
                 "fig:pa\tFigure 2a",
                 "fig:pb\tFigure 2b",
                 "fig:three\tFigure 3",
+                "fig:s1\tFigure S1",
+                "fig:spanel\tFigure S2",
+                "fig:sa\tFigure S2a",
+                "fig:sb\tFigure S2b",
             ]
-            and ("ImageCaption", legend) in [(s, t) for s, t, _ in paragraphs]
-            and any(
-                # A reference joins its word to its number with a no-break
-                # space.
-                t.replace(" ", " ")
-                == "As Figure 1, Figure 2, Figure 2a and Figure 3 show."
-                for _, t, _ in paragraphs
-            ),
-            "a panel figure's caption, references and numbering record",
-            f"exit {result.returncode}; numbering {rows}; captions "
-            f"{[t for s, t, _ in paragraphs if s == 'ImageCaption']}\n{result.stderr[-300:]}",
+            and main
+            == [
+                "Figure 1. The first figure.",
+                "a",
+                "b",
+                legend,
+                "Figure 3. The third figure.",
+                "As Figure 1, Figure 2, Figure 2a and Figure 3 show.",
+            ]
+            and supplement
+            == [
+                supp_legends[0],
+                "a",
+                "b",
+                supp_legends[1],
+                "See Figure S2 and Figure S2b.",
+            ]
+            and alt[1:3]
+            == [
+                "Figure S2a. The first supplementary panel.",
+                "Figure S2b. The second supplementary panel.",
+            ],
+            "a panel figure's caption, references and numbering record, "
+            "in the main text and the supplement",
+            f"exit {result.returncode}; numbering {rows}; main {main}; "
+            f"supplement {supplement}; alt text {alt}\n{result.stderr[-300:]}",
         )
     for form in ("end", "separate"):
         with tempfile.TemporaryDirectory() as tmp:
@@ -2295,16 +2356,22 @@ def check_panel_figures(report: Report, paper: Path) -> None:
                 else []
             )
             numbers = [re.match(r"Figure (\d+)\.", text) for text in legends]
+            supplement = [
+                text
+                for text in captions(copy / "build" / "submission" / "supplement.docx")
+                if text.startswith("Figure") or len(text) == 1
+            ]
             report.check(
                 result.returncode == 0
                 and sent == want
                 and [m.group(1) if m else text for m, text in zip(numbers, legends)]
                 == ["1", "2", "3"]
-                and legends[1] == legend,
+                and legends[1] == legend
+                and supplement == supp_legends,
                 f"figures {form}: a panel figure is sent as Figure2a and Figure2b, "
-                "its caption the one legend",
-                f"exit {result.returncode}; sent {sorted(sent)}; legends {legends}\n"
-                f"{result.stderr[-300:]}",
+                "or FigureS2a and FigureS2b, its caption the one legend",
+                f"exit {result.returncode}; sent {sorted(sent)}; legends {legends}; "
+                f"supplement {supplement}\n{result.stderr[-300:]}",
             )
     with tempfile.TemporaryDirectory() as tmp:
         for cap, code in ((3, 0), (2, 5)):
