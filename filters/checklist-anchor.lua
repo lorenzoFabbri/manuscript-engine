@@ -29,7 +29,8 @@
   the anchor replaces one. What it will not replace is an identifier the rest
   of the pipeline resolves against: `sec:supp`, `tbl:…`, `fig:…`, `eq:…`,
   `lst:…`. Tag one of those and the anchor is skipped rather than breaking the
-  document.
+  document, and the build warns, naming the class, the label and the line, and
+  how to anchor the block: wrap it in a div that carries the class.
 
   In a DOCX the anchor is a Word bookmark named after the class, which is what
   a checklist entry `#checklist-strobe-2` sends a reader to look up. From pandoc
@@ -99,12 +100,19 @@ local function add_bookmark(el, name)
   end
 end
 
+-- Each class left without an anchor because its block's label is reserved,
+-- with that label, in document order.
+local skipped = {}
+
 --- Attach the anchor, unless doing so would take an identifier the rest of the
 --- pipeline needs.
 local function anchor(el)
   local tag = find_checklist_class(el.classes)
   if tag == nil then return nil end
-  if is_reserved(el.identifier) then return nil end
+  if is_reserved(el.identifier) then
+    table.insert(skipped, { class = tag, label = el.identifier })
+    return nil
+  end
   el.identifier = tag
   add_bookmark(el, tag)
   return el
@@ -183,6 +191,22 @@ local function Para(el)
   return div
 end
 
+--- Warn about each class left without an anchor, once per build: the DOCX's
+--- supplementary pass sees the same document as its main pass.
+local function warn_skipped(doc)
+  if doc.meta["include-main"] == false then return nil end
+  local name = PANDOC_STATE.input_files[1] or "the manuscript"
+  for _, item in ipairs(skipped) do
+    local lines = lines_of(item.class)
+    local where = #lines == 0 and "" or
+      ((#lines == 1 and "line " or "lines ") .. table.concat(lines, ", ") .. ": ")
+    io.stderr:write("[checklists] WARNING " .. name .. ", " .. where .. "." .. item.class ..
+      " is on {#" .. item.label .. "}, a label cross-references need, so it gets no anchor;" ..
+      " wrap the block in ::: {." .. item.class .. "} to anchor it\n")
+  end
+  return nil
+end
+
 return {
   { Pandoc = check_unique },
   {
@@ -190,4 +214,5 @@ return {
     Div = function(el) return anchor(el) end,
     Para = Para,
   },
+  { Pandoc = warn_skipped },
 }

@@ -1,0 +1,2 @@
+line 5: .checklist-strobe-5 is on {#sec:methods}, a label cross-references need, so it gets no anchor; wrap the block in ::: {.checklist-strobe-5} to anchor it
+line 9: .checklist-strobe-14 is on {#tbl:baseline}, a label cross-references need, so it gets no anchor; wrap the block in ::: {.checklist-strobe-14} to anchor it

@@ -6,6 +6,7 @@ Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. 
 
 ## Unreleased
 
+- A checklist class on a heading or div whose label a cross-reference needs, such as `# Methods {#sec:methods .checklist-strobe-5}`, is warned about, naming the class, the label and the line, and saying to wrap the block in `::: {.checklist-strobe-5}`. The block got no anchor, since the anchor would have replaced the label, and the build said nothing, so the checklist pointed at a bookmark the document did not have.
 - The PDF prints a note to a co-author without a date as `[AL: the note]`. It printed empty parentheses after it, `[AL: the note ()]`.
 - `make check` tests that a note to a co-author holding a double quote or a backslash, such as a Windows path, is printed in the PDF as written. The PDF writes a note as a Typst string, which a double quote ends and a backslash turns into an escape, `\n` into a new line; the escaping that prevents both was not tested.
 - `make check` tests that the bibliography the engine places, in a manuscript without a `{#refs}` div, is headed with `reference-section-title` from `paper.yml` when it is set, once, in the DOCX and the PDF, and that the supplement's list is not headed with it. The setting was not tested, and the checks assumed the heading read References.

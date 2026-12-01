@@ -136,6 +136,8 @@ Any file in `tables/` for a placeholder other than its Word file, such as `table
 
 A reporting-checklist class, such as `{.checklist-strobe-2}`, on two blocks stops the build with exit 5, naming the class and both lines. The class becomes a Word bookmark, and Word keeps only one of two bookmarks with the same name, so a checklist entry would send the reader to whichever it kept.
 
+A checklist class on a heading or div whose label a cross-reference needs, such as `# Methods {#sec:methods .checklist-strobe-5}`, gets no anchor, since the anchor would take the label's place; the build warns, naming the class, the label and the line. Wrap the block in a div that carries the class, `::: {.checklist-strobe-5}`, to anchor it.
+
 A figure or table number typed into the prose, such as "Table 3", "Figure S2" or "Tables 2 and 3", is warned about without stopping the build, with its line and the label to write, `@tbl:sensitivity`, when an item of the document prints that number. A typed number stays as written when the item it meant moves, where `@tbl:sensitivity` follows it. The build only warns, because "Table 2 of Smith et al." means another paper's table. Code, maths and cross-references are not read.
 
 ## Notes to co-authors
