@@ -6,6 +6,7 @@ Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. 
 
 ## Unreleased
 
+- `make check` tests what the build says of a result key that resolves to nothing at the top level of the results file, in an empty object, and in an object of more than eight members, of which it names eight and counts the rest. Only a key missing from a small object, and one running through a number, were tested.
 - A figure or table number typed with Markdown's non-breaking space, `Table\ 3`, is warned about with its line, as one typed with a space is. The warning gave no line, since the backslash in the source stopped the search for it.
 - `make check` tests that a figure whose extension is written in capitals, `figures/dag.TIF`, is shown through the PNG beside it like `figures/dag.tif`. It was not tested; without it Typst stops the PDF on the TIFF.
 - An image given by an absolute path, `![](/Users/me/paper/figures/flow.png)`, stops `make docx`, `make pdf` and `make docx-live` with exit 5, naming the path and its line. The DOCX built and the PDF stopped with Typst's "file not found", since Typst reads an absolute path from the top of the document's folder; give the path from the folder `main.md` is in, `figures/flow.png`.

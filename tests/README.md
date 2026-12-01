@@ -326,6 +326,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | rounding half up instead of as `printf` | results printed |
 | a hyphen-minus for negative values, or no thousands separator | results printed |
 | accepting a missing or malformed `digits`, a key that resolves to nothing, a value that is not a number, or a file that is not JSON | the matching case in `results-cases/` |
+| `fill-results.lua` not saying where a key resolves to nothing: at the top level, in an empty object, or in one of more than eight members, which it names eight of | `results-cases/key-resolves-to-nothing` |
 | looking up a span that holds no key, `[]{.result digits=2}`, as a key | `results-cases/key-empty` |
 | reading a results file whose top level is a JSON array as an object | `results-cases/results-file-array` |
 | reading the results file when no span needs it | `results-cases/no-spans-file-absent` |

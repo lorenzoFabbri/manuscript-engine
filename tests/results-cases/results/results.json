@@ -3,8 +3,25 @@
     "rr": 0.87136,
     "label": "0.87",
     "not_estimated": null,
-    "unboxed": [0.8],
-    "subgroups": {"women": 0.91},
-    "converged": true
+    "unboxed": [
+      0.8
+    ],
+    "subgroups": {
+      "women": 0.91
+    },
+    "converged": true,
+    "empty": {},
+    "many": {
+      "a": 0.0,
+      "b": 0.1,
+      "c": 0.2,
+      "d": 0.3,
+      "e": 0.4,
+      "f": 0.5,
+      "g": 0.6,
+      "h": 0.7,
+      "i": 0.8,
+      "j": 0.9
+    }
   }
 }

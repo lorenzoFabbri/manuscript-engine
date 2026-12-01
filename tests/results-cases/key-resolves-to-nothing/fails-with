@@ -1,2 +1,5 @@
 line 3: primary.hr resolves to nothing: primary has no member hr
 line 5: primary.rr.lower resolves to nothing: primary.rr is a number, so it has no member lower
+line 7: secondary.rr resolves to nothing: the top level has no member secondary; it has primary
+line 9: primary.empty.rr resolves to nothing: primary.empty has no member rr; it is empty
+line 11: primary.many.k resolves to nothing: primary.many has no member k; it has a, b, c, d, e, f, g, h and 2 more
