@@ -10,7 +10,7 @@ author's file is only read.
 Usage:
     reference_layout.py --out <copy.docx> [--source <reference.docx>]
         --line-numbers true|false --line-spacing single|1.5|double
-        --page-numbers true|false
+        --page-numbers true|false [--update-fields true|false]
 
 Without --source, pandoc's built-in reference document is the source, read
 with `pandoc --print-default-data-file reference.docx`.
@@ -19,7 +19,9 @@ Pandoc takes three things from a reference document that carry the layout:
 the section properties at the end of word/document.xml, which hold line
 numbering and point at the footers; the footer parts themselves; and
 word/styles.xml, whose default paragraph properties set the line spacing of
-every style that does not set its own. Each is rewritten as text rather than
+every style that does not set its own. It also takes word/settings.xml, where
+--update-fields true asks Word to update the document's fields when it opens
+it, so a table of contents, which pandoc writes as an empty field, is filled. Each is rewritten as text rather than
 through an XML library, because ElementTree renames namespace prefixes and
 Word refuses a part whose mc:Ignorable attribute names a prefix that is gone.
 
@@ -78,6 +80,30 @@ SECTPR_ORDER = [
     "printerSettings",
     "sectPrChange",
 ]
+# The children of w:settings that WordprocessingML puts after updateFields.
+SETTINGS_AFTER_UPDATE_FIELDS = [
+    "updateFields",
+    "hdrShapeDefaults",
+    "footnotePr",
+    "endnotePr",
+    "compat",
+    "docVars",
+    "rsids",
+    "attachedSchema",
+    "themeFontLang",
+    "clrSchemeMapping",
+    "doNotIncludeSubdocsInStats",
+    "doNotAutoCompressPictures",
+    "forceUpgrade",
+    "captions",
+    "readModeInkLockDown",
+    "smartTagType",
+    "shapeDefaults",
+    "doNotEmbedSmartTags",
+    "decimalSymbol",
+    "listSeparator",
+]
+
 PPR_ORDER = [
     "pStyle",
     "keepNext",
@@ -300,6 +326,28 @@ def relationships(rels: str) -> dict[str, tuple[str, str]]:
     return found
 
 
+def set_update_fields(pkg: Package, update: bool) -> None:
+    """Ask Word to update fields on opening, or not."""
+    name = "word/settings.xml"
+    if name not in pkg.parts:
+        if not update:
+            return
+        raise ValueError(f"{name} is missing")
+    text = pkg.text(name)
+    settings = element(text, "settings")
+    if settings is None:
+        raise ValueError(f"{name} has no w:settings element")
+    edited = without(settings.group(0), "updateFields")
+    if update:
+        edited = insert_child(
+            edited,
+            '<w:updateFields w:val="true"/>',
+            "updateFields",
+            SETTINGS_AFTER_UPDATE_FIELDS,
+        )
+    pkg.put(name, text[: settings.start()] + edited + text[settings.end() :])
+
+
 def apply_layout(
     pkg: Package, line_numbers: bool, spacing: str, page_numbers: bool
 ) -> None:
@@ -411,6 +459,7 @@ def main() -> None:
     parser.add_argument("--line-numbers", type=boolean, required=True)
     parser.add_argument("--line-spacing", choices=sorted(SPACING), required=True)
     parser.add_argument("--page-numbers", type=boolean, required=True)
+    parser.add_argument("--update-fields", type=boolean, default=False)
     args = parser.parse_args()
 
     with tempfile.TemporaryDirectory(dir=args.out.parent) as tmp:
@@ -426,6 +475,7 @@ def main() -> None:
         try:
             pkg = Package(source)
             apply_layout(pkg, args.line_numbers, args.line_spacing, args.page_numbers)
+            set_update_fields(pkg, args.update_fields)
         except (zipfile.BadZipFile, KeyError, ValueError, UnicodeDecodeError) as err:
             sys.stderr.write(
                 f"[layout] ERROR: {source} cannot be read as a Word document: {err}\n"

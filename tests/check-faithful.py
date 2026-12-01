@@ -683,6 +683,34 @@ def check_word_layout(report: Report, paper: Path, docx: Path, label: str) -> No
     )
 
 
+def check_update_fields(report: Report, paper: Path, docx: Path, label: str) -> None:
+    """A DOCX asks Word to update its fields on opening exactly when paper.yml
+    asks for a table of contents, which pandoc writes as an empty field."""
+    toc = (
+        subprocess.run(
+            ["yq", "-r", ".toc // false", str(paper / "paper.yml")],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        == "true"
+    )
+    with zipfile.ZipFile(docx) as archive:
+        settings = archive.read("word/settings.xml").decode("utf-8")
+    asks = re.findall(r"<w:updateFields\b[^>]*>", settings)
+    report.check(
+        (
+            len(asks) == 1
+            and re.fullmatch(r'<w:updateFields w:val="true"\s*/>', asks[0]) is not None
+        )
+        if toc
+        else not asks,
+        f"{label} asks Word to update its fields on opening "
+        + ("as toc: true needs" if toc else "only with toc: true"),
+        f"settings.xml has {asks or 'no updateFields'}",
+    )
+
+
 def check_reference_doc_kept(report: Report, paper: Path) -> None:
     """The author's reference document is read, never written, and only the
     paragraph that prints the page number leaves its footer.
@@ -3812,6 +3840,7 @@ def main() -> None:
     check_checklist_anchors(report, paper, main_docx)
     check_no_leakage(report, main_docx)
     check_word_layout(report, paper, main_docx, "main")
+    check_update_fields(report, paper, main_docx, "main")
     check_reference_doc_kept(report, paper)
     check_layout_script(report, paper)
     check_writer_settings(report, paper, main_docx)
@@ -3862,6 +3891,7 @@ def main() -> None:
         check_correspondence(report, paper, supplement, "supplement")
         check_caption_styles(report, supplement, "supplement")
         check_word_layout(report, paper, supplement, "supplement")
+        check_update_fields(report, paper, supplement, "supplement")
         check_tables_in_place(report, paper, supplement, "supplement")
         check_results(report, paper, supplement, "supplement", supp_src)
         check_comments(report, supp_src, supplement, "supplement")

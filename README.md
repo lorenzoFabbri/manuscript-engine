@@ -84,6 +84,8 @@ build:
 
 Any other value stops `make docx`, `make pdf`, `make docx-live` and `make submit` with exit 3, naming the setting and the values it takes. In the DOCX the layout is written into a copy of the reference document in force, `build/reference-layout.docx`, and the DOCX is built against the copy; a `reference-doc.docx` beside `paper.yml` is read and never changed. `templates/README.md` says what the copy changes. In the PDF the Typst theme sets the layout.
 
+A table of contents, `toc: true` in `paper.yml`, is a field in the DOCX that Word fills. Word asks on opening whether to update the document's fields; Yes fills the contents, and No leaves it empty until it is updated from its right-click menu.
+
 ## Citation style
 
 `build.csl` in `paper.yml` names the citation style, for every build. It is either one of the four styles the engine ships, `ama`, `apa`, `nature` and `vancouver`, which `styles/README.md` describes, or the path to a `.csl` file of the paper's own, from the folder `paper.yml` is in:

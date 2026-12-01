@@ -215,14 +215,19 @@ layout_settings() {
 
 # Pandoc takes the DOCX's page layout from the reference document, so the
 # layout goes into a copy of whichever one is in force, written beside the
-# DOCX; the author's own file is only read.
+# DOCX; the author's own file is only read. Pandoc writes a table of contents
+# as a field for Word to fill, so a document with toc: true asks Word to
+# update its fields on opening; without that the contents opens empty.
 layout_reference() {
-    local out
+    local out toc=false
     out="$(dirname "$OUT_MAIN")/reference-layout.docx"
+    if [[ -n "$METADATA_FILE" ]] && [[ "$(yq -r '.toc // false' "$METADATA_FILE" 2>/dev/null)" == true ]]; then
+        toc=true
+    fi
     if ! python3 "$ENGINE_ROOT/reference_layout.py" \
         ${REFERENCE_DOC:+--source} ${REFERENCE_DOC:+"$REFERENCE_DOC"} --out "$out" \
         --line-numbers "$LINE_NUMBERS" --line-spacing "$LINE_SPACING" \
-        --page-numbers "$PAGE_NUMBERS"; then
+        --page-numbers "$PAGE_NUMBERS" --update-fields "$toc"; then
         echo "[driver] ERROR: could not write the page layout into a copy of ${REFERENCE_DOC:-the reference document pandoc supplies}" >&2
         exit 3
     fi
