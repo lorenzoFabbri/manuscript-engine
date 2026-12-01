@@ -3220,7 +3220,16 @@ def check_packager_stops(report: Report, paper: Path) -> None:
         # The main text gains a figure, whose caption is counted once though
         # pandoc holds it twice, as the caption and as the image's text.
         keys = cited_from_source(paper)
-        figured = source + "\n![A caption of six words.](figures/w.png){#fig:w}\n"
+        # It also gains an abstract written as a div, which is counted as the
+        # abstract in place of paper.yml's, and a supplement, which neither
+        # count includes.
+        abstract = "Five words of the abstract."
+        figured = (
+            f"::: {{.style-abstract}}\n{abstract}\n:::\n\n"
+            + source
+            + "\n![A caption of six words.](figures/w.png){#fig:w}\n"
+            + "\n# Supplementary Material {#sec:supp}\n\nWords the main text leaves out.\n"
+        )
         text_files = {"main.md": figured.encode(), "figures/w.png": b"w"}
         for limit, count, says, files in (
             (
@@ -3229,6 +3238,7 @@ def check_packager_stops(report: Report, paper: Path) -> None:
                 "abstract is {n} words",
                 None,
             ),
+            ("abstract", len(words_of(abstract)), "abstract is {n} words", text_files),
             (
                 "main_text",
                 len(main_text_words(figured)),
