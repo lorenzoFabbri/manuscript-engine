@@ -194,7 +194,7 @@ The other steps hold the stops that keep a wrong document from being written, an
 | `build.journal` empty, or naming no profile | `submit` | no journal is named, or which has no profile |
 | `build.zotero-collection` empty | `bib` | to set it |
 
-Then the targets whose work is another program's. `make lint` must run the yamllint version `linters.mk` pins, through `uvx`, with the engine's `.yamllint`, on the document's `paper.yml`, and fail when it fails; a stand-in `uvx` records each call. `make check` must run the engine's `tests/run-tests.sh`, read from `make -n`, since running the suite from inside the suite would not end, and `make clean` must remove `build/` and say so. An `ENGINE` given as an absolute path must build.
+Then the targets whose work is another program's. `make lint` must run the yamllint version `linters.mk` pins, through `uvx`, with the engine's `.yamllint`, on the document's `paper.yml`, and fail when it fails; a stand-in `uvx` records each call. `make check` must run the engine's `tests/run-tests.sh`, read from `make -n`, since running the suite from inside the suite would not end, and `make clean` must remove `build/` and say so. A target the document's Makefile adds after the include must see `ROOT` as the document's folder, `ENGINE_DIR` as the engine's, and the pinned `SHELLCHECK` and `YAMLLINT`. An `ENGINE` given as an absolute path must build.
 
 At the root of a study of two documents, through `study.mk`: an empty `ENGINE` must be named, `make alpha` must build that document's DOCX and PDF and not the other's, `make lint` must lint both documents and stop at the first that fails, `make check` must run the engine's suite once, and an absolute `ENGINE` must find the same documents and the same suite.
 
@@ -389,6 +389,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | any check of `document.mk` or `study.mk` before a target runs, its guard on `ENGINE`, or `make bib` without its check for a collection | `check-make.sh`, which then sees another program's error or a build that succeeds |
 | `make lint` without the engine's `.yamllint`, `study.mk`'s `make lint` carrying on past a document that fails, or `make <document>` building the DOCX alone | `check-make.sh` |
 | `document.mk` or `study.mk` joining an absolute `ENGINE` to the document's folder | `check-make.sh`'s absolute-`ENGINE` steps |
+| renaming `ROOT`, `ENGINE_DIR`, `SHELLCHECK` or `YAMLLINT`, which a document's own targets use | `check-make.sh`'s own-target step |
 | `make bib` reading the collection or the bibliography's path from anywhere but `paper.yml` and the document's folder | the `make bib` step in `check-live.sh` |
 | `document.mk` discarding yq's error on a `paper.yml` that is not YAML, or `make submit` and `make bib` reading it unchecked | the study's invalid-`paper.yml` check |
 | the live build taking any answer to its probe | the probe step in `check-driver.sh` |

@@ -138,6 +138,15 @@ if [[ -e "$doc/build" ]] || ! grep -qxF "[paper] removed $doc/build" <<< "$out";
     fail "make clean: left build/ or did not say so: $out"
 fi
 
+# A document's Makefile may add targets after the include, and document.mk
+# gives them ROOT, ENGINE_DIR and the pinned SHELLCHECK and YAMLLINT.
+doc=$(fresh own-target)
+# shellcheck disable=SC2016 # make expands these, not the shell
+printf 'ENGINE := engine\ninclude $(ENGINE)/document.mk\nshow:\n\t@echo "$(ROOT)|$(ENGINE_DIR)|$(SHELLCHECK)|$(YAMLLINT)"\n' > "$doc/Makefile"
+out=$(make --no-print-directory -C "$doc" show 2>&1)
+[[ "$out" == "$doc|$doc/engine|shellcheck-py=="*"|yamllint@"* ]] \
+    || fail "a target of the document's own: sees $out, not the document, the engine and the pinned linters"
+
 # An ENGINE given as an absolute path is used as it is.
 doc=$(fresh absolute)
 if ! out=$(make --no-print-directory -C "$doc" -f "$ENGINE_ROOT/document.mk" \

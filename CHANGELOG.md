@@ -6,6 +6,7 @@ Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. 
 
 ## Unreleased
 
+- `make check` tests that a target a document's Makefile adds after the include sees `ROOT`, `ENGINE_DIR`, `SHELLCHECK` and `YAMLLINT`, which `document.mk` promises it. Renaming one would break every document that uses it, and nothing tested them.
 - The driver refuses a `--bib-mode` other than `static` or `live`, which it built as `static`, and live citations asked of the PDF, which Typst stopped on as labels the document lacks. `make` asks for neither, so a paper built through its targets sees no change.
 - `make check` tests that a table placeholder without a caption prints its number, that a reference to a table keeps the prefix and the locator written with it, `[see @tbl:baseline, p. 2]`, and that a supplementary figure's alt text in the DOCX leaves out the caption's citations. None was tested.
 - `make check` tests that `make submit`, asked for figures at the end or as separate files, leaves a figure without a `{#fig:…}` label in place in the manuscript. No test paper's figures were unlabelled under those forms.
