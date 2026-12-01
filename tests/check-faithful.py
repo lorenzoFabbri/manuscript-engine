@@ -745,6 +745,159 @@ def check_reference_doc_kept(report: Report, paper: Path) -> None:
     )
 
 
+def check_layout_script(report: Report, paper: Path) -> None:
+    """The layout script writes the layout into reference documents shaped
+    unlike pandoc's and editorial's, and refuses one it cannot read.
+
+    Each is pandoc's own reference document, or editorial's, with one part
+    changed: styles.xml without docDefaults, with docDefaults but no
+    pPrDefault, and with an empty pPrDefault, each of which must gain double
+    spacing; document.xml without a sectPr, which must gain numbered lines and
+    a footer with the page number; a footer whose page number sits in a text
+    box inside the paragraph of its running line, of which only the text
+    box's paragraph may go when page numbers are off; and a styles.xml with
+    no w:styles element, which must stop the script with exit 3.
+    """
+    ref = paper / "reference-doc.docx"
+    if not ref.exists():
+        return
+    problems = []
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        default = work / "pandoc.docx"
+        with default.open("wb") as handle:
+            subprocess.run(
+                ["pandoc", "--print-default-data-file", "reference.docx"],
+                stdout=handle,
+                check=True,
+            )
+
+        def variant(source: Path, name: str, part: str, change) -> Path:
+            with zipfile.ZipFile(source) as archive:
+                parts = {n: archive.read(n) for n in archive.namelist()}
+            changed = change(parts[part].decode())
+            if changed == parts[part].decode():
+                problems.append(f"{name}: the change to {part} did not apply")
+            parts[part] = changed.encode()
+            out = work / f"{name}.docx"
+            with zipfile.ZipFile(out, "w") as archive:
+                for n, data in parts.items():
+                    archive.writestr(n, data)
+            return out
+
+        def layout(source: Path, pages: str) -> tuple[int, str, dict]:
+            out = source.with_name(source.stem + "-out.docx")
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(LAYOUT_SCRIPT),
+                    "--source",
+                    str(source),
+                    "--out",
+                    str(out),
+                    "--line-numbers",
+                    "true",
+                    "--line-spacing",
+                    "double",
+                    "--page-numbers",
+                    pages,
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            found = word_layout(out) if result.returncode == 0 else {}
+            return result.returncode, result.stderr, found
+
+        dropped = {
+            "no docDefaults": r"<w:docDefaults>.*?</w:docDefaults>",
+            "no pPrDefault": r"<w:pPrDefault>.*?</w:pPrDefault>",
+        }
+        for name, pattern in dropped.items():
+            styles = variant(
+                default,
+                name.replace(" ", "-"),
+                "word/styles.xml",
+                lambda xml, pattern=pattern: re.sub(pattern, "", xml, flags=re.DOTALL),
+            )
+            code, err, found = layout(styles, "true")
+            if code != 0 or found.get("default line") != "480":
+                problems.append(
+                    f"{name}: exit {code}, default line {found.get('default line')}"
+                )
+        empty = variant(
+            default,
+            "empty-pPrDefault",
+            "word/styles.xml",
+            lambda xml: re.sub(
+                r"<w:pPrDefault>.*?</w:pPrDefault>",
+                "<w:pPrDefault></w:pPrDefault>",
+                xml,
+                flags=re.DOTALL,
+            ),
+        )
+        code, err, found = layout(empty, "true")
+        if code != 0 or found.get("default line") != "480":
+            problems.append(
+                f"an empty pPrDefault: exit {code}, default line {found.get('default line')}"
+            )
+
+        sectionless = variant(
+            default,
+            "no-sectPr",
+            "word/document.xml",
+            lambda xml: re.sub(
+                r"<w:sectPr\b.*?</w:sectPr>|<w:sectPr\b[^>]*/>",
+                "",
+                xml,
+                flags=re.DOTALL,
+            ),
+        )
+        code, err, found = layout(sectionless, "true")
+        if code != 0 or not found.get("lnNumType") or found.get("page fields") != 1:
+            problems.append(f"no sectPr: exit {code}, {found}")
+
+        boxed = variant(
+            ref,
+            "text-box",
+            "word/footer1.xml",
+            lambda xml: re.sub(
+                r"(<w:t>Example running footer</w:t></w:r>)</w:p>(<w:p>.*?</w:p>)",
+                r"\1<w:r><w:pict><w:txbxContent>\2</w:txbxContent></w:pict></w:r></w:p>",
+                xml,
+                flags=re.DOTALL,
+            ),
+        )
+        code, err, found = layout(boxed, "false")
+        if (
+            code != 0
+            or found.get("page fields")
+            or "Example running footer" not in found.get("footer text", "")
+        ):
+            problems.append(
+                f"a page number in a text box: exit {code}, {found.get('footer text')!r}"
+            )
+
+        rootless = variant(
+            empty,
+            "no-styles-root",
+            "word/styles.xml",
+            lambda xml: re.sub(
+                r"<w:docDefaults>.*?</w:docDefaults>", "", xml, flags=re.DOTALL
+            ).replace("<w:styles ", "<w:other "),
+        )
+        code, err, found = layout(rootless, "true")
+        if code != 3 or "cannot be read as a Word document" not in err:
+            problems.append(
+                f"a styles.xml without w:styles: exit {code}, {err[-200:]!r}"
+            )
+    report.check(
+        not problems,
+        "the layout script handles reference documents unlike pandoc's, and refuses one it cannot read",
+        "; ".join(problems),
+    )
+
+
 def check_pdf_layout(report: Report, paper: Path, pdf: Path) -> None:
     """The PDF has the line numbers, spacing and page numbers paper.yml asks for.
 
@@ -3090,6 +3243,7 @@ def main() -> None:
     check_no_leakage(report, main_docx)
     check_word_layout(report, paper, main_docx, "main")
     check_reference_doc_kept(report, paper)
+    check_layout_script(report, paper)
     check_writer_settings(report, paper, main_docx)
     check_affiliations(report, paper, main_docx, "main")
     check_author_property(report, paper, main_docx, "main")
