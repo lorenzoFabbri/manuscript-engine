@@ -32,6 +32,8 @@ The default is shaped for review rather than for print: A4, 12pt Libertinus Seri
 
 The line numbers, the spacing and the page numbers follow `paper.yml`'s layout settings, which the driver hands the theme as three template variables: `line-spacing`, always set, to `single`, `1.5` or `double`, and `line-numbers` and `page-numbers`, each set only when it is on. Double spacing is the theme's leading of 1.5em, single is Typst's own default of 0.65em, and 1.5 puts the distance from one line to the next halfway between the two. A theme of your own should read the same three variables, or `paper.yml`'s settings will reach the DOCX alone.
 
+The PDF's document metadata, which a PDF viewer shows as its title and author, holds the title from `paper.yml` and the authors' names without the byline's marks, joined as the byline joins them, "A and B" or "A, B, and C", as the DOCX's Title and Author properties do. The theme reads the names back from the byline as plain text, leaving out every superscript, because Typst takes an author only as text.
+
 Figure and table numbering comes from pandoc-crossref, which writes the label into the caption, so the theme suppresses Typst's own figure numbering to avoid stating it twice.
 
 An abstract given in `paper.yml` as `abstract:` is printed after the byline under the heading `abstract-title` names, as the DOCX prints it; without `abstract-title`, pandoc chooses the heading from `lang`, "Abstract" in English and "Résumé" in French. With `toc: true` the table of contents is titled with `toc-title`, or, without it, with Typst's own word for the document's language.

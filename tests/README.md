@@ -54,6 +54,7 @@ Per paper, against the source rather than a recording:
 - checklist anchors reach the document as Word bookmarks named after the class, each named once, with an id no other bookmark shares; and every anchor a file in `checklists/` cites exists
 - each DOCX lists the affiliations its byline marks, every institute name in `paper.yml`, in the supplement as in the main document
 - each DOCX's Author property holds the authors' names alone, with none of the byline's marks, joined as in prose: "A and B", and "A, B, and C"
+- the PDF's metadata, read with `pdfinfo`, holds the title from `paper.yml` and the authors' names joined the same way, and no author for `skeleton`, whose author has no name
 - no affiliation mark is printed without its affiliation, which `skeleton`, whose institute has an empty name, would otherwise show
 - each corresponding author with an email in `paper.yml` has a correspondence line naming the address, in the main DOCX and the supplement, and none is printed when no corresponding author has one, as for `skeleton`'s author, marked corresponding with `email: ""`
 - the settings `paper.yml` gives the writers reach the output: `abstract-title` and `toc-title` in the DOCX and the PDF, an abstract given in `paper.yml` printed under its heading in both, which `editorial` has, and `header-includes` and the outline in the `.typ` the PDF is compiled from. `kitchen-sink`'s `toc-title` differs from Typst's French default, so a theme that ignored it would show
@@ -257,6 +258,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | letting the split drop the affiliation lines from the supplement | affiliations |
 | writing the byline's marks as a `Superscript` in a DOCX | the Author property |
 | joining two authors as "A, and B", as upstream `author-info-blocks.lua` does | the Author property, on `systematic-review` |
+| the Typst theme setting no title or author in the PDF's metadata, or reading the byline into the author with its marks | the PDF metadata check, on every paper |
 | printing a line and a mark for an institute with an empty name | bare affiliation marks, on `skeleton` |
 | printing "Correspondence:" for an author marked corresponding with `email: ""` | the correspondence check, on `skeleton` |
 | leaving a table placeholder in the body-text style | caption styles |

@@ -1190,13 +1190,10 @@ def check_no_bare_marks(report: Report, built: Path, label: str) -> None:
     )
 
 
-def check_author_property(report: Report, paper: Path, built: Path, label: str) -> None:
-    """Word's Author property holds the authors' names and nothing else.
+def authors_in_prose(paper: Path) -> str:
+    """The authors' names in paper.yml, joined as the byline joins them.
 
-    The byline's affiliation, equal-contribution and correspondence marks
-    belong to the page, not to the metadata a reader sees in Word's Info pane.
-    The names are joined as the byline joins them, with a serial comma only
-    in a list of three or more.
+    A serial comma only in a list of three or more; "" without a named author.
     """
     out = subprocess.run(
         ["yq", "-r", ".author[].name", str(paper / "paper.yml")],
@@ -1206,19 +1203,60 @@ def check_author_property(report: Report, paper: Path, built: Path, label: str) 
     )
     names = [n.strip() for n in out.stdout.splitlines() if n.strip()]
     if out.returncode != 0 or not names:
+        return ""
+    if len(names) <= 2:
+        return " and ".join(names)
+    return ", ".join(names[:-1]) + ", and " + names[-1]
+
+
+def check_author_property(report: Report, paper: Path, built: Path, label: str) -> None:
+    """Word's Author property holds the authors' names and nothing else.
+
+    The byline's affiliation, equal-contribution and correspondence marks
+    belong to the page, not to the metadata a reader sees in Word's Info pane.
+    """
+    expected = authors_in_prose(paper)
+    if not expected:
         return
     with zipfile.ZipFile(built) as archive:
         core = archive.read("docProps/core.xml").decode("utf-8", "replace")
     match = re.search(r"<dc:creator>(.*?)</dc:creator>", core, re.DOTALL)
     creator = match.group(1) if match else ""
-    if len(names) <= 2:
-        expected = " and ".join(names)
-    else:
-        expected = ", ".join(names[:-1]) + ", and " + names[-1]
     report.check(
         bool(match) and creator == expected,
         f"{label}'s Author property holds the names alone, joined as in prose",
         f"dc:creator is {creator!r}",
+    )
+
+
+def check_pdf_metadata(report: Report, paper: Path, pdf: Path) -> None:
+    """The PDF's metadata holds the title and the authors' names.
+
+    A viewer shows them as the DOCX's Title and Author properties are shown,
+    so they hold the same: the title as paper.yml gives it, and the names
+    without the byline's marks, joined as in prose. A paper without a named
+    author has no author in its metadata.
+    """
+    title = subprocess.run(
+        ["yq", "-r", '.title // ""', str(paper / "paper.yml")],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    info = subprocess.run(
+        ["pdfinfo", str(pdf)], capture_output=True, text=True, check=True
+    ).stdout
+    fields = {
+        key: value.strip()
+        for key, _, value in (line.partition(":") for line in info.splitlines())
+    }
+    expected = authors_in_prose(paper)
+    report.check(
+        fields.get("Title", "") == " ".join(title.split())
+        and fields.get("Author", "") == expected,
+        "pdf metadata holds the title and the authors' names alone",
+        f"Title is {fields.get('Title')!r}, expected {title!r}; "
+        f"Author is {fields.get('Author')!r}, expected {expected!r}",
     )
 
 
@@ -3435,6 +3473,7 @@ def main() -> None:
         check_reference_forms(report, pdf, "pdf")
         check_results(report, paper, pdf, "pdf", main_src + supp_src)
         check_pdf_envelope(report, paper, pdf)
+        check_pdf_metadata(report, paper, pdf)
         check_pdf_layout(report, paper, pdf)
         check_pdf_notes(report, main_src + supp_src, pdf)
         check_tables_in_place(report, paper, pdf, "pdf")

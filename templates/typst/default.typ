@@ -10,6 +10,30 @@
 // variables before Typst ever sees the file, so Typst math must be escaped by
 // doubling its delimiter.
 
+// The PDF's own metadata, which a viewer shows as the document's title and
+// author, as Word shows the DOCX's: the title, and the authors' names
+// without the byline's marks. Typst takes a title as content, but an author
+// only as text, so the byline is read back as plain text with every
+// superscript left out.
+#let plain-text(it) = {
+  if type(it) == str { it }
+  else if it.func() == super { "" }
+  else if it.func() == smartquote { if it.double { "\"" } else { "'" } }
+  else if it.has("text") { plain-text(it.text) }
+  else if it.has("children") { it.children.map(plain-text).join("") }
+  else if it.has("body") { plain-text(it.body) }
+  else if it == [ ] { " " }
+  else { "" }
+}
+#set document(
+$if(title)$
+  title: [$title$],
+$endif$
+$if(author)$
+  author: plain-text([$author$]).trim(),
+$endif$
+)
+
 // The running head is the short title, which is what journals ask for and what
 // a reviewer reads at the top of every page.
 #set page(
