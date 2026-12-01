@@ -173,6 +173,7 @@ The other steps hold the stops that keep a wrong document from being written, an
 | a live build in a copy of the engine without `filters/zotero.lua` | 3 | the filter |
 | an image given by its absolute path, in the DOCX and in the PDF, beside a figure whose file name holds a space, written `my%20fig.png`, which both must build | 5 | the path and its line |
 | a placement form other than `inline`, `end` or `separate`, and a placement asked of the PDF, which is the co-authors' copy | 2 | the argument |
+| a `--bib-mode` other than `static` or `live`, and live citations asked of the PDF, whose Typst would read each citation as a missing label | 2 | the argument |
 | a `line-numbers` or `page-numbers` in `paper.yml` other than `true` or `false`, or a `line-spacing` other than `single`, `1.5` or `double`, in the DOCX and in the PDF | 3 | the setting and the values it takes |
 | a live build whose probe of Zotero's port is answered by something other than Better BibTeX, played by a stand-in `curl` | 4 | Better BibTeX |
 | a live build whose style file is not there, and one whose style declares no `<id>`, with the probe answered by a stand-in `curl` | 3 | the style file and which of the two it is |
@@ -297,6 +298,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | `make submit` building before the packager has checked, or printing the packager's findings twice | the before-the-build check and the warn-once check, on `causal-cohort` |
 | the packager taking a kind's form from the profile over `paper.yml`, not saying where it came from, or accepting a form it does not know | the form-source checks and the placement stops, on `editorial` |
 | the driver accepting an unknown placement, or one for the PDF | the placement steps in `check-driver.sh` |
+| the driver building statically for a `--bib-mode` it does not know, or writing a PDF with live citations | the citation-mode steps in `check-driver.sh` |
 | a profile without the `placement` its journal's page states, or with one the page does not | the page-placement checks, on `editorial` |
 | the packager sending a manuscript that still holds a note to a co-author, or naming a note without its line | the notes stop, on `kitchen-sink` and `editorial` |
 | the packager naming a note given as `note` by the text it is about | the notes stop, on `kitchen-sink` |

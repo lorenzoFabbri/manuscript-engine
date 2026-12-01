@@ -84,6 +84,19 @@ done
 [[ ! -f "$PIPELINE_YML" ]] && { echo "[driver] ERROR: --pipeline $PIPELINE_YML not found" >&2; exit 2; }
 [[ -z "$FORMAT" ]] && { echo "[driver] ERROR: --format required (docx | typst)" >&2; exit 2; }
 
+# Static citations, rendered by citeproc, unless live Zotero fields are asked
+# for, which only a DOCX can hold: the Typst writer would write each citation
+# as a reference to a label the PDF does not have.
+case "${BIB_MODE:=static}" in
+    static) ;;
+    live)
+        if [[ "$FORMAT" != docx ]]; then
+            echo "[driver] ERROR: --bib-mode live writes Zotero fields, which only a DOCX holds; build the PDF with --bib-mode static" >&2
+            exit 2
+        fi ;;
+    *) echo "[driver] ERROR: --bib-mode must be static or live (got $BIB_MODE)" >&2; exit 2 ;;
+esac
+
 # The form a journal wants, read by placement.lua. The PDF is the co-authors'
 # copy and never goes to a journal, so it shows everything in place.
 PLACEMENT_ARGS=()

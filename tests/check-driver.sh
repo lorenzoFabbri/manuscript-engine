@@ -139,6 +139,12 @@ run_docx "" --bibliography
 expect "a flag without its value" 2 "--bibliography needs a value"
 run_docx "" --colour blue
 expect "an argument the driver does not know" 2 "unknown arg: --colour"
+run_docx "" --bib-mode zotero
+expect "a --bib-mode the driver does not know" 2 "--bib-mode must be static or live (got zotero)"
+status=0
+PATH="$tmp/curl-ready:$PATH" "$DRIVER" --input "$tmp/main.md" --pipeline "$PIPELINE" --format typst \
+    --bib-mode live --out "$tmp/main.pdf" > "$tmp/log" 2>&1 || status=$?
+expect "live citations asked of the PDF" 2 "--bib-mode live writes Zotero fields, which only a DOCX holds"
 
 # drive <arguments>: the driver with these arguments and no others.
 drive() {
