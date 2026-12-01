@@ -56,6 +56,16 @@ if [[ ! -s "$bbt/port" ]]; then
     exit 1
 fi
 real_curl=$(command -v curl)
+# A stand-in that listens but cannot be reached would fail every step below
+# as though Zotero misbehaved, so it is asked once first. A network namespace
+# made with unshare --net starts with loopback down, which is one such case.
+if ! answer=$("$real_curl" -s --noproxy '*' --max-time 5 \
+    "http://127.0.0.1:$(cat "$bbt/port")/better-bibtex/cayw?probe=probe") \
+    || [[ "$answer" != ready ]]; then
+    echo "[tests] FAIL live — the stand-in for Better BibTeX listens on 127.0.0.1:$(cat "$bbt/port") but does not answer there"
+    echo "       Is the loopback interface up? A namespace made with unshare --net needs: ip link set lo up"
+    exit 1
+fi
 # The client's port is Zotero's, 23119, unless $bbt/client-port names
 # Juris-M's, 24119, for a step that plays it; a request for the other fails.
 cat > "$tmp/bin/curl" <<STUB
