@@ -84,7 +84,7 @@ The ordering implied by the hierarchy of controls was supported for the contrast
 
 ## Supplementary methods
 
-The full electronic search strategy, reproduced verbatim per database, with the number of records retrieved on the date of the final search.
+The full electronic search strategy, reproduced verbatim per database, with the number of records retrieved on the date of the final search, following the method of the earlier review [@noether1918].
 
 ## Supplementary tables
 

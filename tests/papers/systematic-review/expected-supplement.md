@@ -8,7 +8,7 @@ ORCID: Grace Hopper [0000-0003-9999-0000](https://orcid.org/0000-0003-9999-0000)
 
 ## Supplementary methods
 
-The full electronic search strategy, reproduced verbatim per database, with the number of records retrieved on the date of the final search.
+The full electronic search strategy, reproduced verbatim per database, with the number of records retrieved on the date of the final search, following the method of the earlier review (1).
 
 ## Supplementary tables
 
@@ -21,3 +21,5 @@ The full electronic search strategy, reproduced verbatim per database, with the 
   ---------------------------------------------------
 
   : **Table S1.** Domain-level risk-of-bias judgements for each included study.
+
+1\. Noether E. Invariante variationsprobleme. Nachrichten. 1918.

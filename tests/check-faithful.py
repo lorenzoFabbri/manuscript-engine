@@ -253,14 +253,31 @@ def check_no_source_syntax(report: Report, built: Path, label: str) -> None:
     )
 
 
-def reference_section(text: str) -> str:
-    """The reference list alone.
+def references_title(paper: Path) -> str:
+    """The heading over the reference list: paper.yml's reference-section-title,
+    or References."""
+    out = subprocess.run(
+        [
+            "yq",
+            "-r",
+            '.["reference-section-title"] // "References"',
+            str(paper / "paper.yml"),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return out.stdout.strip()
+
+
+def reference_section(text: str, title: str) -> str:
+    """The reference list alone, after the heading `title`.
 
     Searched rather than the whole document, because an author of the paper may
     share a surname with an author of a cited work, and a match in the byline
     would hide a citation missing from the list.
     """
-    match = re.search(r"^\s*References\s*$", text, flags=re.MULTILINE)
+    match = re.search(rf"^\s*{re.escape(title)}\s*$", text, flags=re.MULTILINE)
     return text[match.end() :] if match else text
 
 
@@ -269,23 +286,37 @@ def check_references_position(
 ) -> None:
     """Without a {#refs} div, the bibliography closes the main text in both outputs.
 
-    It sits under a References heading, before the supplement heading in the
-    PDF, where the main DOCX also has it.
+    It sits under one heading, titled as reference-section-title in paper.yml
+    says or References, before the supplement heading in the PDF, where the
+    main DOCX also has it.
     """
     source = (paper / "main.md").read_text()
     if "{#refs}" in source or not cited_from_source(paper):
         return
     heading = re.compile(r"^#+\s+(.*?)\s*\{[^}]*#sec:supp\b[^}]*\}\s*$", re.MULTILINE)
     supp = heading.search(source)
+    shown = references_title(paper)
+    title = re.escape(shown)
     problems = []
-    if not re.search(r"^\s*References\s*$", pandoc_text(main_docx), re.MULTILINE):
-        problems.append("the main DOCX has no References heading")
+    headings = re.findall(rf"^\s*{title}\s*$", pandoc_text(main_docx), re.MULTILINE)
+    if len(headings) != 1:
+        problems.append(
+            f"the main DOCX has {len(headings)} headings {shown!r}, not one"
+        )
+    # The supplement's list closes it without a heading, in its DOCX and in
+    # the PDF, whose one heading is the main text's.
+    supplement = main_docx.with_name("supplement.docx")
+    if supplement.exists() and re.search(
+        rf"^\s*{title}\s*$", pandoc_text(supplement), re.MULTILINE
+    ):
+        problems.append(f"the supplementary DOCX has a heading {shown!r}")
     if pdf.exists():
         # The PDF numbers its lines, so a heading's line may open with one.
         text = pdf_text(pdf)
-        refs = re.search(r"^\s*(?:\d+\s+)?References\s*$", text, re.MULTILINE)
+        found = list(re.finditer(rf"^\s*(?:\d+\s+)?{title}\s*$", text, re.MULTILINE))
+        refs = found[0] if len(found) == 1 else None
         if not refs:
-            problems.append("the PDF has no References heading")
+            problems.append(f"the PDF has {len(found)} headings {shown!r}, not one")
         elif supp:
             title = re.search(
                 rf"^\s*(?:\d+\s+)?{re.escape(supp.group(1))}\s*$", text, re.MULTILINE
@@ -309,7 +340,7 @@ def check_bibliography(report: Report, paper: Path, built: Path) -> None:
     if not cited:
         return
     bib = (paper / "references.bib").read_text()
-    text = reference_section(pandoc_text(built))
+    text = reference_section(pandoc_text(built), references_title(paper))
 
     missing = []
     for key in cited:
@@ -365,7 +396,8 @@ def check_reference_lists(report: Report, paper: Path, built: Path, label: str) 
     if label == "supplement":
         halves["supplement"] = text
     else:
-        refs = re.search(r"^\s*(?:\d+\s+)?References\s*$", text, re.MULTILINE)
+        heading = re.escape(references_title(paper))
+        refs = re.search(rf"^\s*(?:\d+\s+)?{heading}\s*$", text, re.MULTILINE)
         end = boundary.start() if boundary and label == "pdf" else len(text)
         halves["main"] = text[refs.end() : end] if refs else ""
         if label == "pdf" and boundary:

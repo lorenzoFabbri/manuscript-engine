@@ -58,7 +58,10 @@ function Pandoc(doc)
 
   doc.blocks = place(doc.blocks)
   if not placed then doc.blocks:extend(refs) end
-  -- citeproc would add a heading of its own from this setting.
+  -- citeproc writes this setting as a heading over a list it places where
+  -- no {#refs} div stands, as the supplement's is placed in the supplementary
+  -- DOCX and in the PDF. The main text's list has its heading here, and the
+  -- supplement's closes it without one, as it does without the setting.
   doc.meta["reference-section-title"] = nil
   return doc
 end

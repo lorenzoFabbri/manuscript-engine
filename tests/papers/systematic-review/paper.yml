@@ -16,6 +16,9 @@ institute:
 
 keywords: [systematic review, meta-analysis, occupational exposure]
 
+# The heading the engine writes over the bibliography it places.
+reference-section-title: "Literature cited"
+
 build:
   journal: systematic-reviews
   csl: vancouver

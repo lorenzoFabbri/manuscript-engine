@@ -101,7 +101,7 @@ Engineering controls reduced exposure by a standardised mean difference of 0.82 
 
 The ordering implied by the hierarchy of controls was supported for the contrast between engineering and administrative measures (3). Heterogeneity was substantial and only partly explained by intervention category.
 
-# References
+# Literature cited
 
 1\. Lovelace AA. Notes by the translator on the analytical engine. Scientific Memoirs. 1843.
 
