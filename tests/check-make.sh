@@ -254,6 +254,27 @@ out=$(make --no-print-directory -C "$doc" show 2>&1)
 [[ "$out" == "$doc|$doc/engine|shellcheck-py=="*"|yamllint@"* ]] \
     || fail "a target of the document's own: sees $out, not the document, the engine and the pinned linters"
 
+# make init in a document says in one line that it is one, and changes
+# nothing. In paper-template, whose own Makefile defines init while
+# .template/init-paper.sh is there, that recipe runs without make warning
+# of a second one.
+doc=$(fresh init)
+before=$(cd "$doc" && find . -path ./engine -prune -o -type f -print0 | sort -z | xargs -0 cksum)
+if ! out=$(make --no-print-directory -C "$doc" -f "$ENGINE_ROOT/document.mk" ENGINE=engine init 2>&1); then
+    fail "make init in a document: failed: $out"
+elif [[ "$(wc -l <<< "$out" | tr -d ' ')" -ne 1 ]] || ! grep -qF "$doc is already a document" <<< "$out"; then
+    fail "make init in a document: did not answer in one line that it is one: $out"
+elif [[ "$(cd "$doc" && find . -path ./engine -prune -o -type f -print0 | sort -z | xargs -0 cksum)" != "$before" ]]; then
+    fail "make init in a document: changed the document"
+fi
+doc=$(fresh template)
+mkdir -p "$doc/.template"
+: > "$doc/.template/init-paper.sh"
+# shellcheck disable=SC2016 # make expands these, not the shell
+printf 'ENGINE := engine\ninclude $(ENGINE)/document.mk\n.PHONY: init\ninit:\n\t@echo "the template'"'"'s init"\n' > "$doc/Makefile"
+out=$(make --no-print-directory -C "$doc" init 2>&1)
+[[ "$out" == "the template's init" ]] || fail "make init in the template: ran $out, not the template's own recipe alone"
+
 # An ENGINE given as an absolute path is used as it is.
 doc=$(fresh absolute)
 if ! out=$(make --no-print-directory -C "$doc" -f "$ENGINE_ROOT/document.mk" \

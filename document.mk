@@ -203,3 +203,16 @@ lint:
 clean:
 	@rm -rf "$(BUILD)"
 	@echo "[paper] removed $(BUILD)"
+
+# make init turns a fresh clone of paper-template into a paper, and the
+# template's own Makefile defines it for as long as .template/init-paper.sh
+# is there; init deletes both. Run again in the paper, it would otherwise end
+# in make's "No rule to make target". Defined only without the template's
+# script, since a second recipe would make make warn on every run there. The
+# path is relative because make runs in the document's folder and cannot test
+# a path holding a space.
+ifeq ($(wildcard .template/init-paper.sh),)
+.PHONY: init
+init: paper-yml
+	@echo "[paper] $(ROOT) is already a document, so make init has nothing to do; it runs once, on a fresh clone of paper-template."
+endif
