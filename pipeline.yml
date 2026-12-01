@@ -39,7 +39,9 @@ filters:
     path: filters/front-matter.lua
     description: >
       Head an abstract written in main.md as a .style-abstract div, as the
-      writers head one given in paper.yml.
+      writers head one given in paper.yml, and close the abstract with a
+      line of paper.yml's keywords. Before author-info-blocks, so a keywords
+      line that opens a document without an abstract follows the byline.
 
   - name: author-info-blocks
     path: filters/author-info-blocks.lua

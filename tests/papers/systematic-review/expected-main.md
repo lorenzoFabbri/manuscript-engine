@@ -16,6 +16,8 @@ Abstract
 
 **Systematic review registration.** PROSPERO CRD42026000000.
 
+**Keywords:** systematic review, meta-analysis, occupational exposure
+
 # Background
 
 Solvent exposure is regulated through a hierarchy of controls, conventionally ordered from elimination through engineering controls to personal protective equipment (1). Whether that ordering is borne out empirically has not been established by synthesis.

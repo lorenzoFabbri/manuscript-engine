@@ -273,6 +273,35 @@ for format in docx typst; do
     [[ "$count" -eq 1 ]] || fail "an abstract under the author's heading ($format): headed $count times, not once"
 done
 
+# Without an abstract, the keywords line follows the byline and comes before
+# the text, whether paper.yml lists the keywords or gives them as one string.
+# Checked here because every paper has an abstract.
+mkdir -p "$tmp/keywords"
+printf '# Introduction\n\nText.\n' > "$tmp/keywords/main.md"
+for form in '[alpha beta, gamma]' '"alpha beta, gamma"'; do
+    printf 'author:\n  - name: Ada\n    institute: [i1]\ninstitute:\n  - id: i1\n    name: Somewhere Institute\nkeywords: %s\n' \
+        "$form" > "$tmp/keywords/paper.yml"
+    for format in docx typst; do
+        drive --input "$tmp/keywords/main.md" --metadata-file "$tmp/keywords/paper.yml" \
+            --pipeline "$PIPELINE" --format "$format" --bib-mode static \
+            --out-main "$tmp/keywords/main.docx" --out-supplement "$tmp/keywords/supplement.docx" \
+            --out "$tmp/keywords/main.pdf"
+        if [[ $status -ne 0 ]]; then
+            fail "keywords $form without an abstract ($format): the build exited $status"
+            continue
+        fi
+        if [[ "$format" == docx ]]; then
+            text=$(pandoc "$tmp/keywords/main.docx" --to plain --wrap=none 2>/dev/null)
+        else
+            text=$(pdftotext "$tmp/keywords/main.pdf" - 2>/dev/null)
+        fi
+        order=$(grep -noE 'Somewhere Institute|Keywords: alpha beta, gamma|Introduction' <<< "$text" \
+            | cut -d: -f2- | paste -sd'|' -)
+        [[ "$order" == "Somewhere Institute|Keywords: alpha beta, gamma|Introduction" ]] \
+            || fail "keywords $form without an abstract ($format): the lines read in the order $order"
+    done
+done
+
 # Two decisions turn on a file in the engine: a live build needs zotero.lua,
 # and a reference document named but not there falls back to the engine's
 # templates/reference-doc.docx. A copy of the engine has one and lacks the

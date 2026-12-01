@@ -13,6 +13,8 @@ Résumé
 
 Un résumé court, avec des caractères accentués --- é, à, ç, ü --- et un peu de 日本語 pour vérifier l'encodage. Le risque relatif était de 0.87 (intervalle de confiance à 95 % 0.80 à 0.95).
 
+**Keywords:** modèles mixtes, estimation
+
 # Introduction
 
 A narrative citation names its author before the number, as Lovelace (1) did. A locator reads (2), and a prefixed one reads (see 3). A mixed group pairs a cross-reference with a citation, and that citation appears nowhere else, so losing it is detectable: Table 2; (4). A group that opens with a citation keeps its order: (3); Table 2.

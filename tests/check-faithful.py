@@ -1633,6 +1633,69 @@ def check_abstract_heading(report: Report, paper: Path, main_docx: Path) -> None
     )
 
 
+def check_keywords(report: Report, paper: Path, main_docx: Path) -> None:
+    """paper.yml's keywords are printed once, in a line closing the abstract.
+
+    "Keywords: a, b, c", directly after the abstract's last words, whether the
+    abstract is a .style-abstract div or given in paper.yml, in the DOCX and
+    the PDF; with no keywords listed, no such line in either.
+    """
+    meta = json.loads(
+        subprocess.run(
+            ["yq", "-o=json", ".", str(paper / "paper.yml")],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        or "{}"
+    )
+    raw = meta.get("keywords")
+    listed = raw if isinstance(raw, list) else [raw] if raw else []
+    keywords = [str(k) for k in listed if str(k).strip()]
+    texts = [text for _, text, _ in docx_paragraphs(main_docx) if text]
+    lines = [text for text in texts if text.startswith("Keywords:")]
+    pdf = paper / "build" / "main.pdf"
+    printed = letter_words(pdf_text(pdf)) if pdf.exists() else []
+    if not keywords:
+        report.check(
+            not lines and "Keywords" not in printed,
+            "no keywords line when paper.yml lists none",
+            f"DOCX lines: {lines}",
+        )
+        return
+    expected = "Keywords: " + ", ".join(keywords)
+    found = re.search(
+        r"^:::+\s*\{\.style-abstract\}\s*\n(.*?)^:::+\s*$",
+        (paper / "main.md").read_text(),
+        flags=re.MULTILINE | re.DOTALL,
+    )
+    abstract = found.group(1) if found and found.group(1).strip() else ""
+    abstract = abstract or str(meta.get("abstract") or "")
+    # The last words of the abstract's last paragraph, so a short paragraph
+    # is not compared with words of the one before it.
+    paragraphs = [p for p in re.split(r"\n\s*\n", abstract) if letter_words(p)]
+    last = letter_words(strip_syntax(paragraphs[-1]))[-6:] if paragraphs else []
+    problems = []
+    if lines != [expected]:
+        problems.append(f"the DOCX's keywords lines are {lines}, not [{expected!r}]")
+    elif last and letter_words(texts[texts.index(expected) - 1])[-len(last) :] != last:
+        problems.append("the DOCX's keywords line does not follow the abstract")
+    if pdf.exists():
+        # A page may end between the two, and its running head and number
+        # then stand between them in the text.
+        head = letter_words(str(meta.get("short-title") or ""))
+        line = letter_words(expected)
+        if not any(holds_run(printed, last + between + line) for between in ([], head)):
+            problems.append(
+                "the PDF does not print the keywords line after the abstract"
+            )
+    report.check(
+        not problems,
+        "the keywords line closes the abstract, in the DOCX and the PDF",
+        "; ".join(problems),
+    )
+
+
 def check_no_leakage(report: Report, built: Path) -> None:
     """Build settings and local paths do not travel to the journal.
 
@@ -3496,6 +3559,7 @@ def main() -> None:
     check_layout_script(report, paper)
     check_writer_settings(report, paper, main_docx)
     check_abstract_heading(report, paper, main_docx)
+    check_keywords(report, paper, main_docx)
     check_affiliations(report, paper, main_docx, "main")
     check_author_property(report, paper, main_docx, "main")
     check_no_bare_marks(report, main_docx, "main")

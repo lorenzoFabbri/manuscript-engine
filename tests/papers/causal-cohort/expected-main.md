@@ -18,6 +18,8 @@ Abstract
 
 **Conclusions.** Long-term particulate exposure was associated with a modestly elevated rate of incident bladder cancer, with the association robust to the sensitivity analyses undertaken.
 
+**Keywords:** air pollution, bladder cancer, cohort study, causal inference
+
 # Introduction
 
 Bladder cancer is the tenth most common malignancy worldwide, and its aetiology is dominated by tobacco smoking and occupational exposure to aromatic amines (1). Environmental determinants beyond these two have received comparatively little attention, in part because the latency between exposure and diagnosis frustrates study designs that observe participants for only a few years (2,3).

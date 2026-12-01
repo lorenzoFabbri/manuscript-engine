@@ -95,7 +95,7 @@ build:
 
 Without `build.csl`, or with it empty, the paper cites in APA. A name the engine does not ship, or a path to a file that is not there, stops the build with exit 3 before anything is built, naming what `build.csl` gave and the four names.
 
-## The abstract
+## The abstract and the keywords
 
 An abstract is written at the top of `main.md` as a div, or given in `paper.yml` as `abstract:`:
 
@@ -106,6 +106,14 @@ An abstract is written at the top of `main.md` as a div, or given in `paper.yml`
 ```
 
 Either is headed in the DOCX and the PDF with `abstract-title` from `paper.yml`, or without it with the word for "Abstract" in the document's `lang`, such as "Résumé" under `lang: fr`. In the DOCX the heading is a paragraph in Word's "Abstract Title" style rather than a heading, so it takes no section number and no place in a table of contents, and `make submit`, which counts the words `main.md` and `paper.yml` hold, counts none of its words. A heading you write directly above the div is taken as the abstract's own, and no second one is added; an empty div, as in a paper just cloned, has no heading.
+
+The keywords `paper.yml` lists are printed as the abstract's last line, "Keywords: air pollution, bladder cancer, cohort study", in the DOCX and the PDF:
+
+```yaml
+keywords: [air pollution, bladder cancer, cohort study]
+```
+
+The line closes the abstract div, or the abstract given in `paper.yml`, and takes the abstract's style. In a document without an abstract it follows the byline. `keywords: []` prints no line, and `make submit` counts none of its words as the abstract's. The label is "Keywords:" whatever the document's language, as the byline's "Correspondence:" is.
 
 ## In-text citations under a numeric style
 
