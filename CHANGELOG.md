@@ -6,6 +6,7 @@ Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. 
 
 ## Unreleased
 
+- `make docx-live` asks Better BibTeX to format citations under the id the style's CSL file declares, the id the document's preferences already named. It asked by the file's name, so under Vancouver it asked for `http://www.zotero.org/styles/vancouver` while the engine's `vancouver.csl` installs `http://www.zotero.org/styles/nlm-citation-sequence`, and Better BibTeX refused the request for a style Zotero did not have; under AMA the same happened.
 - `make check` tests that `make submit` counts an abstract written as a `.style-abstract` div as the abstract, in place of one in `paper.yml`, and leaves it and the supplement out of the main text's count. None of the three was tested.
 - `make check` tests that a target a document's Makefile adds after the include sees `ROOT`, `ENGINE_DIR`, `SHELLCHECK` and `YAMLLINT`, which `document.mk` promises it. Renaming one would break every document that uses it, and nothing tested them.
 - The driver refuses a `--bib-mode` other than `static` or `live`, which it built as `static`, and live citations asked of the PDF, which Typst stopped on as labels the document lacks. `make` asks for neither, so a paper built through its targets sees no change.

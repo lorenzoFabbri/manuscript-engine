@@ -1,9 +1,9 @@
 {
   "styles": {
-    "apa": "author-date",
-    "ama": "numeric",
-    "nature": "numeric",
-    "vancouver": "numeric"
+    "http://www.zotero.org/styles/apa": "author-date",
+    "http://www.zotero.org/styles/american-medical-association": "numeric",
+    "http://www.zotero.org/styles/nature": "numeric",
+    "http://www.zotero.org/styles/nlm-citation-sequence": "numeric"
   },
   "items": [
     {

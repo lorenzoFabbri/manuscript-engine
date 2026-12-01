@@ -130,7 +130,8 @@ Three builds around the fields follow. One uses a copy of a style whose id holds
 
 Then the lookups, each a document of one paragraph under APA:
 
-- an item cited in brackets and in the text must become two fields naming the item's Zotero URI, the in-text one preceded by the author's name; the build must make the probe and one request for citations and nothing else, that request must ask `item.pandoc_filter` for the cited key under the document's style, and the build log must not print the address it asked
+- an item cited in brackets and in the text must become two fields naming the item's Zotero URI, the in-text one preceded by the author's name; the build must make the probe and one request for citations and nothing else, that request must ask `item.pandoc_filter` for the cited key under the id APA's CSL file declares, and the build log must not print the address it asked
+- a citation under Vancouver must ask for the id `vancouver.csl` declares, `http://www.zotero.org/styles/nlm-citation-sequence`, which is the style Zotero holds once the engine's file is installed in it, and must build; the stand-in's Zotero has no style under the name `vancouver`
 - in-text citations of works by two and by three authors must be preceded by the name Better BibTeX gives as `custom.author`, which it fills under an author-date style
 - with the stand-in leaving `custom.author` empty, as Better BibTeX does under a numeric style, in-text citations of works by one, two and three authors and by an institution must be preceded by the name `author_in_text_name` builds from the item's authors
 - a key the library lacks, cited on two lines, and one it holds twice must stop the build with exit 6, naming each with its lines, and not the item it has
@@ -350,6 +351,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | the driver building on without a `--metadata-file` it was given | `results-cases/paper-yml-absent` |
 | the driver stopping on pandoc's failure with exit 1 instead of 5 | every case with an `exits-with` file, and `check-driver.sh` |
 | a filter stopping the build with `error()`, which pandoc follows with a Lua stack traceback | every case with a `fails-with` file |
+| the live build asking Better BibTeX for its style by the file's name, `vancouver`, rather than the id the file declares, which is the style Zotero has installed | the live-citation build's lookup step under Vancouver |
 | `zotero.lua` asking Better BibTeX through `pandoc.mediabag.fetch`, which sends the request through `$http_proxy` whatever `no_proxy` says | the live-citation build's lookup step |
 | `zotero.lua` writing upstream's `custom.author` before an in-text citation, which Better BibTeX leaves empty under a numeric style | the live-citation build's step with `custom.author` empty |
 | the driver reporting a request for citations that failed as keys missing from the library | the live-citation build's failed-request steps |

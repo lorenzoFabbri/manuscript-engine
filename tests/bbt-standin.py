@@ -13,8 +13,11 @@ with the status, content type and body Better BibTeX 9.0.77 under Zotero
         200, application/json, a JSON-RPC 2.0 answer. item.pandoc_filter
         returns {"items": {key: CSL item}, "errors": {key: count}}, where an
         error's count is 0 for a key no item has and the number of items for
-        a key several have. A body that is not JSON, a method it does not
-        have, and a style Zotero has not installed are JSON-RPC errors.
+        a key several have. The style is a style's id, or a name with no
+        slash, read as http://www.zotero.org/styles/<name>; the library's
+        "styles" are the ids Zotero has installed. A body that is not JSON, a
+        method it does not have, and a style Zotero has not installed are
+        JSON-RPC errors.
     GET /better-bibtex/collection?/1/<collection path>.bibtex
         200, text/plain, the collection's BibTeX, which is empty for an empty
         collection; 404 for a path no collection has
@@ -135,13 +138,12 @@ class Handler(BaseHTTPRequestHandler):
             self.rpc_error(-32601, f"Method not found: {request.get('method')}")
             return
         params = request.get("params") or {}
-        style = params.get("style", "apa")
+        style = params.get("style") or "apa"
+        if "/" not in style:
+            style = f"http://www.zotero.org/styles/{style}"
         kind = self.library["styles"].get(style)
         if kind is None:
-            self.rpc_error(
-                -32603,
-                f'Error: CSL style "http://www.zotero.org/styles/{style}" not found',
-            )
+            self.rpc_error(-32603, f"Error: CSL style {json.dumps(style)} not found")
             return
         if self.override("custom-author") == "empty":
             kind = ""

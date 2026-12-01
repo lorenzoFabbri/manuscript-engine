@@ -383,9 +383,17 @@ build_cite_args() {
             echo "[driver]        Check build.csl in paper.yml against the engine's styles/ directory." >&2
             exit 3
         fi
+        # Better BibTeX formats each citation's author under the style it is
+        # asked for, which Zotero must have installed, and takes a name with
+        # no slash as short for http://www.zotero.org/styles/<name>. The
+        # engine's file names are not its styles' ids, vancouver.csl being
+        # nlm-citation-sequence, so it is asked for the id, unescaped.
+        local style_request
+        style_request=$(printf '%s' "$style_id" | sed -e 's/&lt;/</g' -e 's/&gt;/>/g' \
+            -e 's/&quot;/"/g' -e "s/&apos;/'/g" -e 's/&amp;/\&/g')
         args+=(
             --lua-filter "$ENGINE_ROOT/filters/zotero.lua"
-            --metadata "zotero-csl-style=$style"
+            --metadata "zotero-csl-style=$style_request"
             # Without this an in-text "@key showed that" is left as literal
             # text while bracketed citations become fields.
             --metadata "zotero-author-in-text=true"

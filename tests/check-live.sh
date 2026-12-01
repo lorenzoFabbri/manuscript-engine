@@ -234,12 +234,13 @@ elif ! grep -qF "install engine/styles/apa.csl in Zotero" "$doc/log"; then
     fail "no build.csl: the advice names $(grep -o 'install [^ ]*' "$doc/log"), not engine/styles/apa.csl"
 fi
 
-# A document of one paragraph under APA, built through make docx-live, its
-# output in $doc/build and its log in $doc/log; leaves the exit in $status.
+# live_doc <name> <paragraph> [style]: a document of one paragraph, under APA
+# or the style given, built through make docx-live, its output in $doc/build
+# and its log in $doc/log; leaves the exit in $status.
 live_doc() {
     doc="$tmp/$1"
     mkdir -p "$doc"
-    printf 'title: "%s"\nbuild:\n  csl: apa\n' "$1" > "$doc/paper.yml"
+    printf 'title: "%s"\nbuild:\n  csl: %s\n' "$1" "${3:-apa}" > "$doc/paper.yml"
     printf '%s\n' "$2" > "$doc/main.md"
     ln -sfn "$ENGINE_ROOT" "$doc/engine"
     : > "$bbt/requests"
@@ -297,12 +298,27 @@ elif ! rpc_requests | python3 -c '
 import json, sys
 r = json.loads(sys.stdin.read())
 p = r["params"]
-sys.exit(0 if r["method"] == "item.pandoc_filter" and p["style"] == "apa"
+sys.exit(0 if r["method"] == "item.pandoc_filter"
+         and p["style"] == "http://www.zotero.org/styles/apa"
          and p["asCSL"] is True and p["citekeys"] == ["lovelace1843"] else 1)
 '; then
-    fail "lookup: the request for citations is not item.pandoc_filter for lovelace1843 under apa: $(rpc_requests)"
+    fail "lookup: the request for citations is not item.pandoc_filter for lovelace1843 under APA's id: $(rpc_requests)"
 elif grep -qF 'json-rpc?' "$doc/log"; then
     fail "lookup: the build log prints the request's address"
+fi
+
+# Better BibTeX formats the citations under a style Zotero has installed, and
+# installing the engine's vancouver.csl installs nlm-citation-sequence, the id
+# the file declares. The lookup asks for that id, not for the file's name.
+live_doc lookup-numeric 'The engine was described [@lovelace1843].' vancouver
+if [[ $status -ne 0 ]]; then
+    fail "lookup under vancouver: the live build failed: $(tail -3 "$doc/log" | tr '\n' ' ')"
+elif ! rpc_requests | python3 -c '
+import json, sys
+p = json.loads(sys.stdin.read())["params"]
+sys.exit(0 if p["style"] == "http://www.zotero.org/styles/nlm-citation-sequence" else 1)
+'; then
+    fail "lookup under vancouver: the request does not ask for vancouver.csl's id: $(rpc_requests)"
 fi
 
 # The name written before an in-text citation is the author part of the
@@ -351,7 +367,8 @@ grep -qF "@lovelace1843" "$doc/log" && fail "unresolved keys: the live build nam
 # naming every key as missing from the library: an HTTP error, which curl -f
 # fails on; a body that is not JSON; and a JSON-RPC error, here for a style
 # Zotero has not installed, which is how Better BibTeX answers one.
-cp "$ENGINE_ROOT/styles/apa.csl" "$tmp/apa-local.csl"
+sed 's|<id>[^<]*</id>|<id>http://www.zotero.org/styles/apa-local</id>|' \
+    "$ENGINE_ROOT/styles/apa.csl" > "$tmp/apa-local.csl"
 for failure in "status|json-rpc-status|500|curl" "body|json-rpc-body|Internal error|Internal error" \
     "style||| CSL style \"http://www.zotero.org/styles/apa-local\" not found"; do
     IFS='|' read -r what file content reason <<< "$failure"
