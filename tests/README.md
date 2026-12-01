@@ -1,6 +1,6 @@
 # tests/
 
-The suite has seven parts, and `make check` runs them all in about 95 seconds. The complete papers under `papers/` are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Eleven documents under `results-cases/` test numbers that cannot be traced: ten must stop and one must build. Three under `citation-cases/` test citations: an in-text citation must stop the build under a numeric style and build under an author-date style, and a citation of a work `references.bib` lacks must stop it. Ten under `source-cases/` hold mistakes in the source: seven must stop the build and three must build and warn. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, and further live builds cite works from the library of a stand-in server answering over HTTP in Zotero's place. `check-driver.sh` calls the driver with one thing wrong at a time and asserts how it stops.
+The suite has eight parts, and `make check` runs them all in about 110 seconds. The complete papers under `papers/` are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Eleven documents under `results-cases/` test numbers that cannot be traced: ten must stop and one must build. Three under `citation-cases/` test citations: an in-text citation must stop the build under a numeric style and build under an author-date style, and a citation of a work `references.bib` lacks must stop it. Ten under `source-cases/` hold mistakes in the source: seven must stop the build and three must build and warn. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, and further live builds cite works from the library of a stand-in server answering over HTTP in Zotero's place. `check-driver.sh` calls the driver with one thing wrong at a time and asserts how it stops. `check-pandoc-version.sh` runs a filter's branch for a pandoc other than the one installed.
 
 ## Why two ways
 
@@ -166,12 +166,23 @@ The other steps hold the stops that keep a wrong document from being written:
 | a live build whose style file is not there, and one whose style declares no `<id>`, with the probe answered by a stand-in `curl` | 3 | the style file and which of the two it is |
 | an in-text `@smith2020` in a live build under Vancouver, which must stop as the static build does, before `zotero.lua` asks Zotero for anything | 5 | the key |
 
+## Another pandoc
+
+`checklist-anchor.lua` behaves differently on each side of pandoc 3.12: from 3.12 the DOCX writer hides and hashes the bookmark it makes from an identifier, so the filter writes the checklist's named bookmark itself, and before 3.12 it leaves the bookmark to the writer, which names it after the identifier. The papers exercise only the branch for the pandoc that builds them, so the other is tested twice.
+
+`check-pandoc-version.sh` runs the filter under the installed pandoc with the version it reads, `PANDOC_VERSION`, set to 3.11.4 and then to 3.12 before the filter loads, on a heading, a paragraph and a div each tagged with a checklist class, and reads back the tree the filter returns: under either version each block carries its class as its identifier, and the filter writes a named bookmark for each under 3.12 and none under 3.11.4.
+
+CI runs the suite a second time under pandoc 3.10.1 with pandoc-crossref 0.3.25, the last pair before 3.12, with `--skip-renderings`, so every check against the source, the checklist bookmarks among them, runs on the branch a paper still on that pandoc takes. A filter writing its own bookmark there gives every checklist bookmark a second one of the same name, which the checklist-bookmark check names.
+
 ## Running
 
 ```sh
-make check              # run all seven parts
+make check              # run all eight parts
 make check-regenerate   # record the renderings again, then read the diff
+tests/run-tests.sh --skip-renderings   # every check but the recorded renderings
 ```
+
+`--skip-renderings` runs every part and every check except the comparison of each paper's DOCX with its recorded rendering. It is for a pandoc other than the one in `papers/TOOLING`, whose renderings differ without anything being wrong, and it cannot be combined with `--regenerate`.
 
 The harness prints the pandoc, pandoc-crossref and typst versions and compares them against those recorded in `papers/TOOLING` when the renderings were recorded. A mismatch is announced, because otherwise a version difference reads exactly like a regression.
 
@@ -217,6 +228,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | writing `{.consort-6a}` instead of `{.checklist-consort-6a}` | the checklist contract |
 | leaving the named bookmark to pandoc 3.12 or later, which hides and hashes it | the checklist contract |
 | giving every checklist bookmark the same id | checklist bookmarks |
+| `checklist-anchor.lua` writing its own bookmark under a pandoc before 3.12, or leaving it to the writer from 3.12 | `check-pandoc-version.sh`, and under pandoc 3.10.1 checklist bookmarks, in CI's second run |
 | sorting packaged figures by filename | the bundle |
 | IJE's profile asking for PDF figures, which its page refuses | the figure-format check, on `causal-cohort` |
 | the packager sending the file the manuscript names, whatever format the profile asks for, or reading `.tif` as outside a profile's `tiff` | the bundle, on `causal-cohort`, and the kept-beside-its-PNG checks, on `editorial` |

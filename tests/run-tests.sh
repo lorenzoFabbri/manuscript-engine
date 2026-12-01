@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # run-tests.sh — the engine's test suite: the papers, the results and citation
-# cases, the study, the live-citation document and the driver's refusals.
+# cases, the study, the live-citation document, the driver's refusals and a
+# filter's branch for another pandoc.
 #
 # Each paper under papers/ is built through document.mk, the targets a paper's
 # own Makefile includes, so what is tested is what ships: the same settings read
@@ -15,7 +16,12 @@
 #     It needs no recorded expectation, so regenerating a rendering while a
 #     bug is live cannot turn the bug into the expectation.
 #
-# Usage: run-tests.sh [--regenerate]
+# Usage: run-tests.sh [--regenerate | --skip-renderings]
+#   --regenerate       record each paper's rendering again, after its checks pass
+#   --skip-renderings  run every check except the comparison with the recorded
+#                      renderings, for a pandoc other than the one in
+#                      papers/TOOLING, whose renderings differ for reasons that
+#                      are not regressions
 # Exit codes: 0 all passed, 1 a failure, 2 the harness could not run.
 
 set -uo pipefail
@@ -58,7 +64,18 @@ chmod +x "$SUITE_TMP/bin/mktemp"
 export TMPDIR="$SUITE_TMP" PATH="$SUITE_TMP/bin:$PATH"
 
 REGENERATE=0
-[[ "${1:-}" == "--regenerate" ]] && REGENERATE=1
+SKIP_RENDERINGS=0
+for arg in "$@"; do
+    case "$arg" in
+        --regenerate) REGENERATE=1 ;;
+        --skip-renderings) SKIP_RENDERINGS=1 ;;
+        *) echo "[tests] ERROR: unknown argument $arg; use --regenerate or --skip-renderings" >&2; exit 2 ;;
+    esac
+done
+if [[ $REGENERATE -eq 1 ]] && [[ $SKIP_RENDERINGS -eq 1 ]]; then
+    echo "[tests] ERROR: --regenerate records the renderings that --skip-renderings skips" >&2
+    exit 2
+fi
 
 # Expected output is a function of the toolchain that produced it: pandoc and
 # pandoc-crossref are compiled against each other, and typst renders the PDF the
@@ -69,6 +86,8 @@ versions="$(pandoc --version | head -1) / $(pandoc-crossref --version 2>/dev/nul
 echo "[tests] $versions"
 if [[ $REGENERATE -eq 1 ]]; then
     echo "$versions" > "$TOOLING"
+elif [[ $SKIP_RENDERINGS -eq 1 ]]; then
+    echo "[tests] the recorded renderings are not compared (--skip-renderings)"
 elif [[ -f "$TOOLING" ]] && [[ "$(cat "$TOOLING")" != "$versions" ]]; then
     echo "[tests] NOTE: the renderings were recorded with $(cat "$TOOLING")."
     echo "[tests]       A diff below may be that difference rather than a regression."
@@ -124,6 +143,7 @@ run_paper() {
     fi
 
     for side in main supplement; do
+        [[ $SKIP_RENDERINGS -eq 1 ]] && break
         local built="$paper/build/$side.docx"
         local expected="$paper/expected-$side.md"
         [[ -f "$built" ]] || continue
@@ -343,6 +363,14 @@ if "$ENGINE_ROOT/tests/check-driver.sh"; then
     pass=$((pass + 1))
 else
     fail=$((fail + 1)); failed_names+=("driver")
+fi
+
+# checklist-anchor.lua's branch for the pandoc this machine does not have,
+# run with the version the filter reads set to each side of 3.12.
+if "$ENGINE_ROOT/tests/check-pandoc-version.sh"; then
+    pass=$((pass + 1))
+else
+    fail=$((fail + 1)); failed_names+=("pandoc-version")
 fi
 
 echo ""

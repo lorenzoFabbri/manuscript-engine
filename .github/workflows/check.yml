@@ -12,31 +12,61 @@ permissions:
 # Ubuntu rather than macOS, because what differs on a Linux machine, such as
 # the yq the distribution ships, its git and GNU coreutils, does not show on
 # the Mac the engine is developed on.
+#
+# The suite runs twice. Under the pandoc pair recorded in tests/papers/TOOLING
+# it runs whole, after the linters. Under pandoc 3.10.1 with pandoc-crossref
+# 0.3.25, the last pair before pandoc 3.12 changed how the DOCX writer names
+# bookmarks, it runs every check except the comparison with the recorded
+# renderings, which that pandoc writes differently without anything being
+# wrong, so the filters' branches for a pandoc before 3.12 run as a paper
+# still on it would run them. pandoc and pandoc-crossref are compiled against
+# each other and move together.
 jobs:
   check:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The crossref tag is v0.3.26b because v0.3.26 was built against
+          # pandoc 3.12.1; both report themselves as v0.3.26.
+          - pandoc: "3.14"
+            pandoc-sha256: dedb81f20345b76d7168ba551d90abceb707977fece789a79874094fe3833915
+            crossref: v0.3.26b
+            crossref-sha256: 4ba5c4b2e265a72f6f7eff490d7e4f17dbffd0e24be8fad45121b060f91aa8c9
+            lint: true
+            suite: make check
+          # v0.3.25, not v0.3.25a, which was built against pandoc 3.11.
+          - pandoc: "3.10.1"
+            pandoc-sha256: b419369915e0f3181be0afdb040ec8ecc6b70e72e5992652a0d83aed9e6bc109
+            crossref: v0.3.25
+            crossref-sha256: 2319816e3545ee78e44e4a97c2174c72eedf4b51d436b32721b48f43458eb0f6
+            lint: false
+            suite: tests/run-tests.sh --skip-renderings
+    name: check (pandoc ${{ matrix.pandoc }})
     steps:
       # Actions are pinned by commit, since a tag can be moved to other code.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
           persist-credentials: false
 
-      # Pinned to the pair recorded in tests/papers/TOOLING. pandoc and
-      # pandoc-crossref are compiled against each other, so they move together
-      # or the recorded renderings diff for a reason that is not a regression. The crossref
-      # tag is v0.3.26b because v0.3.26 was built against pandoc 3.12.1; both
-      # report themselves as v0.3.26. Every download is checked against the
-      # SHA-256 its release publishes before anything is installed from it.
+      # Every download is checked against the SHA-256 its release publishes
+      # before anything is installed from it.
       - name: Install pandoc and pandoc-crossref
+        env:
+          PANDOC: ${{ matrix.pandoc }}
+          PANDOC_SHA256: ${{ matrix.pandoc-sha256 }}
+          CROSSREF: ${{ matrix.crossref }}
+          CROSSREF_SHA256: ${{ matrix.crossref-sha256 }}
         run: |
           set -euo pipefail
           curl -fsSL -o pandoc.deb \
-            https://github.com/jgm/pandoc/releases/download/3.14/pandoc-3.14-1-amd64.deb
-          echo "dedb81f20345b76d7168ba551d90abceb707977fece789a79874094fe3833915  pandoc.deb" | sha256sum -c
+            "https://github.com/jgm/pandoc/releases/download/$PANDOC/pandoc-$PANDOC-1-amd64.deb"
+          echo "$PANDOC_SHA256  pandoc.deb" | sha256sum -c
           sudo dpkg -i pandoc.deb
           curl -fsSL -o crossref.tar.xz \
-            https://github.com/lierdakil/pandoc-crossref/releases/download/v0.3.26b/pandoc-crossref-Linux-X64.tar.xz
-          echo "4ba5c4b2e265a72f6f7eff490d7e4f17dbffd0e24be8fad45121b060f91aa8c9  crossref.tar.xz" | sha256sum -c
+            "https://github.com/lierdakil/pandoc-crossref/releases/download/$CROSSREF/pandoc-crossref-Linux-X64.tar.xz"
+          echo "$CROSSREF_SHA256  crossref.tar.xz" | sha256sum -c
           tar -xJf crossref.tar.xz pandoc-crossref
           sudo install -m 0755 pandoc-crossref /usr/local/bin/pandoc-crossref
 
@@ -97,5 +127,6 @@ jobs:
           command -v python3
           python3 -c 'import yaml' 2>/dev/null && exit 1 || echo "no PyYAML, as intended"
 
-      - run: make lint
-      - run: make check
+      - if: matrix.lint
+        run: make lint
+      - run: ${{ matrix.suite }}
