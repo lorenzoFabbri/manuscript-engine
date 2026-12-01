@@ -1,6 +1,6 @@
 # tests/
 
-The suite has seven parts, and `make check` runs them all in about 95 seconds. The complete papers under `papers/` are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Eleven documents under `results-cases/` test numbers that cannot be traced: ten must stop and one must build. Three under `citation-cases/` test citations: an in-text citation must stop the build under a numeric style and build under an author-date style, and a citation of a work `references.bib` lacks must stop it. Ten under `source-cases/` hold mistakes in the source: seven must stop the build and three must build and warn. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, and further live builds cite works from the library of a stand-in answering in Zotero's place. `check-driver.sh` calls the driver with one thing wrong at a time and asserts how it stops.
+The suite has seven parts, and `make check` runs them all in about 95 seconds. The complete papers under `papers/` are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Eleven documents under `results-cases/` test numbers that cannot be traced: ten must stop and one must build. Three under `citation-cases/` test citations: an in-text citation must stop the build under a numeric style and build under an author-date style, and a citation of a work `references.bib` lacks must stop it. Ten under `source-cases/` hold mistakes in the source: seven must stop the build and three must build and warn. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, and further live builds cite works from the library of a stand-in server answering over HTTP in Zotero's place. `check-driver.sh` calls the driver with one thing wrong at a time and asserts how it stops.
 
 ## Why two ways
 
@@ -106,11 +106,13 @@ From the study's root, through `study.mk`:
 - with a `paper.yml` that is not YAML, `make docx`, `make pdf`, `make submit` and `make bib` each stop with yq's own error, which names the line and column
 - with the engine an empty folder, as a clone without `--recurse-submodules` leaves it, `make` in a document and at the root stops and says to run `git submodule update --init`
 
-`make bib` is not run, because it talks to Zotero and the result would depend on whether it is running on the machine. `refresh-bib.sh` takes the collection and the output file as arguments and touches nothing else, and `check-live.sh` runs it against a stand-in `curl`.
+`make bib` is not run, because it talks to Zotero and the result would depend on whether it is running on the machine. `refresh-bib.sh` takes the collection and the output file as arguments and touches nothing else, and `check-live.sh` runs it against the stand-in for Better BibTeX.
 
 ## The live-citation build
 
-`make docx-live` asks Better BibTeX for each citation, so a real build depends on Zotero and on its library. Both requests a live build makes, the driver's probe and the lookup in `zotero.lua`, go through `curl`, so `check-live.sh` builds without Zotero: a stand-in `curl` placed first on `PATH` answers as Better BibTeX would, from a library of one item, and fails any request that lacks `--noproxy '*'`, as a request sent to a proxy would. Nothing opens a connection.
+`make docx-live` asks Better BibTeX for each citation, so a real build depends on Zotero and on its library. `check-live.sh` builds without either: `bbt-standin.py`, a server written with Python's standard library, answers the three requests the engine makes, the driver's probe, the lookup in `zotero.lua` and the collection export behind `make bib`, with the status, content type and body Better BibTeX 9.0.77 under Zotero 10.0.9 gives, from the library in `live/library.json`. Its docstring lists each answer. Every request reaches it through the real `curl`, with `http_proxy` naming an address nothing answers and `no_proxy` unset, so a request sent without `--noproxy '*'` fails as one sent to a proxy would.
+
+A Zotero running on the machine holds `127.0.0.1:23119`, the one address the engine asks. So the stand-in listens on a port the system chooses, and a `curl` placed first on `PATH` changes Zotero's port in the address to the stand-in's and hands every other argument to the real `curl` unchanged; a request for any other address fails. The engine is not told about the port, and a paper has nothing to set. Binding a port on `127.0.0.1` is the one thing in the suite a sandbox may refuse, and the live part then fails, saying the stand-in could not listen.
 
 What the driver writes around the fields does not depend on the library. The document under `live/` holds three Zotero fields as raw OpenXML in one paragraph and cites nothing, and it is built through `make docx-live` on a copy whose `paper.yml` names each style in `../styles/` in turn. Each build is checked for three things:
 
@@ -118,9 +120,17 @@ What the driver writes around the fields does not depend on the library. The doc
 - the build log counts every field, three, though pandoc writes all three on one line of `document.xml`
 - the `{#refs}` div becomes a Zotero bibliography field, one Bibliography paragraph with the code the Word plugin writes, so the first Refresh fills the reference list
 
-Five more builds follow. One cites the stand-in's item in brackets and in the text, with `http_proxy` set to an address nothing answers and `no_proxy` unset, and must write two fields naming the item's Zotero URI, the in-text one preceded by the author's name. One cites, beside that item, a key the stand-in lacks, on two lines, and one it holds twice, and must stop with exit 6 naming each with its lines, and not the item it has. One uses a copy of a style whose id holds a double quote, which must reach `ZOTERO_PREF_1` escaped under any bash. One holds a citation escaped in the source, which reaches the DOCX as text Word cannot refresh, so the driver must stop with exit 6 and leave none of the temporary files it made, recorded by a stand-in `mktemp`. The last leaves `build.csl` empty, and the advice `make docx-live` prints after it must name `apa.csl`, the style the driver falls back to.
+Three builds around the fields follow. One uses a copy of a style whose id holds a double quote, which must reach `ZOTERO_PREF_1` escaped under any bash. One holds a citation escaped in the source, which reaches the DOCX as text Word cannot refresh, so the driver must stop with exit 6, naming it, and leave none of the temporary files it made, recorded by a stand-in `mktemp`. The last leaves `build.csl` empty, and the advice `make docx-live` prints after it must name `apa.csl`, the style the driver falls back to.
 
-`refresh-bib.sh`, behind `make bib`, runs against a stand-in `curl` too, which also fails a request without `--noproxy '*'`. A probe answered with anything but `ready`, as a server on Zotero's port without Better BibTeX would answer, must stop it with exit 4. A refresh that succeeds must leave `references.bib` with the mode the umask gives a new file, not the owner-only mode of the temporary file it was written to. An export with no entries must stop it with exit 6, and one Better BibTeX answers with HTTP 404 with exit 5, each leaving the existing `references.bib` byte for byte as it was.
+Then the lookups, each a document of one paragraph under APA:
+
+- an item cited in brackets and in the text must become two fields naming the item's Zotero URI, the in-text one preceded by the author's name; the build must make the probe and one request for citations and nothing else, that request must ask `item.pandoc_filter` for the cited key under the document's style, and the build log must not print the address it asked
+- in-text citations of works by two and by three authors must be preceded by the name Better BibTeX gives as `custom.author`, which it fills under an author-date style
+- with the stand-in leaving `custom.author` empty, as Better BibTeX does under a numeric style, in-text citations of works by one, two and three authors and by an institution must be preceded by the name `author_in_text_name` builds from the item's authors
+- a key the library lacks, cited on two lines, and one it holds twice must stop the build with exit 6, naming each with its lines, and not the item it has
+- a request for citations Better BibTeX answers with HTTP 500, with a body that is not JSON, or with the JSON-RPC error it gives for a style Zotero has not installed must stop the build with exit 6, saying Better BibTeX did not answer and giving its reason, and must not name the cited keys as missing from the library
+
+`refresh-bib.sh`, behind `make bib`, runs against the same stand-in. A probe answered with anything but `ready`, as a server on Zotero's port without Better BibTeX would answer, must stop it with exit 4 and write nothing. A refresh that succeeds must write the collection's entry and report its count, leaving `references.bib` with the mode the umask gives a new file, not the owner-only mode of the temporary file it was written to. A collection with no entries must stop it with exit 6, and a path Better BibTeX has no collection for, which it answers with HTTP 404, with exit 5, each leaving the existing `references.bib` byte for byte as it was.
 
 ## Results that must stop the build
 
@@ -251,6 +261,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | counting Zotero fields with `grep -c`, which counts lines | the live-citation build's field count |
 | the driver removing its pandoc log only when it reaches the end of `run_pandoc` | the live-citation build's stopped build |
 | `refresh-bib.sh` taking any answer to its probe for Better BibTeX | the probe step for `refresh-bib.sh` in `check-live.sh` |
+| the stand-in for Better BibTeX unable to listen, as in a sandbox that forbids binding a port | the live-citation build, which fails saying so rather than passing or skipping |
 | `refresh-bib.sh` moving its owner-only temporary file into place | the mode step for `refresh-bib.sh` in `check-live.sh` |
 | `refresh-bib.sh` writing an export with no entries, or one answered with an HTTP error, over `references.bib` | the export steps for `refresh-bib.sh` in `check-live.sh` |
 | `make docx-live` naming `styles/.csl` when `build.csl` is empty | the live-citation build's no-style build |
@@ -281,6 +292,10 @@ The checks are worth having only if they fail when they should. Each one was con
 | the driver stopping on pandoc's failure with exit 1 instead of 5 | every case with an `exits-with` file, and `check-driver.sh` |
 | a filter stopping the build with `error()`, which pandoc follows with a Lua stack traceback | every case with a `fails-with` file |
 | `zotero.lua` asking Better BibTeX through `pandoc.mediabag.fetch`, which sends the request through `$http_proxy` whatever `no_proxy` says | the live-citation build's lookup step |
+| `zotero.lua` writing upstream's `custom.author` before an in-text citation, which Better BibTeX leaves empty under a numeric style | the live-citation build's step with `custom.author` empty |
+| the driver reporting a request for citations that failed as keys missing from the library | the live-citation build's failed-request steps |
+| `zotero.lua` calling `curl` without `-f`, so an HTTP error reads as a body that is not JSON | the live-citation build's failed-request step for HTTP 500 |
+| `zotero.lua` printing the address it requests, as upstream's debug line did | the live-citation build's lookup step |
 | the driver's probe, or a `curl` in `refresh-bib.sh`, without `--noproxy '*'` | every live-citation build, and the steps for `refresh-bib.sh` in `check-live.sh` |
 | leaving citeproc's "citation … not found" as a warning, so the document prints the bare key | `citation-cases/key-not-in-bibliography`, as a DOCX and as a PDF |
 | the live build listing the keys Zotero lacks without the lines that cite them | the live-citation build's unresolved step |

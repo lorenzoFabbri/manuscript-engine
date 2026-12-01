@@ -1,0 +1,74 @@
+{
+  "styles": {
+    "apa": "author-date",
+    "ama": "numeric",
+    "nature": "numeric",
+    "vancouver": "numeric"
+  },
+  "items": [
+    {
+      "id": "lovelace1843",
+      "type": "article-journal",
+      "title": "Notes on the analytical engine",
+      "author": [{"family": "Lovelace", "given": "Ada"}],
+      "issued": {"date-parts": [[1843]]},
+      "custom": {"itemID": 1, "uri": "http://zotero.org/users/local/test/items/LOVELACE"}
+    },
+    {
+      "id": "curie1903",
+      "type": "article-journal",
+      "title": "Radioactive substances",
+      "author": [{"family": "Curie", "given": "Marie"}, {"family": "Curie", "given": "Pierre"}],
+      "issued": {"date-parts": [[1903]]},
+      "custom": {"itemID": 2, "uri": "http://zotero.org/users/local/test/items/CURIE"}
+    },
+    {
+      "id": "hilbert1928",
+      "type": "book",
+      "title": "Principles of mathematical logic",
+      "author": [
+        {"family": "Hilbert", "given": "David"},
+        {"family": "Ackermann", "given": "Wilhelm"},
+        {"family": "Bernays", "given": "Paul"}
+      ],
+      "issued": {"date-parts": [[1928]]},
+      "custom": {"itemID": 3, "uri": "http://zotero.org/users/local/test/items/HILBERT"}
+    },
+    {
+      "id": "gogh1888",
+      "type": "letter",
+      "title": "Letter to Theo",
+      "author": [{"family": "Gogh", "given": "Vincent", "non-dropping-particle": "van"}],
+      "issued": {"date-parts": [[1888]]},
+      "custom": {"itemID": 4, "uri": "http://zotero.org/users/local/test/items/GOGH"}
+    },
+    {
+      "id": "who1948",
+      "type": "report",
+      "title": "Constitution",
+      "author": [{"literal": "World Health Organization"}],
+      "issued": {"date-parts": [[1948]]},
+      "custom": {"itemID": 5, "uri": "http://zotero.org/users/local/test/items/WHO"}
+    },
+    {
+      "id": "twice2020",
+      "type": "article-journal",
+      "title": "First of two items under one key",
+      "author": [{"family": "Twice", "given": "A"}],
+      "issued": {"date-parts": [[2020]]},
+      "custom": {"itemID": 6, "uri": "http://zotero.org/users/local/test/items/TWICE1"}
+    },
+    {
+      "id": "twice2020",
+      "type": "article-journal",
+      "title": "Second of two items under one key",
+      "author": [{"family": "Twice", "given": "B"}],
+      "issued": {"date-parts": [[2020]]},
+      "custom": {"itemID": 7, "uri": "http://zotero.org/users/local/test/items/TWICE2"}
+    }
+  ],
+  "collections": {
+    "Projects/Test": ["lovelace1843"],
+    "Projects/Empty": []
+  }
+}
