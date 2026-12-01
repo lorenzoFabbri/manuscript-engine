@@ -410,6 +410,19 @@ elif [[ "$got" != "$want" ]]; then
     fail "refresh-bib: references.bib has mode $got, not $want"
 fi
 
+# make bib, through document.mk, refreshes the document's references.bib from
+# the collection paper.yml names.
+doc="$tmp/make-bib"
+mkdir -p "$doc"
+printf 'title: "Bib"\nbuild:\n  zotero-collection: Projects/Test\n' > "$doc/paper.yml"
+ln -s "$ENGINE_ROOT" "$doc/engine"
+if ! make --no-print-directory -C "$doc" -f "$ENGINE_ROOT/document.mk" ENGINE=engine bib \
+    > "$doc/log" 2>&1; then
+    fail "make bib: failed: $(tail -2 "$doc/log" | tr '\n' ' ')"
+elif ! grep -q '^@article{lovelace1843,' "$doc/references.bib" 2>/dev/null; then
+    fail "make bib: references.bib does not hold Projects/Test's entry"
+fi
+
 # A collection with no entries, or a path Better BibTeX has no collection
 # for, must stop the refresh and leave the existing references.bib as it
 # was, since the build would otherwise cite against an empty bibliography.

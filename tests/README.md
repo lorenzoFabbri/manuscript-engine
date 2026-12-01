@@ -1,6 +1,6 @@
 # tests/
 
-The suite has eight parts, and `make check` runs them all in about 110 seconds. The complete papers under `papers/` are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Eleven documents under `results-cases/` test numbers that cannot be traced: ten must stop and one must build. Three under `citation-cases/` test citations: an in-text citation must stop the build under a numeric style and build under an author-date style, and a citation of a work `references.bib` lacks must stop it. Eleven under `source-cases/` hold mistakes in the source: seven must stop the build and four must build and warn. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, and further live builds cite works from the library of a stand-in server answering over HTTP in Zotero's place. `check-driver.sh` calls the driver with one thing wrong at a time and asserts how it stops. `check-pandoc-version.sh` runs a filter's branch for a pandoc other than the one installed.
+The suite has nine parts, and `make check` runs them all in about 115 seconds. The complete papers under `papers/` are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Eleven documents under `results-cases/` test numbers that cannot be traced: ten must stop and one must build. Three under `citation-cases/` test citations: an in-text citation must stop the build under a numeric style and build under an author-date style, and a citation of a work `references.bib` lacks must stop it. Eleven under `source-cases/` hold mistakes in the source: seven must stop the build and four must build and warn. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, and further live builds cite works from the library of a stand-in server answering over HTTP in Zotero's place. `check-driver.sh` calls the driver with one thing wrong at a time and asserts how it stops. `check-make.sh` runs each target of `document.mk` and `study.mk` with one thing missing and asserts what it says. `check-pandoc-version.sh` runs a filter's branch for a pandoc other than the one installed.
 
 ## Why two ways
 
@@ -106,7 +106,7 @@ From the study's root, through `study.mk`:
 - with a `paper.yml` that is not YAML, `make docx`, `make pdf`, `make submit` and `make bib` each stop with yq's own error, which names the line and column
 - with the engine an empty folder, as a clone without `--recurse-submodules` leaves it, `make` in a document and at the root stops and says to run `git submodule update --init`
 
-`make bib` is not run, because it talks to Zotero and the result would depend on whether it is running on the machine. `refresh-bib.sh` takes the collection and the output file as arguments and touches nothing else, and `check-live.sh` runs it against the stand-in for Better BibTeX.
+`make bib` talks to Zotero, so `check-live.sh` runs it, and `refresh-bib.sh` behind it, against the stand-in for Better BibTeX.
 
 ## The live-citation build
 
@@ -130,7 +130,7 @@ Then the lookups, each a document of one paragraph under APA:
 - a key the library lacks, cited on two lines, and one it holds twice must stop the build with exit 6, naming each with its lines, and not the item it has
 - a request for citations Better BibTeX answers with HTTP 500, with a body that is not JSON, or with the JSON-RPC error it gives for a style Zotero has not installed must stop the build with exit 6, saying Better BibTeX did not answer and giving its reason, and must not name the cited keys as missing from the library
 
-`refresh-bib.sh`, behind `make bib`, runs against the same stand-in. A probe answered with anything but `ready`, as a server on Zotero's port without Better BibTeX would answer, must stop it with exit 4 and write nothing. A refresh that succeeds must write the collection's entry and report its count, leaving `references.bib` with the mode the umask gives a new file, not the owner-only mode of the temporary file it was written to. A collection with no entries must stop it with exit 6, and a path Better BibTeX has no collection for, which it answers with HTTP 404, with exit 5, each leaving the existing `references.bib` byte for byte as it was.
+`make bib`, run through `document.mk` on a document whose `paper.yml` names the collection `Projects/Test`, must write that collection's entry into the document's `references.bib`. `refresh-bib.sh`, behind it, runs against the same stand-in on its own as well. A probe answered with anything but `ready`, as a server on Zotero's port without Better BibTeX would answer, must stop it with exit 4 and write nothing. A refresh that succeeds must write the collection's entry and report its count, leaving `references.bib` with the mode the umask gives a new file, not the owner-only mode of the temporary file it was written to. A collection with no entries must stop it with exit 6, and a path Better BibTeX has no collection for, which it answers with HTTP 404, with exit 5, each leaving the existing `references.bib` byte for byte as it was.
 
 ## Results that must stop the build
 
@@ -166,6 +166,25 @@ The other steps hold the stops that keep a wrong document from being written:
 | a live build whose style file is not there, and one whose style declares no `<id>`, with the probe answered by a stand-in `curl` | 3 | the style file and which of the two it is |
 | an in-text `@smith2020` in a live build under Vancouver, which must stop as the static build does, before `zotero.lua` asks Zotero for anything | 5 | the key |
 
+## What make says
+
+`check-make.sh` copies a document of one sentence, takes one thing away, and runs one target through `document.mk`, the file a document's Makefile includes. Make must fail, say what is wrong, and build no document:
+
+| What is wrong | Targets | The message |
+|---|---|---|
+| `ENGINE` is empty | any | set `ENGINE` before including `document.mk` |
+| `yq` is not on `PATH` | `docx`, `docx-live`, `pdf`, `submit`, `bib` | `yq` is not on `PATH`, with where to get it |
+| no `paper.yml` | `docx`, `docx-live`, `pdf`, `submit`, `bib` | `paper.yml` is missing |
+| no `main.md` | `docx`, `docx-live`, `pdf`, `submit` | `main.md` is missing |
+| `paper.yml` has no `build:` block | `docx`, `docx-live`, `pdf`, `submit` | there is no `build:` block |
+| no `references.bib` | `docx`, `pdf`, `submit` | it is missing, and to run `make bib` |
+| `build.journal` empty, or naming no profile | `submit` | no journal is named, or which has no profile |
+| `build.zotero-collection` empty | `bib` | to set it |
+
+Then the targets whose work is another program's. `make lint` must run the yamllint version `linters.mk` pins, through `uvx`, with the engine's `.yamllint`, on the document's `paper.yml`, and fail when it fails; a stand-in `uvx` records each call. `make check` must run the engine's `tests/run-tests.sh`, read from `make -n`, since running the suite from inside the suite would not end, and `make clean` must remove `build/` and say so. An `ENGINE` given as an absolute path must build.
+
+At the root of a study of two documents, through `study.mk`: an empty `ENGINE` must be named, `make alpha` must build that document's DOCX and PDF and not the other's, `make lint` must lint both documents and stop at the first that fails, `make check` must run the engine's suite once, and an absolute `ENGINE` must find the same documents and the same suite.
+
 ## Another pandoc
 
 `checklist-anchor.lua` behaves differently on each side of pandoc 3.12: from 3.12 the DOCX writer hides and hashes the bookmark it makes from an identifier, so the filter writes the checklist's named bookmark itself, and before 3.12 it leaves the bookmark to the writer, which names it after the identifier. The papers exercise only the branch for the pandoc that builds them, so the other is tested twice.
@@ -177,7 +196,7 @@ CI runs the suite a second time under pandoc 3.10.1 with pandoc-crossref 0.3.25,
 ## Running
 
 ```sh
-make check              # run all eight parts
+make check              # run all nine parts
 make check-regenerate   # record the renderings again, then read the diff
 tests/run-tests.sh --skip-renderings   # every check but the recorded renderings
 ```
@@ -339,6 +358,10 @@ The checks are worth having only if they fail when they should. Each one was con
 | the driver finding typst missing only when it compiles, and blaming `<stdin>` | the missing-typst step in `check-driver.sh` |
 | the driver saying what `<stdin>` is without naming the `.typ` | the Typst step in `check-driver.sh` |
 | `make pdf` without its check for `typst` | the study's missing-typst check |
+| any check of `document.mk` or `study.mk` before a target runs, its guard on `ENGINE`, or `make bib` without its check for a collection | `check-make.sh`, which then sees another program's error or a build that succeeds |
+| `make lint` without the engine's `.yamllint`, `study.mk`'s `make lint` carrying on past a document that fails, or `make <document>` building the DOCX alone | `check-make.sh` |
+| `document.mk` or `study.mk` joining an absolute `ENGINE` to the document's folder | `check-make.sh`'s absolute-`ENGINE` steps |
+| `make bib` reading the collection or the bibliography's path from anywhere but `paper.yml` and the document's folder | the `make bib` step in `check-live.sh` |
 | `document.mk` discarding yq's error on a `paper.yml` that is not YAML, or `make submit` and `make bib` reading it unchecked | the study's invalid-`paper.yml` check |
 | the live build taking any answer to its probe | the probe step in `check-driver.sh` |
 | the live build naming its style to Zotero without an id read from the style's file | the two live style steps in `check-driver.sh` |

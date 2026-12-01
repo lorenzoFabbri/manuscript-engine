@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # run-tests.sh — the engine's test suite: the papers, the results and citation
-# cases, the study, the live-citation document, the driver's refusals and a
-# filter's branch for another pandoc.
+# cases, the study, the live-citation document, the driver's refusals, the
+# make targets' messages and a filter's branch for another pandoc.
 #
 # Each paper under papers/ is built through document.mk, the targets a paper's
 # own Makefile includes, so what is tested is what ships: the same settings read
@@ -363,6 +363,14 @@ if "$ENGINE_ROOT/tests/check-driver.sh"; then
     pass=$((pass + 1))
 else
     fail=$((fail + 1)); failed_names+=("driver")
+fi
+
+# What document.mk and study.mk say when a document is not ready, and what
+# their remaining targets run.
+if "$ENGINE_ROOT/tests/check-make.sh"; then
+    pass=$((pass + 1))
+else
+    fail=$((fail + 1)); failed_names+=("make")
 fi
 
 # checklist-anchor.lua's branch for the pandoc this machine does not have,

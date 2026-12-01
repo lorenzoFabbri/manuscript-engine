@@ -34,7 +34,7 @@ lint:
 		"$(ENGINE)/refresh-bib.sh" "$(ENGINE)/run-pipeline.sh" \
 		"$(ENGINE)/tests/run-tests.sh" "$(ENGINE)/tests/check-study.sh" \
 		"$(ENGINE)/tests/check-live.sh" "$(ENGINE)/tests/check-driver.sh" \
-		"$(ENGINE)/tests/check-pandoc-version.sh"
+		"$(ENGINE)/tests/check-pandoc-version.sh" "$(ENGINE)/tests/check-make.sh"
 	@uvx --quiet "$(RUFF)" check "$(ENGINE)"
 	@uvx --quiet "$(RUFF)" format --check "$(ENGINE)"
 	@uvx --quiet "$(PYRIGHT)" "$(ENGINE)/rename_for_submission.py" \

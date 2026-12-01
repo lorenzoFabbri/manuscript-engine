@@ -1,0 +1,213 @@
+#!/usr/bin/env bash
+# check-make.sh — what document.mk and study.mk say when a document is not
+# ready to build, and what their remaining targets run.
+#
+# Each step copies a document of one sentence, removes or empties one thing,
+# runs one target through the file a document's Makefile includes, and asserts
+# that make stops, says what is wrong and builds nothing. The targets whose
+# work is another program's, `make lint` and `make check`, are checked for
+# what they run: lint through a stand-in uvx that records its arguments,
+# check through `make -n`, since running the suite from inside the suite
+# would never end.
+#
+# Usage: check-make.sh
+# Exit codes: 0 passed, 1 a failure, 2 the harness could not run.
+
+set -uo pipefail
+
+ENGINE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/engine-make.XXXXXX") \
+    || { echo "[make-check] ERROR: cannot create a temporary directory" >&2; exit 2; }
+trap 'rm -rf "$tmp"' EXIT
+# As make reports its folders: with every link resolved, /tmp as /private/tmp.
+tmp=$(cd "$tmp" && pwd -P)
+
+failures=()
+fail() { failures+=("$1"); }
+
+# A document that builds: one sentence, a build: block, a bibliography, and
+# the engine linked beside it as `engine`.
+fresh() {
+    local doc="$tmp/$1"
+    rm -rf "$doc"
+    mkdir -p "$doc"
+    printf 'A sentence.\n' > "$doc/main.md"
+    printf 'title: "%s"\nbuild:\n  csl: apa\n  journal: lancet-comment\n  zotero-collection: Projects/Test\n' \
+        "$1" > "$doc/paper.yml"
+    : > "$doc/references.bib"
+    ln -s "$ENGINE_ROOT" "$doc/engine"
+    echo "$doc"
+}
+
+# expect <name> <document> <target> <text the output must hold> [PATH]
+# make must fail, say the text, and leave build/ without a document in it.
+expect() {
+    local name="$1" doc="$2" target="$3" says="$4" path="${5:-$PATH}" out
+    if out=$(PATH="$path" make --no-print-directory -C "$doc" -f "$ENGINE_ROOT/document.mk" \
+        ENGINE=engine "$target" 2>&1); then
+        fail "$name: make $target succeeded"
+    elif ! grep -qF -- "$says" <<< "$out"; then
+        fail "$name: make $target did not say: $says; it said: $(tail -3 <<< "$out" | tr '\n' ' ')"
+    elif compgen -G "$doc/build/*.docx" > /dev/null || compgen -G "$doc/build/*.pdf" > /dev/null; then
+        fail "$name: make $target built a document"
+    fi
+}
+
+# document.mk needs ENGINE before anything else can be found.
+doc=$(fresh guard)
+if out=$(make --no-print-directory -C "$doc" -f "$ENGINE_ROOT/document.mk" ENGINE= docx 2>&1); then
+    fail "no ENGINE: make docx succeeded"
+elif ! grep -qF "set ENGINE to the engine's folder before including document.mk" <<< "$out"; then
+    fail "no ENGINE: document.mk did not say to set ENGINE: $out"
+fi
+
+# Without yq, every target that reads paper.yml says so. PATH holds the
+# system's folders and typst, so make pdf reaches the yq check.
+mkdir -p "$tmp/no-yq"
+ln -s "$(command -v typst)" "$tmp/no-yq/typst"
+no_yq="$tmp/no-yq:/usr/bin:/bin"
+if PATH="$no_yq" command -v yq > /dev/null; then
+    echo "[make-check] ERROR: yq is in /usr/bin or /bin, so a PATH without it cannot be made" >&2
+    exit 2
+fi
+for target in docx docx-live pdf submit bib; do
+    expect "no yq" "$(fresh no-yq-doc)" "$target" "[paper] ERROR: yq not on PATH; paper.yml cannot be read." "$no_yq"
+done
+
+# Each file a target needs, missing, and the settings it needs, empty.
+for target in docx docx-live pdf submit bib; do
+    doc=$(fresh no-paper-yml)
+    rm "$doc/paper.yml"
+    expect "no paper.yml" "$doc" "$target" "[paper] ERROR: paper.yml missing"
+done
+for target in docx docx-live pdf submit; do
+    doc=$(fresh no-main-md)
+    rm "$doc/main.md"
+    expect "no main.md" "$doc" "$target" "[paper] ERROR: main.md missing"
+    doc=$(fresh no-build-block)
+    printf 'title: "No build block"\n' > "$doc/paper.yml"
+    expect "no build: block" "$doc" "$target" "[paper] ERROR: paper.yml has no build: block"
+done
+for target in docx pdf submit; do
+    doc=$(fresh no-bib)
+    rm "$doc/references.bib"
+    expect "no references.bib" "$doc" "$target" "[paper] ERROR: references.bib missing; run 'make bib'"
+done
+doc=$(fresh no-journal)
+yq -i '.build.journal = ""' "$doc/paper.yml"
+expect "no journal" "$doc" submit "paper.yml names no journal (build.journal is empty)"
+doc=$(fresh no-profile)
+yq -i '.build.journal = "nosuch"' "$doc/paper.yml"
+expect "no profile" "$doc" submit "[paper] ERROR: no profile for journal 'nosuch'"
+doc=$(fresh no-collection)
+yq -i '.build.zotero-collection = ""' "$doc/paper.yml"
+expect "no collection" "$doc" bib "[paper] ERROR: set build.zotero-collection in paper.yml"
+
+# make lint runs the pinned yamllint with the engine's settings over paper.yml,
+# and fails when it does. The stand-in uvx records each call and exits with
+# $UVX_STATUS.
+mkdir -p "$tmp/uvx"
+cat > "$tmp/uvx/uvx" <<STUB
+#!/bin/sh
+echo "\$*" >> "$tmp/uvx/calls"
+exit \${UVX_STATUS:-0}
+STUB
+chmod +x "$tmp/uvx/uvx"
+yamllint=$(sed -n 's/^YAMLLINT := //p' "$ENGINE_ROOT/linters.mk")
+doc=$(fresh lint)
+rm -f "$tmp/uvx/calls"
+out=$(PATH="$tmp/uvx:$PATH" make --no-print-directory -C "$doc" -f "$ENGINE_ROOT/document.mk" ENGINE=engine lint 2>&1)
+want="--quiet $yamllint -c $doc/engine/.yamllint $doc/paper.yml"
+if [[ "$(cat "$tmp/uvx/calls" 2>/dev/null)" != "$want" ]]; then
+    fail "make lint: ran uvx $(cat "$tmp/uvx/calls" 2>/dev/null), not $want"
+elif ! grep -qxF "[paper] lint clean" <<< "$out"; then
+    fail "make lint: did not say lint clean: $out"
+fi
+if out=$(UVX_STATUS=1 PATH="$tmp/uvx:$PATH" make --no-print-directory -C "$doc" \
+    -f "$ENGINE_ROOT/document.mk" ENGINE=engine lint 2>&1) || grep -qF "lint clean" <<< "$out"; then
+    fail "make lint: passed when yamllint failed"
+fi
+
+# make check runs the engine's suite, and make clean removes build/.
+out=$(make -n --no-print-directory -C "$doc" -f "$ENGINE_ROOT/document.mk" ENGINE=engine check 2>&1)
+grep -qF "$doc/engine/tests/run-tests.sh" <<< "$out" || fail "make check: does not run the engine's suite: $out"
+mkdir -p "$doc/build" && : > "$doc/build/main.docx"
+out=$(make --no-print-directory -C "$doc" -f "$ENGINE_ROOT/document.mk" ENGINE=engine clean 2>&1)
+if [[ -e "$doc/build" ]] || ! grep -qxF "[paper] removed $doc/build" <<< "$out"; then
+    fail "make clean: left build/ or did not say so: $out"
+fi
+
+# An ENGINE given as an absolute path is used as it is.
+doc=$(fresh absolute)
+if ! out=$(make --no-print-directory -C "$doc" -f "$ENGINE_ROOT/document.mk" \
+    ENGINE="$ENGINE_ROOT" docx 2>&1); then
+    fail "absolute ENGINE: make docx failed: $(tail -3 <<< "$out" | tr '\n' ' ')"
+elif [[ ! -f "$doc/build/main.docx" ]]; then
+    fail "absolute ENGINE: make docx wrote no build/main.docx"
+fi
+
+# study.mk: a study of two documents, each with the Makefile a study carries,
+# and the root's Makefile.
+study="$tmp/study"
+mkdir -p "$study"
+ln -s "$ENGINE_ROOT" "$study/engine"
+cp "$ENGINE_ROOT/tests/study/root.mk" "$study/Makefile"
+for name in alpha beta; do
+    mkdir -p "$study/$name"
+    printf 'A sentence of %s.\n' "$name" > "$study/$name/main.md"
+    printf 'title: "%s"\nbuild:\n  csl: apa\n' "$name" > "$study/$name/paper.yml"
+    : > "$study/$name/references.bib"
+    cp "$ENGINE_ROOT/tests/study/document.mk" "$study/$name/Makefile"
+done
+
+if out=$(make --no-print-directory -C "$study" -f "$ENGINE_ROOT/study.mk" ENGINE= help 2>&1); then
+    fail "no ENGINE: study.mk's make help succeeded"
+elif ! grep -qF "set ENGINE to the engine's folder before including study.mk" <<< "$out"; then
+    fail "no ENGINE: study.mk did not say to set ENGINE: $out"
+fi
+
+# make <document> builds that document's DOCX and PDF, and no other's.
+if ! out=$(make --no-print-directory -C "$study" alpha 2>&1); then
+    fail "make alpha: failed: $(tail -3 <<< "$out" | tr '\n' ' ')"
+elif [[ ! -f "$study/alpha/build/main.docx" ]] || [[ ! -f "$study/alpha/build/main.pdf" ]]; then
+    fail "make alpha: did not write alpha's DOCX and PDF"
+elif [[ -e "$study/beta/build" ]]; then
+    fail "make alpha: built beta too"
+fi
+
+# make lint lints every document, and stops at the first that fails.
+rm -f "$tmp/uvx/calls"
+out=$(PATH="$tmp/uvx:$PATH" make --no-print-directory -C "$study" lint 2>&1)
+calls=$(grep -c yamllint "$tmp/uvx/calls" 2>/dev/null)
+if [[ "$calls" -ne 2 ]] || ! grep -qF "$study/alpha/paper.yml" "$tmp/uvx/calls" \
+    || ! grep -qF "$study/beta/paper.yml" "$tmp/uvx/calls"; then
+    fail "study make lint: linted $(cat "$tmp/uvx/calls" 2>/dev/null), not alpha's and beta's paper.yml"
+fi
+rm -f "$tmp/uvx/calls"
+if UVX_STATUS=1 PATH="$tmp/uvx:$PATH" make --no-print-directory -C "$study" lint > /dev/null 2>&1; then
+    fail "study make lint: passed when yamllint failed"
+elif [[ "$(grep -c yamllint "$tmp/uvx/calls")" -ne 1 ]]; then
+    fail "study make lint: went on after the first document failed"
+fi
+
+# make check at the root runs the engine's suite once.
+out=$(make -n --no-print-directory -C "$study" check 2>&1)
+[[ "$(grep -c "tests/run-tests.sh" <<< "$out")" -eq 1 ]] \
+    || fail "study make check: does not run the engine's suite once: $out"
+
+# An absolute ENGINE at the root finds the same documents and the same suite.
+out=$(make --no-print-directory -C "$study" -f "$ENGINE_ROOT/study.mk" ENGINE="$ENGINE_ROOT" help 2>&1)
+grep -qF "build the DOCX and the PDF of every document: alpha beta" <<< "$out" \
+    || fail "absolute ENGINE at the root: make help lists $out"
+out=$(make -n --no-print-directory -C "$study" -f "$ENGINE_ROOT/study.mk" ENGINE="$ENGINE_ROOT" check 2>&1)
+grep -qxF "\"$ENGINE_ROOT/tests/run-tests.sh\"" <<< "$out" \
+    || fail "absolute ENGINE at the root: make check runs $out"
+
+if [[ ${#failures[@]} -gt 0 ]]; then
+    echo "[tests] FAIL make — document.mk's and study.mk's messages and targets"
+    for f in "${failures[@]}"; do echo "       $f"; done
+    exit 1
+fi
+echo "[tests] PASS make"
+exit 0
