@@ -98,6 +98,30 @@ author: Ada Lovelace^1,3^
 ^3^ Third Institute
 '
 
+byline "an institute by its number among those declared, in a list and alone" '
+author:
+  - name: Ada Lovelace
+    institute: [2]
+  - name: Bob Bee
+    institute: 1' '---
+author: Ada Lovelace^2^ and Bob Bee^1^
+---
+
+^1^ First Institute\
+^2^ Second Institute
+'
+
+byline "an institute by the name of a declared institute" '
+author:
+  - name: Ada Lovelace
+    institute: [Second Institute, inst1]' '---
+author: Ada Lovelace^2,1^
+---
+
+^1^ First Institute\
+^2^ Second Institute
+'
+
 byline "an author written as a name alone, and as a name holding its keys" '
 author:
   - Ada Lovelace

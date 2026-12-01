@@ -38,7 +38,7 @@ The tests build every paper through `document.mk`, and so with `run-pipeline.sh`
 
 Alongside the recorded renderings, `tests/check-faithful.py` compares each built document against the manuscript it came from. Those checks take their expectations from the source, so regenerating a rendering cannot make a bug into the expectation. Add a check the same way the existing ones were built: reintroduce the bug it is for, and confirm it fails.
 
-Three filters are vendored from upstream projects, all recorded in `filters/README.md`. Each has been reformatted to the layout used here and two carry behavioural changes, so refreshing one means re-applying its changes rather than taking a diff — and `zotero.lua`'s added `author_in_text_name` is the one that will be lost if you do not read that list first. `zotero.lua` also carries a vendored copy of lunajson inside it, under its own MIT notice; both notices have to travel with the file.
+Three filters are vendored from upstream projects, all recorded in `filters/README.md`. Each has been reformatted to the layout used here and carries behavioural changes, so refreshing one means re-applying its changes rather than taking a diff — and `zotero.lua`'s added `author_in_text_name` is the one that will be lost if you do not read that list first. `zotero.lua` also carries a vendored copy of lunajson inside it, under its own MIT notice; both notices have to travel with the file.
 
 ## Before committing
 

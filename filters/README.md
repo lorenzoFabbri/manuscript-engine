@@ -45,7 +45,11 @@ A Lua filter has no dependency mechanism — pandoc takes a path — so third-pa
 
 `zotero.lua` is the opposite: Better BibTeX ships releases monthly. The copy here is upstream's file of March 2026, which still reported revision `199d652`. Upstream has changed it three times since, in October 2026, and now reports `5904ae6`; none of the three reaches a DOCX built here. The first, of 5 October, re-bundled the file's modules without changing them, removed the `print(url)` debug line that this copy had already removed, and fixed issue #3623, under which `transferable` always failed; the driver never sets that option. The other two, of 5 and 6 October, make the OpenDocument Text (ODT) writer's document handler run at all (upstream had named it `Doc`, which pandoc never calls) and move the ODT transfer notice into a paragraph, and this engine does not build ODT. Re-vendoring at revision `5904ae6` would change nothing in a DOCX or a PDF. `make check` checks a refresh only as far as its stand-in for Better BibTeX reaches: the lookup, the fields written for the answer, the stop on a key Zotero lacks or holds twice, and the stop on a request Better BibTeX does not answer with items; what Zotero's Word plugin does with the fields on Refresh it cannot check. Check again when Better BibTeX changes behaviour you need, not on a schedule.
 
-All three have been reformatted to the layout used here, so a refresh is a re-application rather than a diff. Two carry behavioural changes as well, listed below; `scholarly-metadata.lua` has none recorded.
+All three have been reformatted to the layout used here, so a refresh is a re-application rather than a diff. Each carries behavioural changes as well, listed below.
+
+`scholarly-metadata.lua`:
+- an author's institute given by its number, `institute: [2]`, is read from its text and resolves to the second institute declared; upstream looked the number up as a Lua number, which a value from `paper.yml` never is, and added an institute named "2"
+- an institute given by the name of a declared institute resolves to that institute; upstream matched ids alone and added a second institute of the same name, so the affiliation was listed twice under two numbers
 
 `author-info-blocks.lua`:
 - renders the `orcid` author key, which upstream ignores

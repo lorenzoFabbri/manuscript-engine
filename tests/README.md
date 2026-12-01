@@ -227,6 +227,7 @@ CI runs the suite a second time under pandoc 3.10.1 with pandoc-crossref 0.3.25,
 - institutes as lists of ids, an author with none, a corresponding author with an email, and two authors contributing equally
 - an institute given as one id, and ids given as one string separated by commas
 - an institute given by a name no declared institute has, which becomes a third numbered institute
+- an institute given by its number among those declared, in a list and alone, and by the name of a declared institute, each of which must resolve to that institute and add none
 - an author written as a name alone, and as a name holding its keys, `- Bob Bee: {institute: [inst2]}`
 
 Two branches of the filter no `paper.yml` reaches are not built: an institute that is neither a list nor read as text, since the filter makes every institute a list before resolving it, and a name that is not text, since pandoc reads every scalar in `paper.yml` as text.
@@ -273,6 +274,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | writing the byline's marks as a `Superscript` in a DOCX | the Author property |
 | joining two authors as "A, and B", as upstream `author-info-blocks.lua` does | the Author property, on `systematic-review` |
 | `scholarly-metadata.lua` not splitting institutes given as one string separated by commas, not adding an institute given by a name no declared one has, or misreading an author written as a name holding its keys | `check-authors.sh` |
+| `scholarly-metadata.lua` looking an institute's number up as a Lua number, or matching a declared institute by its id alone, as upstream does, so each adds an institute | `check-authors.sh` |
 | the Typst theme setting no title or author in the PDF's metadata, or reading the byline into the author with its marks | the PDF metadata check, on every paper |
 | printing a line and a mark for an institute with an empty name | bare affiliation marks, on `skeleton` |
 | printing "Correspondence:" for an author marked corresponding with `email: ""` | the correspondence check, on `skeleton` |

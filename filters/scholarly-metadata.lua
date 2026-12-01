@@ -59,6 +59,13 @@ end
 --- Returns a function which checks whether an object has the given ID.
 local function has_id(id) return function(x) return x.id == id end end
 
+--- Returns a function which checks whether an object has the given name.
+local function has_name(name)
+    return function(x)
+        return x.name ~= nil and pandoc.utils.stringify(x.name) == name
+    end
+end
+
 --- Copy all key-value pairs of the first table into the second iff there is no
 -- such key yet in the second table.
 -- @returns the second argument
@@ -115,11 +122,16 @@ local function resolve_institutes(institute, known_institutes)
         unresolved_institutes = institute
     end
 
+    -- paper.yml's values reach a filter as text, so an institute given by
+    -- its number is read from its text: `institute: [2]` is the second
+    -- institute declared. A declared institute's name, as well as its id,
+    -- finds it; only a name no declared institute has adds one.
     local result = List:new{}
     for i, inst in ipairs(unresolved_institutes) do
-        result[i] = known_institutes[tonumber(inst)] or
-                        known_institutes:find_if(
-                            has_id(pandoc.utils.stringify(inst))) or
+        local text = pandoc.utils.stringify(inst)
+        result[i] = known_institutes[tonumber(text)] or
+                        known_institutes:find_if(has_id(text)) or
+                        known_institutes:find_if(has_name(text)) or
                         to_named_object(inst)
     end
     return result
