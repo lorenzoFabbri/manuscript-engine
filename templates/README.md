@@ -30,6 +30,8 @@ The default is shaped for review rather than for print: A4, 12pt Libertinus Seri
 
 Figure and table numbering comes from pandoc-crossref, which writes the label into the caption, so the theme suppresses Typst's own figure numbering to avoid stating it twice.
 
+An abstract given in `paper.yml` as `abstract:` is printed after the byline under the heading `abstract-title` names, as the DOCX prints it; without `abstract-title`, pandoc chooses the heading from `lang`, "Abstract" in English and "Résumé" in French. With `toc: true` the table of contents is titled with `toc-title`, or, without it, with Typst's own word for the document's language.
+
 Select a theme in `paper.yml`:
 
 ```yaml

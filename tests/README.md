@@ -55,7 +55,7 @@ Per paper, against the source rather than a recording:
 - each DOCX's Author property holds the authors' names alone, with none of the byline's marks, joined as in prose: "A and B", and "A, B, and C"
 - no affiliation mark is printed without its affiliation, which `skeleton`, whose institute has an empty name, would otherwise show
 - each corresponding author with an email in `paper.yml` has a correspondence line naming the address, in the main DOCX and the supplement, and none is printed when no corresponding author has one, as for `skeleton`'s author, marked corresponding with `email: ""`
-- the settings `paper.yml` gives the writers reach the output: `abstract-title` and `toc-title` in the DOCX, `header-includes` and the outline in the `.typ` the PDF is compiled from
+- the settings `paper.yml` gives the writers reach the output: `abstract-title` and `toc-title` in the DOCX and the PDF, an abstract given in `paper.yml` printed under its heading in both, which `editorial` has, and `header-includes` and the outline in the `.typ` the PDF is compiled from. `kitchen-sink`'s `toc-title` differs from Typst's French default, so a theme that ignored it would show
 - nothing leaks from the main DOCX: no build settings in its document properties, no `/Users/` or `/home/` path in any of its XML parts
 - the bundle numbers figures and tables as the manuscript does, compared by content, each figure keeping its own file's extension and each table a `.docx`, and carries table files only when tables take the `separate` form, so `kitchen-sink`, sent to AJE, whose profile puts tables at the end, carries none
 - figures in a format the journal's own page accepts are packaged without a warning, for the journals listed with a quotation from their page in `check-faithful.py`, and no figure is warned about when the profile states no format; `causal-cohort` submits PNG figures to the International Journal of Epidemiology (IJE), its TIFF as the TIFF and its PDF as the PNG beside it, since IJE's page refuses PDF, and `systematic-review` to a profile that states none
@@ -196,6 +196,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | walking the split bottom-up | prose kept |
 | dropping `strip-metadata.lua` | leakage |
 | `strip-metadata.lua` dropping `abstract-title`, `toc`, `toc-title` or `header-includes` | writer settings, on `editorial` and `kitchen-sink` |
+| the Typst theme printing no abstract from `paper.yml`, or titling its outline `auto` whatever `toc-title` says | writer settings, on `editorial` and `kitchen-sink` |
 | writing `{.consort-6a}` instead of `{.checklist-consort-6a}` | the checklist contract |
 | leaving the named bookmark to pandoc 3.12 or later, which hides and hashes it | the checklist contract |
 | giving every checklist bookmark the same id | checklist bookmarks |

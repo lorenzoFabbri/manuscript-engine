@@ -808,12 +808,24 @@ def check_checklist_anchors(report: Report, paper: Path, built: Path) -> None:
 WRITER_SETTINGS = {"abstract-title", "toc", "toc-depth", "toc-title"}
 
 
+def letter_words(text: str) -> list[str]:
+    """The words of a text, letters only, so line and page numbers drop out."""
+    return re.findall(r"[^\W\d_]+", text)
+
+
+def holds_run(haystack: list[str], needle: list[str]) -> bool:
+    """Whether needle occurs in haystack as consecutive items."""
+    n = len(needle)
+    return any(haystack[i : i + n] == needle for i in range(len(haystack) - n + 1))
+
+
 def check_writer_settings(report: Report, paper: Path, main_docx: Path) -> None:
     """The settings paper.yml gives the writers reach the output.
 
     abstract-title heads the abstract and toc-title the table of contents in
-    the DOCX; each line of a raw Typst header-includes reaches the .typ the
-    PDF is compiled from.
+    the DOCX and the PDF, and an abstract in paper.yml is printed in both;
+    each line of a raw Typst header-includes reaches the .typ the PDF is
+    compiled from.
     """
     meta = json.loads(
         subprocess.run(
@@ -849,6 +861,21 @@ def check_writer_settings(report: Report, paper: Path, main_docx: Path) -> None:
         ]
     if meta.get("toc") and typ.exists() and "#outline(" not in typ.read_text():
         problems.append("no outline in main.typ")
+    pdf = paper / "build" / "main.pdf"
+    if pdf.exists():
+        # Read in order, with the heading directly before the abstract, so a
+        # word of the abstract found elsewhere in the paper does not count.
+        printed = letter_words(pdf_text(pdf))
+        if meta.get("abstract"):
+            heading = letter_words(str(meta.get("abstract-title") or ""))
+            abstract = letter_words(str(meta["abstract"]))
+            if not holds_run(printed, heading + abstract):
+                problems.append(
+                    f"the PDF does not print the abstract under {meta.get('abstract-title')!r}"
+                )
+        title = str(meta.get("toc-title") or "")
+        if meta.get("toc") and title and not holds_run(printed, letter_words(title)):
+            problems.append(f"the PDF has no table of contents titled {title!r}")
     if problems or any(k in meta for k in WRITER_SETTINGS | {"header-includes"}):
         report.check(
             not problems,

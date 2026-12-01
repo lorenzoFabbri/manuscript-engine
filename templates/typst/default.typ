@@ -76,12 +76,23 @@ $if(author)$
 #v(1.2em)
 $endif$
 
+// An abstract given in paper.yml rather than in main.md, under the heading
+// abstract-title names; pandoc fills that in from lang when paper.yml does
+// not, as the DOCX writer does for the same heading.
+$if(abstract)$
+#block(width: 100%)[
+  #block(below: 0.9em)[#text(weight: "bold")[$abstract-title$]]
+  $abstract$
+]
+#v(1.2em)
+$endif$
+
 $for(header-includes)$
 $header-includes$
 $endfor$
 
 $if(toc)$
-#outline(title: auto, depth: $toc-depth$)
+#outline(title: $if(toc-title)$[$toc-title$]$else$auto$endif$, depth: $toc-depth$)
 $endif$
 
 // Citations and the reference list are rendered by citeproc into the body, at

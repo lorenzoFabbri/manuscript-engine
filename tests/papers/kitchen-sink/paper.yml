@@ -27,7 +27,7 @@ keywords: [modèles mixtes, estimation]
 
 toc: true
 toc-depth: 1
-toc-title: "Table des matières"
+toc-title: "Sommaire"
 header-includes: |
   ```{=typst}
   #set document(keywords: ("kitchen-sink",))
