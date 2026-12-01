@@ -6,6 +6,7 @@ Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. 
 
 ## Unreleased
 
+- A figure or table number typed with Markdown's non-breaking space, `Table\ 3`, is warned about with its line, as one typed with a space is. The warning gave no line, since the backslash in the source stopped the search for it.
 - `make check` tests that a figure whose extension is written in capitals, `figures/dag.TIF`, is shown through the PNG beside it like `figures/dag.tif`. It was not tested; without it Typst stops the PDF on the TIFF.
 - An image given by an absolute path, `![](/Users/me/paper/figures/flow.png)`, stops `make docx`, `make pdf` and `make docx-live` with exit 5, naming the path and its line. The DOCX built and the PDF stopped with Typst's "file not found", since Typst reads an absolute path from the top of the document's folder; give the path from the folder `main.md` is in, `figures/flow.png`.
 - `make check` tests the driver's remaining stops: each argument it needs missing or not there, an argument it does not know, a `paper.yml` yq cannot read, a reference document that is not a Word file, a citation in a build given no bibliography, Typst stopping on something other than the `.typ`, and a live build without `zotero.lua`, and that a reference document named but not there falls back to the engine's `templates/reference-doc.docx`. None was tested.

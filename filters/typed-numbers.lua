@@ -50,7 +50,8 @@ local function lines_of(phrase)
   local lines = {}
   local words = {}
   for w in phrase:gmatch("%S+") do table.insert(words, (w:gsub("%p", "%%%0"))) end
-  local pattern = table.concat(words, "[%s" .. NBSP .. "]+") .. "%f[^%w]"
+  -- Markdown writes a non-breaking space as a backslash before a space.
+  local pattern = table.concat(words, "\\?[%s" .. NBSP .. "]+") .. "%f[^%w]"
   for n, line in ipairs(source) do
     if line:find(pattern) then table.insert(lines, n) end
   end
