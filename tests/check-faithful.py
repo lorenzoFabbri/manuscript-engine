@@ -1824,7 +1824,7 @@ def check_tables_in_place(report: Report, paper: Path, built: Path, label: str) 
                 continue
             at = [
                 n
-                for n, (i, kind, num) in enumerate(starts)
+                for n, (_, kind, num) in enumerate(starts)
                 if kind == "Table" and num == f"{prefix}{index}"
             ]
             if not at:
