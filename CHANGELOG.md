@@ -4,6 +4,9 @@ Changes to the engine. A paper carries this file at `engine/CHANGELOG.md`; it is
 
 Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. Before 3.0.0 a paper copied this repository's files, vendored in 1.0.0 and cloned from the template in 2.x, rather than pinning one of its commits, so no paper's gitlink names a commit of those four releases and none needs a tag to stay reachable.
 
+## Unreleased
+
+- The test of a `paper.yml` that is not YAML accepts yq's line given as `line 4:`, as yq 4.44.3 writes it, as well as `L4.C7`, as 4.54.3 does. CI installs 4.44.3, where the test failed although the build named the line.
 ## 3.7.0
 
 A paper that moves to this release will see three kinds of change. Builds stop, naming the line in `main.md`, on mistakes they used to let through into a finished document: a citation `references.bib` lacks, an image that is missing or given by an address, a `:::` div never closed, a heading meant to start the supplement that would not, and, in `make submit`, a note to a co-author still in the text. The built documents change: an empty `build.csl` means APA in every build, tables and figures show in place in the DOCX and the PDF, the abstract has a heading and a Keywords line, the PDF's supplement numbers its citations on their own, a figure in panels is one figure, and line numbers, spacing and page numbers follow `paper.yml`. And a paper can do more from `paper.yml`: name a `.csl` file of its own in `build.csl`, keep a journal profile of its own in `submission-rules/`, and have `make submit` build the manuscript in the form its journal asks for. A document's Makefile does not change.

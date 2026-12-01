@@ -239,7 +239,8 @@ elif grep -qF "[driver]" <<< "$out"; then
 fi
 
 # A paper.yml that is not YAML is named as such, with yq's own message and
-# its line and column, by every target that reads it. make reads the settings
+# its line, by every target that reads it. yq 4.54.3 gives the line as
+# L4.C7 and yq 4.44.3 as "line 4:". make reads the settings
 # when it parses document.mk, so without the check make submit would report an
 # empty build.journal instead.
 broken="$STUDY/broken"
@@ -250,7 +251,7 @@ for target in docx pdf submit bib; do
     if out=$(make --no-print-directory -C "$broken" "$target" 2>&1); then
         fail "invalid paper.yml: make $target succeeded"
     elif ! grep -qF "[paper] ERROR: paper.yml is not valid YAML:" <<< "$out" \
-        || ! grep -qE 'L4\.C[0-9]+' <<< "$out"; then
+        || ! grep -qE 'L4\.C[0-9]+|line 4:' <<< "$out"; then
         fail "invalid paper.yml: make $target does not print yq's error with its line: $out"
     fi
 done
