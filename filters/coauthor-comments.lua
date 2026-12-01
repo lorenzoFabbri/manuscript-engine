@@ -1,8 +1,8 @@
 --[[
   coauthor-comments.lua
   ---------------------
-  Turn a note to a co-author into something that reads as a note in whatever
-  is built. A note is the span's own text,
+  Turn a note to a co-author into something that reads as a note in the DOCX
+  and the PDF, the two outputs the driver writes. A note is the span's own text,
 
       [check the 2024 wave]{.coauthor-comment author="AL" date="2026-08-12"}
 
@@ -70,27 +70,21 @@ function Span(el)
     date ~= "" and (" (" .. date .. ")") or "")
   local result = pandoc.Inlines({})
 
-  if FORMAT:match("typst") then
-    if note then
-      result:insert(pandoc.RawInline("typst", "#highlight(fill: yellow)["))
-      result:extend(anchored)
-      result:insert(pandoc.RawInline("typst", "]"))
-      result:insert(pandoc.Space())
-    end
-    -- A string literal rather than markup, so nothing in the note is read as
-    -- Typst syntax. Enumerating active characters cannot be got right: `@key`
-    -- becomes a reference to a label that is not in the document and fails the
-    -- build outright, and a note containing both `*` and `_` fails as an
-    -- unclosed delimiter. Only the quote and the backslash need escaping here.
-    result:insert(pandoc.RawInline("typst",
-      '#highlight(fill: yellow)[#text("' ..
-        annotation:gsub('([\\"])', '\\%1') .. '")]'
-    ))
-    return result
+  -- The driver writes a DOCX or Typst, so what is not a DOCX is the PDF.
+  if note then
+    result:insert(pandoc.RawInline("typst", "#highlight(fill: yellow)["))
+    result:extend(anchored)
+    result:insert(pandoc.RawInline("typst", "]"))
+    result:insert(pandoc.Space())
   end
-
-  result:extend(anchored)
-  if note then result:insert(pandoc.Space()) end
-  result:insert(pandoc.Strong({ pandoc.Str(annotation) }))
+  -- A string literal rather than markup, so nothing in the note is read as
+  -- Typst syntax. Enumerating active characters cannot be got right: `@key`
+  -- becomes a reference to a label that is not in the document and fails the
+  -- build outright, and a note containing both `*` and `_` fails as an
+  -- unclosed delimiter. Only the quote and the backslash need escaping here.
+  result:insert(pandoc.RawInline("typst",
+    '#highlight(fill: yellow)[#text("' ..
+      annotation:gsub('([\\"])', '\\%1') .. '")]'
+  ))
   return result
 end
