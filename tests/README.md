@@ -44,6 +44,7 @@ Per paper, against the source rather than a recording:
 - `build/numbering.tsv` lists every figure, table and equation label of `main.md`, in its order, with the number the source implies: figures and tables counted within each half, with an S in the supplement, and equations in one sequence
 - numbering is gapless and in document order, separately for the main text and the supplement, read from the captions so a number printed twice is seen twice, and counting placeholders and tables written in the manuscript as one sequence
 - captions keep their inline formatting
+- a supplementary figure's alt text in the DOCX is its numbered caption as plain text without the caption's citations or a space left before the punctuation that followed one; `causal-cohort`'s supplementary figure cites a work in its caption
 - a figure given as PDF, EPS or TIFF with a PNG beside it shows the PNG: the main DOCX's media hold the PNG's bytes and not the original's, and the `.typ` the PDF is compiled from names the PNG; on `causal-cohort`
 - each table placeholder is followed by its table, before the next caption, in the main DOCX, the supplementary DOCX and the PDF; the table's words are read from `tables/<id>.docx` itself rather than from the build
 - a figure reads back with one caption after Word saves the file: the check moves every bookmark that sits between paragraphs into the next paragraph, as Word does on saving, and reads the copy back with pandoc
@@ -155,7 +156,7 @@ Four cases must build and warn. A folder with a `warns-with` file must build as 
 
 `check-driver.sh` calls `run-pipeline.sh` on a document of one sentence with one thing wrong, and asserts the exit code and the message. A `yq` that answers `--version` as kislyuk's does, `yq 3.4.3`, must stop the build with exit 3 and name mikefarah's. A mikefarah `yq` whose answer runs past a pipe's buffer must be accepted: the probe that reads it must read to the end, because under `pipefail` a reader that stops at the first match leaves the writer on a closed pipe, and its death fails the probe. Both are stand-ins first on `PATH` that hand every other call to the real `yq`.
 
-The other steps hold the stops that keep a wrong document from being written, and one fallback: in a copy of the engine that holds `templates/reference-doc.docx`, a build naming a reference document that is not there must be styled by the engine's, marked with a font name of its own.
+The other steps hold the stops that keep a wrong document from being written, and one fallback: in a copy of the engine that holds `templates/reference-doc.docx`, a build naming a reference document that is not there must be styled by the engine's, marked with a font name of its own. One build must succeed and print what no paper has: a table placeholder with no caption must print "Table 1.", and a reference to it with a prefix and a locator, `[see @tbl:bare, p. 2]`, must print both around "Table 1".
 
 | What is wrong | Exit | The message names |
 |---|---|---|
@@ -230,6 +231,8 @@ The checks are worth having only if they fail when they should. Each one was con
 | numbering only table placeholders, so a table written in the manuscript is numbered apart and shares "Table 1" | numbering, on `systematic-review` and `kitchen-sink` |
 | the packager numbering table placeholders without the tables written in the manuscript | the bundle, on `kitchen-sink` |
 | ignoring the number-only form, `[-@tbl:x]`, for a table or supplementary item | a reference prints its word once, on `kitchen-sink` |
+| `crossref-preprocess.lua` printing no number for a placeholder without a caption, or dropping the prefix or the locator of a reference it resolves | the captionless-placeholder step in `check-driver.sh` |
+| `crossref-preprocess.lua` keeping a caption's citation in a supplementary figure's alt text, or the space before the punctuation after it | the alt-text check, on `causal-cohort` |
 | looking up a capitalised reference, `@Tbl:x`, as written | the build of `kitchen-sink`, which stops on the undefined reference |
 | `manuscript-stats.lua` counting `@Tbl:x` as a citation | the reference list, on `kitchen-sink` |
 | writing a group's resolved references before its citations | group order, on `kitchen-sink` |

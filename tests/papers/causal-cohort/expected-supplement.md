@@ -28,7 +28,7 @@ The weight model included age, sex, smoking status, occupational exposure, area-
 
 ## Supplementary figures
 
-![**Figure S1.** Quantitative bias analysis for an unmeasured confounder across plausible bias parameters.](media/rId18.png){width="0.1388888888888889in" height="0.125in"}
+![**Figure S1.** Quantitative bias analysis for an unmeasured confounder across plausible bias parameters, as in earlier work (2).](media/rId18.png){alt="Figure S1. Quantitative bias analysis for an unmeasured confounder across plausible bias parameters, as in earlier work." width="0.1388888888888889in" height="0.125in"}
 
 1\. Vaughan D. Numerical methods for the analysis of trajectories. Langley Res Memo. 1961.
 

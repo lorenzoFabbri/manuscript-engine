@@ -225,6 +225,25 @@ for format in docx typst; do
     expect "an image by its absolute path ($format)" 5 "line 1: $tmp/images/figures/my%20fig.png is an absolute path"
 done
 
+# A table placeholder with no caption yet still prints its number, and a
+# reference to it keeps the prefix and the locator the author wrote, as a
+# citation does. Checked here because no paper leaves a caption unwritten.
+mkdir -p "$tmp/bare/tables"
+cp "$ENGINE_ROOT/tests/papers/causal-cohort/tables/baseline.docx" "$tmp/bare/tables/bare.docx"
+printf '::: {#tbl:bare}\n:::\n\nAs [see @tbl:bare, p. 2] shows, and [-@tbl:bare] alone.\n' > "$tmp/bare/main.md"
+drive --input "$tmp/bare/main.md" --pipeline "$PIPELINE" --format docx --bib-mode static \
+    --out-main "$tmp/bare/main.docx" --out-supplement "$tmp/bare/supplement.docx"
+text=$(pandoc "$tmp/bare/main.docx" --to plain --wrap=none 2>/dev/null)
+if [[ $status -ne 0 ]]; then
+    fail "a placeholder without a caption: the build exited $status: $(grep ERROR "$tmp/log" | head -2 | tr '\n' ' ')"
+else
+    # Pandoc's smart punctuation joins "p." to its number with a no-break space.
+    nbsp=$(printf '\302\240')
+    for said in "Table 1." "As see Table 1, p.${nbsp}2 shows, and 1 alone."; do
+        grep -qF -- "$said" <<< "$text" || fail "a placeholder without a caption: the DOCX does not read: $said"
+    done
+fi
+
 # Two decisions turn on a file in the engine: a live build needs zotero.lua,
 # and a reference document named but not there falls back to the engine's
 # templates/reference-doc.docx. A copy of the engine has one and lacks the

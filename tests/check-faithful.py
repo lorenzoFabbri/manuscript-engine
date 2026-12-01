@@ -14,6 +14,7 @@ The paper must already be built into <paper-dir>/build.
 
 from __future__ import annotations
 
+import html
 import itertools
 import json
 import re
@@ -1298,6 +1299,29 @@ def check_caption_styles(report: Report, built: Path, label: str) -> None:
         not wrong,
         f"{label} captions take Word's caption styles",
         "; ".join(wrong[:5]),
+    )
+
+
+def check_alt_text(report: Report, paper: Path, built: Path) -> None:
+    """A supplementary figure's alt text is its numbered caption, as plain
+    text, with the caption's citations left out, since a reader of alt text
+    gets the key or a number that refers to nothing."""
+    if "{#fig:" not in split_source(paper)[1]:
+        return
+    with zipfile.ZipFile(built) as archive:
+        xml = archive.read("word/document.xml").decode("utf-8")
+    alts = [html.unescape(a) for a in re.findall(r'descr="([^"]*)"', xml)]
+    numbered = [a for a in alts if re.match(r"Figure S\d+\. ", a)]
+    keys = cited_keys((paper / "main.md").read_text())
+    wrong = [
+        a
+        for a in numbered
+        if "@" in a or "[" in a or "(" in a or " ." in a or any(k in a for k in keys)
+    ]
+    report.check(
+        bool(numbered) and not wrong,
+        "supplement: each figure's alt text is its numbered caption without citations",
+        f"numbered alt texts {numbered}; with a citation or a stray space {wrong}",
     )
 
 
@@ -3360,6 +3384,7 @@ def main() -> None:
         check_no_source_syntax(report, supplement, "supplement")
         check_reference_forms(report, supplement, "supplement")
         check_numbering(report, paper, supplement, "supplement")
+        check_alt_text(report, paper, supplement)
         check_affiliations(report, paper, supplement, "supplement")
         check_author_property(report, paper, supplement, "supplement")
         check_correspondence(report, paper, supplement, "supplement")

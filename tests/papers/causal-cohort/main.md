@@ -109,4 +109,4 @@ Sensitivity of the primary estimate to alternative exposure lags and weight trun
 
 ## Supplementary figures
 
-![Quantitative bias analysis for an unmeasured confounder across plausible bias parameters.](figures/sensitivity.png){#fig:sensitivity}
+![Quantitative bias analysis for an unmeasured confounder across plausible bias parameters, as in earlier work [@curie1903].](figures/sensitivity.png){#fig:sensitivity}
