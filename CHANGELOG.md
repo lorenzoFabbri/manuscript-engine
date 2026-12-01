@@ -6,6 +6,7 @@ Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. 
 
 ## Unreleased
 
+- The test that `make docx-live` stops on keys Zotero lacks reads make's message as GNU make 4 writes it, naming the makefile and line before the target, as well as make 3.81's. On CI's GNU make the test failed although the build stopped with exit 6.
 - The test of a `paper.yml` that is not YAML accepts yq's line given as `line 4:`, as yq 4.44.3 writes it, as well as `L4.C7`, as 4.54.3 does. CI installs 4.44.3, where the test failed although the build named the line.
 ## 3.7.0
 

@@ -374,9 +374,11 @@ fi
 # references.bib lacks.
 live_doc unresolved "$(printf '%s\n' "Found [@lovelace1843] and missing [@nosuch2020]." "" \
     "Held twice [@twice2020], and missing again, as @nosuch2020 showed.")"
+# GNU make 4 names the makefile and its line before the target; make 3.81
+# names the target alone.
 if [[ $status -eq 0 ]]; then
     fail "unresolved keys: the live build succeeded"
-elif ! grep -qE 'make(\[[0-9]+\])?: \*\*\* \[docx-live\] Error 6' "$doc/log"; then
+elif ! grep -qE 'make(\[[0-9]+\])?: \*\*\* \[([^]]*: )?docx-live\] Error 6' "$doc/log"; then
     fail "unresolved keys: the live build did not stop with exit 6: $(tail -2 "$doc/log" | tr '\n' ' ')"
 fi
 for said in "lines 1, 3: @nosuch2020 is not in your Zotero library" \
