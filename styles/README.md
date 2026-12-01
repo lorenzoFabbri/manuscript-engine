@@ -20,7 +20,9 @@ build:
   csl: vancouver
 ```
 
-The name is the filename without the extension. For a style that is not here, download it from the [Citation Style Language repository](https://github.com/citation-style-language/styles) or [zotero.org/styles](https://www.zotero.org/styles), add the `.csl` file to this directory in the engine repository and cut a release, then move the paper's pin to it and name the style in `paper.yml`. A file dropped into a paper's `engine/` checkout is not recorded by the pin and is missing from every fresh clone.
+The name is the filename without the extension. Without `build.csl`, or with it empty, `make docx`, `make pdf`, `make docx-live` and `make submit` all cite in APA, from `apa.csl`.
+
+For a style that is not here, download it from the [Citation Style Language repository](https://github.com/citation-style-language/styles) or [zotero.org/styles](https://www.zotero.org/styles), add the `.csl` file to this directory in the engine repository and cut a release, then move the paper's pin to it and name the style in `paper.yml`. A file dropped into a paper's `engine/` checkout is not recorded by the pin and is missing from every fresh clone.
 
 All four are licensed CC BY-SA 3.0 by their respective authors, as recorded in each file.
 

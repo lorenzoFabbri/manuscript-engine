@@ -6,6 +6,7 @@ Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. 
 
 ## Unreleased
 
+- A paper whose `paper.yml` has no `build.csl`, or an empty one, now cites in APA in `make docx`, `make pdf` and `make submit`, as it already did in `make docx-live`. Its DOCX and PDF used pandoc's own default, Chicago author-date, so one paper cited in two styles depending on the target. Such a paper's DOCX and PDF change on the next build: "(Lovelace 1843)" becomes "(Lovelace, 1843)", and the reference list takes APA's form. Set `build.csl` to keep another style.
 - When Zotero has no style of the id the build asks Better BibTeX for, `make docx-live` stops, says Zotero lacks that style, and names the CSL file to install in Zotero. It said only that the request had failed, and advised bringing Zotero's main window to the front, advice that did not help.
 - `make docx-live` asks Better BibTeX to format citations under the id the style's CSL file declares, the id the document's preferences already named. It asked by the file's name, so under Vancouver it asked for `http://www.zotero.org/styles/vancouver` while the engine's `vancouver.csl` installs `http://www.zotero.org/styles/nlm-citation-sequence`, and Better BibTeX refused the request for a style Zotero did not have; under AMA the same happened.
 - `make check` tests that `make submit` counts an abstract written as a `.style-abstract` div as the abstract, in place of one in `paper.yml`, and leaves it and the supplement out of the main text's count. None of the three was tested.

@@ -104,6 +104,42 @@ doc=$(fresh no-collection)
 yq -i '.build.zotero-collection = ""' "$doc/paper.yml"
 expect "no collection" "$doc" bib "[paper] ERROR: set build.zotero-collection in paper.yml"
 
+# cites <document> <targets…>: builds the targets, leaving the main DOCX's
+# text and the PDF's in $docx_text and $pdf_text, or fails and returns 1.
+cites() {
+    local doc="$1" out; shift
+    docx_text="" pdf_text=""
+    if ! out=$(make --no-print-directory -C "$doc" -f "$ENGINE_ROOT/document.mk" \
+        ENGINE=engine "$@" 2>&1); then
+        fail "$(basename "$doc"): make $* failed: $(grep ERROR <<< "$out" | head -3 | tr '\n' ' ')"
+        return 1
+    fi
+    [[ -f "$doc/build/main.docx" ]] && docx_text=$(pandoc "$doc/build/main.docx" --to plain --wrap=none 2>/dev/null)
+    [[ -f "$doc/build/main.pdf" ]] && pdf_text=$(pdftotext "$doc/build/main.pdf" - 2>/dev/null)
+    return 0
+}
+lovelace='@article{lovelace1843,\n  author = {Lovelace, Ada},\n  title = {Notes on the analytical engine},\n  year = {1843}\n}\n'
+
+# Without build.csl, or with it empty, make docx and make pdf cite in APA, as
+# make docx-live does: "(Lovelace, 1843)", where pandoc's own default, Chicago
+# author-date, prints "(Lovelace 1843)".
+for setting in absent empty; do
+    doc=$(fresh "no-style-$setting")
+    if [[ "$setting" == absent ]]; then
+        yq -i 'del(.build.csl)' "$doc/paper.yml"
+    else
+        yq -i '.build.csl = ""' "$doc/paper.yml"
+    fi
+    printf 'As shown [@lovelace1843].\n' > "$doc/main.md"
+    # shellcheck disable=SC2059 # the entry's newlines are printf's escapes
+    printf "$lovelace" > "$doc/references.bib"
+    cites "$doc" docx pdf || continue
+    grep -qF "(Lovelace, 1843)" <<< "$docx_text" \
+        || fail "build.csl $setting: the DOCX does not cite in APA: $(grep -F 'As shown' <<< "$docx_text")"
+    grep -qF "(Lovelace, 1843)" <<< "$pdf_text" \
+        || fail "build.csl $setting: the PDF does not cite in APA: $(grep -F 'As shown' <<< "$pdf_text")"
+done
+
 # make lint runs the pinned yamllint with the engine's settings over paper.yml,
 # and fails when it does. The stand-in uvx records each call and exits with
 # $UVX_STATUS.

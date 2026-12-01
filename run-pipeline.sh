@@ -119,6 +119,15 @@ done
 
 ENGINE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# Without a style, every output cites in APA, the engine's apa.csl. Left to
+# pandoc, the DOCX and the PDF would take its own default, Chicago
+# author-date, while the live build, which must name a style to Zotero, took
+# APA, so one paper would cite in two styles.
+if [[ -z "$CSL" ]] && [[ -z "$CSL_NAME" ]]; then
+    CSL_NAME=apa
+    CSL="$ENGINE_ROOT/styles/apa.csl"
+fi
+
 # The page layout paper.yml asks for under build:, applied to the DOCX and the
 # PDF alike. Without a setting, each is what journals ask of a first
 # submission, so reviewers can cite a line and a page: numbered lines, double

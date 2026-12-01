@@ -195,6 +195,8 @@ The other steps hold the stops that keep a wrong document from being written, an
 | `build.journal` empty, or naming no profile | `submit` | no journal is named, or which has no profile |
 | `build.zotero-collection` empty | `bib` | to set it |
 
+Then the citation style. A document without `build.csl`, and one with it empty, citing a work in its `references.bib`, must cite it as APA does, "(Lovelace, 1843)", in the DOCX and the PDF of `make docx` and `make pdf`, where pandoc's own default, Chicago author-date, prints "(Lovelace 1843)".
+
 Then the targets whose work is another program's. `make lint` must run the yamllint version `linters.mk` pins, through `uvx`, with the engine's `.yamllint`, on the document's `paper.yml`, and fail when it fails; a stand-in `uvx` records each call. `make check` must run the engine's `tests/run-tests.sh`, read from `make -n`, since running the suite from inside the suite would not end, and `make clean` must remove `build/` and say so. A target the document's Makefile adds after the include must see `ROOT` as the document's folder, `ENGINE_DIR` as the engine's, and the pinned `SHELLCHECK` and `YAMLLINT`. An `ENGINE` given as an absolute path must build.
 
 At the root of a study of two documents, through `study.mk`: an empty `ENGINE` must be named, `make alpha` must build that document's DOCX and PDF and not the other's, `make lint` must lint both documents and stop at the first that fails, `make check` must run the engine's suite once, and an absolute `ENGINE` must find the same documents and the same suite.
@@ -323,6 +325,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | `refresh-bib.sh` moving its owner-only temporary file into place | the mode step for `refresh-bib.sh` in `check-live.sh` |
 | `refresh-bib.sh` writing an export with no entries, or one answered with an HTTP error, over `references.bib` | the export steps for `refresh-bib.sh` in `check-live.sh` |
 | `make docx-live` naming `styles/.csl` when `build.csl` is empty | the live-citation build's no-style build |
+| the driver leaving a DOCX or PDF without a style to pandoc's default, Chicago author-date | the no-style steps in `check-make.sh` |
 | escaping the style id with `${1//\"/&quot;}`, which bash 5.2 writes as `"quot;` | the live-citation build's quoted-id build, under bash 5.2 as CI runs it; bash 3.2 writes `&quot;` either way |
 | the driver dropping `--metadata-file` | the study's own-title check |
 | the driver making only `figures/` and `tables/` visible to Typst | the PDF build of `kitchen-sink` |
