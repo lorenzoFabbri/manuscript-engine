@@ -163,6 +163,7 @@ The other steps hold the stops that keep a wrong document from being written:
 | a placement form other than `inline`, `end` or `separate`, and a placement asked of the PDF, which is the co-authors' copy | 2 | the argument |
 | a `line-numbers` or `page-numbers` in `paper.yml` other than `true` or `false`, or a `line-spacing` other than `single`, `1.5` or `double`, in the DOCX and in the PDF | 3 | the setting and the values it takes |
 | a live build whose probe of Zotero's port is answered by something other than Better BibTeX, played by a stand-in `curl` | 4 | Better BibTeX |
+| a live build whose style file is not there, and one whose style declares no `<id>`, with the probe answered by a stand-in `curl` | 3 | the style file and which of the two it is |
 | an in-text `@smith2020` in a live build under Vancouver, which must stop as the static build does, before `zotero.lua` asks Zotero for anything | 5 | the key |
 
 ## Running
@@ -323,6 +324,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | `make pdf` without its check for `typst` | the study's missing-typst check |
 | `document.mk` discarding yq's error on a `paper.yml` that is not YAML, or `make submit` and `make bib` reading it unchecked | the study's invalid-`paper.yml` check |
 | the live build taking any answer to its probe | the probe step in `check-driver.sh` |
+| the live build naming its style to Zotero without an id read from the style's file | the two live style steps in `check-driver.sh` |
 | the live build checking in-text citations only for a style given by its file | the live Vancouver step in `check-driver.sh` |
 | a tool CI downloads whose bytes differ from the SHA-256 its release publishes | that download's `sha256sum -c` line in `.github/workflows/check.yml`, which stops the job before anything is installed |
 

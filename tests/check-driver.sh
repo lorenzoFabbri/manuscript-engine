@@ -172,6 +172,24 @@ PATH="$tmp/curl-nope:$PATH" "$DRIVER" --input "$tmp/main.md" --pipeline "$PIPELI
     --out-supplement "$tmp/live-supplement.docx" > "$tmp/log" 2>&1 || status=$?
 expect "a probe not answered by Better BibTeX" 4 "did not answer as Better BibTeX"
 
+# The live build names its style to Zotero by the id the style's CSL file
+# declares, so a style file that is not there, or one that declares no <id>,
+# stops it rather than leave Zotero to fetch whatever a guessed id names.
+status=0
+PATH="$tmp/curl-ready:$PATH" "$DRIVER" --input "$tmp/main.md" --pipeline "$PIPELINE" \
+    --format docx --bib-mode live --csl-name nosuch \
+    --out-main "$tmp/live.docx" --out-supplement "$tmp/live-supplement.docx" \
+    > "$tmp/log" 2>&1 || status=$?
+expect "a live build whose style file is not there" 3 "$ENGINE_ROOT/styles/nosuch.csl is not there"
+sed 's|<id>[^<]*</id>||' "$ENGINE_ROOT/styles/apa.csl" > "$tmp/no-id.csl"
+status=0
+PATH="$tmp/curl-ready:$PATH" "$DRIVER" --input "$tmp/main.md" --pipeline "$PIPELINE" \
+    --format docx --bib-mode live --csl-name no-id --csl "$tmp/no-id.csl" \
+    --out-main "$tmp/live.docx" --out-supplement "$tmp/live-supplement.docx" \
+    > "$tmp/log" 2>&1 || status=$?
+expect "a live build whose style declares no <id>" 3 "$tmp/no-id.csl declares no <id>"
+[[ -e "$tmp/live.docx" ]] && fail "a live build without a style id wrote live.docx"
+
 # Under a numeric style the live build stops on an in-text citation as the
 # static build does, before zotero.lua asks Zotero for anything.
 printf 'As @smith2020 showed.\n' > "$tmp/narrative.md"
