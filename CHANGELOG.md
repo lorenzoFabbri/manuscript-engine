@@ -4,7 +4,9 @@ Changes to the engine. A paper carries this file at `engine/CHANGELOG.md`; it is
 
 Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. Before 3.0.0 a paper copied this repository's files, vendored in 1.0.0 and cloned from the template in 2.x, rather than pinning one of its commits, so no paper's gitlink names a commit of those four releases and none needs a tag to stay reachable.
 
-## Unreleased
+## 3.7.1
+
+The test suite passes on CI's Ubuntu runner as it does on macOS. No built document changes.
 
 - The tests of `make` without yq or pandoc-crossref build their `PATH` from links to every system command but the missing one, rather than from `/usr/bin` and `/bin`, which on GitHub's Ubuntu runner hold yq.
 - The test that `make docx-live` stops on keys Zotero lacks reads make's message as GNU make 4 writes it, naming the makefile and line before the target, as well as make 3.81's. On CI's GNU make the test failed although the build stopped with exit 6.
