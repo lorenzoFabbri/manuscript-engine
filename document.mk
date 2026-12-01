@@ -52,6 +52,7 @@ JOURNAL := $(shell yq -r '.build.journal // ""' "$(PAPER_YML)" 2>/dev/null)
 CSL_NAME := $(shell yq -r '.build.csl // ""' "$(PAPER_YML)" 2>/dev/null)
 TYPST_THEME := $(shell yq -r '.build.typst-theme // ""' "$(PAPER_YML)" 2>/dev/null)
 ZOTERO_COLLECTION := $(shell yq -r '.build.zotero-collection // ""' "$(PAPER_YML)" 2>/dev/null)
+ZOTERO_CLIENT := $(shell yq -r '.zotero.client // ""' "$(PAPER_YML)" 2>/dev/null)
 
 # build.csl is a style the engine ships, by name, or a path ending in .csl
 # from the document's folder; without it, APA. The driver resolves it and
@@ -163,7 +164,7 @@ pdf: have-typst precheck have-crossref
 
 bib: paper-yml
 	@test -n "$(ZOTERO_COLLECTION)" || { echo "[paper] ERROR: set build.zotero-collection in paper.yml" >&2; exit 1; }
-	@"$(ENGINE_DIR)/refresh-bib.sh" "$(ZOTERO_COLLECTION)" "$(REFERENCES_BIB)"
+	@"$(ENGINE_DIR)/refresh-bib.sh" "$(ZOTERO_COLLECTION)" "$(REFERENCES_BIB)" "$(or $(ZOTERO_CLIENT),zotero)"
 
 # The journal is checked before the build, so a missing key fails in a second
 # rather than after two pandoc runs. An empty key is a document no journal

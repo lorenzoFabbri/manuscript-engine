@@ -56,21 +56,24 @@ if [[ ! -s "$bbt/port" ]]; then
     exit 1
 fi
 real_curl=$(command -v curl)
+# The client's port is Zotero's, 23119, unless $bbt/client-port names
+# Juris-M's, 24119, for a step that plays it; a request for the other fails.
 cat > "$tmp/bin/curl" <<STUB
 #!/bin/sh
 port=\$(cat "$bbt/port")
+client=\$(cat "$bbt/client-port" 2>/dev/null || echo 23119)
 rewritten=0
 for arg do
     shift
     case "\$arg" in
-        http://127.0.0.1:23119/*)
-            arg="http://127.0.0.1:\$port/\${arg#http://127.0.0.1:23119/}"
+        http://127.0.0.1:\$client/*)
+            arg="http://127.0.0.1:\$port/\${arg#http://127.0.0.1:\$client/}"
             rewritten=\$((rewritten + 1)) ;;
     esac
     set -- "\$@" "\$arg"
 done
 if [ "\$rewritten" -ne 1 ]; then
-    echo "stand-in curl: no request for http://127.0.0.1:23119/ in: \$*" >&2
+    echo "stand-in curl: no request for http://127.0.0.1:\$client/ in: \$*" >&2
     exit 7
 fi
 exec "$real_curl" "\$@"
@@ -482,6 +485,36 @@ for export in "6|Projects/Empty|exported no entries" \
         fail "refresh-bib: $collection changed references.bib"
     fi
 done
+
+# With zotero: client: jurism in paper.yml, the driver's probe, zotero.lua's
+# lookup, make bib and refresh-bib.sh all ask Juris-M's port, 24119, where
+# the stand-in curl now answers, and nothing asks Zotero's.
+misbehave client-port 24119
+doc="$tmp/jurism"
+mkdir -p "$doc"
+printf 'title: "Juris-M"\nzotero:\n  client: jurism\nbuild:\n  csl: apa\n  zotero-collection: Projects/Test\n' > "$doc/paper.yml"
+printf 'The engine was described [@lovelace1843].\n' > "$doc/main.md"
+ln -s "$ENGINE_ROOT" "$doc/engine"
+: > "$bbt/requests"
+status=0
+make --no-print-directory -C "$doc" -f "$ENGINE_ROOT/document.mk" ENGINE=engine docx-live \
+    > "$doc/log" 2>&1 || status=$?
+asked=$(cut -d'?' -f1 "$bbt/requests" | tr '\n' ' ')
+if [[ $status -ne 0 ]]; then
+    fail "Juris-M: the live build failed: $(tail -3 "$doc/log" | tr '\n' ' ')"
+elif [[ "$asked" != "GET /better-bibtex/cayw GET /better-bibtex/json-rpc " ]]; then
+    fail "Juris-M: the live build asked the stand-in for: $asked"
+fi
+if ! make --no-print-directory -C "$doc" -f "$ENGINE_ROOT/document.mk" ENGINE=engine bib \
+    > "$doc/log" 2>&1; then
+    fail "Juris-M: make bib failed: $(tail -2 "$doc/log" | tr '\n' ' ')"
+elif ! grep -q '^@article{lovelace1843,' "$doc/references.bib" 2>/dev/null; then
+    fail "Juris-M: make bib did not write Projects/Test's entry"
+fi
+if ! "$ENGINE_ROOT/refresh-bib.sh" "Projects/Test" "$doc/direct.bib" jurism > "$doc/log" 2>&1; then
+    fail "Juris-M: refresh-bib.sh failed: $(tail -2 "$doc/log" | tr '\n' ' ')"
+fi
+misbehave client-port
 
 if [[ ${#failures[@]} -gt 0 ]]; then
     echo "[tests] FAIL live — the live-citation DOCX, built against a stand-in for Zotero"

@@ -179,6 +179,15 @@ Zotero formats the document with its installed style of that id. When it has non
 
 The reference list is a Zotero field as well, written where the manuscript's `::: {#refs}` div stands, or where the engine places one, with the same code the Word plugin writes when a bibliography is inserted by hand, which Zotero fills on Refresh in the document's style. The build itself reaches nothing but Zotero on `127.0.0.1`, and asks it directly even when `http_proxy` names a proxy.
 
+Juris-M, the Zotero variant for legal citation, listens on port 24119 where Zotero listens on 23119. A paper that uses it says so at the top level of `paper.yml`, and `make docx-live` and `make bib` then ask Juris-M's port alone:
+
+```yaml
+zotero:
+  client: jurism     # or zotero, the default
+```
+
+Any other client stops `make docx-live` with exit 3 and `make bib` with exit 2.
+
 ## Numbers from the analysis
 
 A number the study reports is written in the manuscript as a pointer into the analysis's output, with the number of decimal places to print, and the build writes the value:
@@ -239,7 +248,7 @@ make lint     # shellcheck, ruff, pyright, yamllint
 
 ## Requirements
 
-`pandoc`, `pandoc-crossref`, [`yq`](https://github.com/mikefarah/yq) (mikefarah's, v4 — Debian and Ubuntu ship a different tool under that name), `typst` for the PDF and for `make check`, `pdftotext` from poppler, `unzip`, `curl`, and `python3`. Nothing needs installing with pip: the packager uses the standard library and reads YAML through `yq`. `make lint` uses `uvx`, which fetches its linters from PyPI; pyright also fetches its own package from npm on its first run. `make docx-live` and `refresh-bib.sh` need Zotero with Better BibTeX.
+`pandoc`, `pandoc-crossref`, [`yq`](https://github.com/mikefarah/yq) (mikefarah's, v4 — Debian and Ubuntu ship a different tool under that name), `typst` for the PDF and for `make check`, `pdftotext` from poppler, `unzip`, `curl`, and `python3`. Nothing needs installing with pip: the packager uses the standard library and reads YAML through `yq`. `make lint` uses `uvx`, which fetches its linters from PyPI; pyright also fetches its own package from npm on its first run. `make docx-live` and `refresh-bib.sh` need Zotero, or Juris-M, with Better BibTeX.
 
 Tested against pandoc 3.14 with pandoc-crossref 0.3.26 and typst 0.15.1, the versions CI installs. `tests/papers/TOOLING` records the pandoc, pandoc-crossref and typst versions the recorded renderings were made with, and `make check` compares against them: pandoc and pandoc-crossref are compiled against each other and upgrade together, and typst renders the PDF the cross-reference check reads, so a version difference otherwise reads exactly like a regression. CI also runs every check except the comparison with the recorded renderings under pandoc 3.10.1 with pandoc-crossref 0.3.25, the last pair before pandoc 3.12 changed how the DOCX writer names bookmarks; nothing older is tested.
 

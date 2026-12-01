@@ -419,15 +419,32 @@ build_cite_args() {
             echo "[driver] ERROR: live citations need $ENGINE_ROOT/filters/zotero.lua" >&2
             exit 3
         }
+        # Zotero listens on 23119 and Juris-M on 24119, and zotero.lua asks
+        # the one zotero: client: in paper.yml names. The client is read here
+        # and handed to zotero.lua, so the probe and the lookup ask the same
+        # port.
+        local client="" port app
+        if [[ -n "$METADATA_FILE" ]] && ! client=$(yq -r '.zotero.client // ""' "$METADATA_FILE" 2>&1); then
+            echo "[driver] ERROR: cannot read zotero.client from $METADATA_FILE" >&2
+            echo "[driver]        $client" >&2
+            exit 3
+        fi
+        case "${client:=zotero}" in
+            zotero) port=23119; app=Zotero ;;
+            jurism) port=24119; app=Juris-M ;;
+            *)
+                echo "[driver] ERROR: zotero.client in $(basename "$METADATA_FILE") must be zotero or jurism (got $client)" >&2
+                exit 3 ;;
+        esac
         # Better BibTeX answers this probe with the literal body "ready". Any
         # other response means the port is open but the plugin is not there,
         # which would otherwise reach zotero.lua and resolve nothing. curl
         # sends even a request for 127.0.0.1 through $http_proxy unless
         # no_proxy lists it, hence --noproxy.
-        if [[ "$(curl -s --noproxy "*" -m 5 "http://127.0.0.1:23119/better-bibtex/cayw?probe=probe" || true)" != "ready" ]]; then
-            echo "[driver] ERROR: live citations need Zotero running with Better BibTeX." >&2
-            echo "[driver]        127.0.0.1:23119 did not answer as Better BibTeX." >&2
-            echo "[driver]        Start Zotero, or use 'make docx'." >&2
+        if [[ "$(curl -s --noproxy "*" -m 5 "http://127.0.0.1:$port/better-bibtex/cayw?probe=probe" || true)" != "ready" ]]; then
+            echo "[driver] ERROR: live citations need $app running with Better BibTeX." >&2
+            echo "[driver]        127.0.0.1:$port did not answer as Better BibTeX." >&2
+            echo "[driver]        Start $app, or use 'make docx'." >&2
             exit 4
         fi
         local style_id
@@ -450,6 +467,7 @@ build_cite_args() {
         args+=(
             --lua-filter "$ENGINE_ROOT/filters/zotero.lua"
             --metadata "zotero-csl-style=$style_request"
+            --metadata "zotero-client=$client"
             # Without this an in-text "@key showed that" is left as literal
             # text while bracketed citations become fields.
             --metadata "zotero-author-in-text=true"

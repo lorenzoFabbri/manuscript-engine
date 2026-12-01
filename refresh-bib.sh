@@ -1,17 +1,25 @@
 #!/usr/bin/env bash
 # refresh-bib.sh — regenerate references.bib from a Zotero collection.
 #
-# Usage: refresh-bib.sh <collection-path> <output.bib>
+# Usage: refresh-bib.sh <collection-path> <output.bib> [zotero | jurism]
 #
 # The collection path is the full path from the library root, exactly as the
 # collection is nested in Zotero: "Projects/Bladder/Incidence", not
 # "Incidence". Better BibTeX resolves nothing shorter.
+#
+# The third argument is zotero: client: in paper.yml, zotero without it.
+# Zotero listens on 23119 and Juris-M on 24119.
 
 set -euo pipefail
 
 COLLECTION="${1:?collection path required}"
 OUT="${2:?output path required}"
-BBT="http://127.0.0.1:23119/better-bibtex"
+case "${3:-zotero}" in
+    zotero) PORT=23119; APP=Zotero ;;
+    jurism) PORT=24119; APP=Juris-M ;;
+    *) echo "[bib] ERROR: zotero.client in paper.yml must be zotero or jurism (got $3)" >&2; exit 2 ;;
+esac
+BBT="http://127.0.0.1:$PORT/better-bibtex"
 
 # Every request names --noproxy: curl sends even a request for 127.0.0.1
 # through $http_proxy unless no_proxy lists it, and the request would then
@@ -22,8 +30,8 @@ BBT="http://127.0.0.1:23119/better-bibtex"
 # the plugin is not there, and the collection request would then fail with
 # advice about the collection path.
 if [[ "$(curl -s --noproxy "*" -m 5 "$BBT/cayw?probe=probe" || true)" != "ready" ]]; then
-    echo "[bib] ERROR: Zotero with Better BibTeX is not answering on 127.0.0.1:23119." >&2
-    echo "[bib]        Start Zotero, with Better BibTeX installed, and try again." >&2
+    echo "[bib] ERROR: $APP with Better BibTeX is not answering on 127.0.0.1:$PORT." >&2
+    echo "[bib]        Start $APP, with Better BibTeX installed, and try again." >&2
     exit 4
 fi
 

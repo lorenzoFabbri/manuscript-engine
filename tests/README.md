@@ -118,7 +118,7 @@ From the study's root, through `study.mk`:
 
 `make docx-live` asks Better BibTeX for each citation, so a real build depends on Zotero and on its library. `check-live.sh` builds without either: `bbt-standin.py`, a server written with Python's standard library, answers the three requests the engine makes, the driver's probe, the lookup in `zotero.lua` and the collection export behind `make bib`, with the status, content type and body Better BibTeX 9.0.77 under Zotero 10.0.9 gives, from the library in `live/library.json`. Its docstring lists each answer. Every request reaches it through the real `curl`, with `http_proxy` naming an address nothing answers and `no_proxy` unset, so a request sent without `--noproxy '*'` fails as one sent to a proxy would.
 
-A Zotero running on the machine holds `127.0.0.1:23119`, the one address the engine asks. So the stand-in listens on a port the system chooses, and a `curl` placed first on `PATH` changes Zotero's port in the address to the stand-in's and hands every other argument to the real `curl` unchanged; a request for any other address fails. The engine is not told about the port, and a paper has nothing to set. Binding a port on `127.0.0.1` is the one thing in the suite a sandbox may refuse, and the live part then fails, saying the stand-in could not listen.
+A Zotero running on the machine holds `127.0.0.1:23119`, the address the engine asks unless `paper.yml` names Juris-M, which listens on 24119. So the stand-in listens on a port the system chooses, and a `curl` placed first on `PATH` changes the port in the address, 23119, or 24119 in the steps that stand in for Juris-M, to the stand-in's and hands every other argument to the real `curl` unchanged; a request for any other address fails. The engine is not told about the port, and a paper has nothing to set. Binding a port on `127.0.0.1` is the one thing in the suite a sandbox may refuse, and the live part then fails, saying the stand-in could not listen.
 
 What the driver writes around the fields does not depend on the library. The document under `live/` holds three Zotero fields as raw OpenXML in one paragraph and cites nothing, and it is built through `make docx-live` on a copy whose `paper.yml` names each style in `../styles/` in turn. Each build is checked for three things:
 
@@ -137,6 +137,8 @@ Then the lookups, each a document of one paragraph under APA:
 - with the stand-in leaving `custom.author` empty, as Better BibTeX does under a numeric style, in-text citations of works by one, two and three authors and by an institution must be preceded by the name `author_in_text_name` builds from the item's authors
 - a key the library lacks, cited on two lines, and one it holds twice must stop the build with exit 6, naming each with its lines, and not the item it has
 - a request for citations Better BibTeX answers with HTTP 500, with a body that is not JSON, or with the JSON-RPC error it gives for a style Zotero has not installed must stop the build with exit 6, saying Better BibTeX did not answer and giving its reason, and must not name the cited keys as missing from the library; for the style, it must name the CSL file to install in Zotero
+
+With `zotero: client: jurism` in `paper.yml`, and the stand-in answering only on Juris-M's port, `make docx-live` must make the probe and the one lookup there and build, and `make bib`, and `refresh-bib.sh` given `jurism`, must write the collection's entry.
 
 `make bib`, run through `document.mk` on a document whose `paper.yml` names the collection `Projects/Test`, must write that collection's entry into the document's `references.bib`. `refresh-bib.sh`, behind it, runs against the same stand-in on its own as well. A probe answered with anything but `ready`, as a server on Zotero's port without Better BibTeX would answer, must stop it with exit 4 and write nothing. A refresh that succeeds must write the collection's entry and report its count, leaving `references.bib` with the mode the umask gives a new file, not the owner-only mode of the temporary file it was written to. A collection with no entries must stop it with exit 6, and a path Better BibTeX has no collection for, which it answers with HTTP 404, with exit 5, each leaving the existing `references.bib` byte for byte as it was.
 
@@ -178,6 +180,7 @@ The other steps hold the stops that keep a wrong document from being written, an
 | a `--bib-mode` other than `static` or `live`, and live citations asked of the PDF, whose Typst would read each citation as a missing label | 2 | the argument |
 | a `line-numbers` or `page-numbers` in `paper.yml` other than `true` or `false`, or a `line-spacing` other than `single`, `1.5` or `double`, in the DOCX and in the PDF | 3 | the setting and the values it takes |
 | a live build whose probe of Zotero's port is answered by something other than Better BibTeX, played by a stand-in `curl` | 4 | Better BibTeX |
+| a live build whose `paper.yml` names a `zotero.client` other than `zotero` or `jurism` | 3 | the setting and the values it takes |
 | a live build whose style file is not there, and one whose style declares no `<id>`, with the probe answered by a stand-in `curl` | 3 | the style file and which of the two it is |
 | an in-text `@smith2020` in a live build under Vancouver, which must stop as the static build does, before `zotero.lua` asks Zotero for anything | 5 | the key |
 
@@ -368,6 +371,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | the driver advising a refused style be fixed by bringing Zotero to the front, rather than by installing the style's file | the live-citation build's failed-request step for the style |
 | `zotero.lua` calling `curl` without `-f`, so an HTTP error reads as a body that is not JSON | the live-citation build's failed-request step for HTTP 500 |
 | `zotero.lua` printing the address it requests, as upstream's debug line did | the live-citation build's lookup step |
+| the driver's probe, `make bib` or `refresh-bib.sh` asking Zotero's port when `paper.yml` names Juris-M, whose port `zotero.lua` asks, or the driver taking a client `zotero.lua` would stop on with a Lua traceback | the Juris-M steps in `check-live.sh`, and the client step in `check-driver.sh` |
 | the driver's probe, or a `curl` in `refresh-bib.sh`, without `--noproxy '*'` | every live-citation build, and the steps for `refresh-bib.sh` in `check-live.sh` |
 | leaving citeproc's "citation … not found" as a warning, so the document prints the bare key | `citation-cases/key-not-in-bibliography`, as a DOCX and as a PDF |
 | the live build listing the keys Zotero lacks without the lines that cite them | the live-citation build's unresolved step |

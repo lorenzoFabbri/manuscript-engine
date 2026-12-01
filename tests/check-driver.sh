@@ -328,6 +328,16 @@ PATH="$tmp/curl-nope:$PATH" "$DRIVER" --input "$tmp/main.md" --pipeline "$PIPELI
     --out-supplement "$tmp/live-supplement.docx" > "$tmp/log" 2>&1 || status=$?
 expect "a probe not answered by Better BibTeX" 4 "did not answer as Better BibTeX"
 
+# zotero: client: in paper.yml names Zotero or Juris-M, whose ports differ;
+# any other client stops the live build before it asks either.
+printf 'zotero:\n  client: endnote\n' > "$tmp/client.yml"
+status=0
+PATH="$tmp/curl-ready:$PATH" "$DRIVER" --input "$tmp/main.md" --metadata-file "$tmp/client.yml" \
+    --pipeline "$PIPELINE" --format docx --bib-mode live \
+    --out-main "$tmp/live.docx" --out-supplement "$tmp/live-supplement.docx" \
+    > "$tmp/log" 2>&1 || status=$?
+expect "a client other than Zotero or Juris-M" 3 "zotero.client in client.yml must be zotero or jurism (got endnote)"
+
 # The live build names its style to Zotero by the id the style's CSL file
 # declares, so a style file that is not there, or one that declares no <id>,
 # stops it rather than leave Zotero to fetch whatever a guessed id names.
