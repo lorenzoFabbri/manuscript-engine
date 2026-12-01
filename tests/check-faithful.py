@@ -2858,14 +2858,10 @@ def check_packager_stops(report: Report, paper: Path) -> None:
             {"drop": ("main.md",)},
         ),
         (
-            "a paper.yml pandoc cannot read, with a key written twice",
+            "a main.md pandoc cannot read, being a folder",
             8,
             "could not measure",
-            {
-                "files": {
-                    "paper.yml": (paper / "paper.yml").read_bytes() + b"title: again\n"
-                }
-            },
+            {"drop": ("main.md",), "files": {"main.md/notes.txt": b"a folder"}},
         ),
         (
             "a built manuscript that is not there",
