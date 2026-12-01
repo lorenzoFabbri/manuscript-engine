@@ -6,6 +6,7 @@ Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. 
 
 ## Unreleased
 
+- The PDF prints a note to a co-author without a date as `[AL: the note]`. It printed empty parentheses after it, `[AL: the note ()]`.
 - `make check` tests that a note to a co-author holding a double quote or a backslash, such as a Windows path, is printed in the PDF as written. The PDF writes a note as a Typst string, which a double quote ends and a backslash turns into an escape, `\n` into a new line; the escaping that prevents both was not tested.
 - `make check` tests that the bibliography the engine places, in a manuscript without a `{#refs}` div, is headed with `reference-section-title` from `paper.yml` when it is set, once, in the DOCX and the PDF, and that the supplement's list is not headed with it. The setting was not tested, and the checks assumed the heading read References.
 - CI runs the test suite under pandoc 3.10.1 with pandoc-crossref 0.3.25 as well as under the pair in `tests/papers/TOOLING`, skipping only the comparison with the recorded renderings, so a paper still on a pandoc before 3.12 has its checklist bookmarks checked as it builds them. `tests/run-tests.sh --skip-renderings` runs the suite that way on any machine, and `make check` now also runs `checklist-anchor.lua` with the pandoc version it reads set to each side of 3.12. Its branch for a pandoc before 3.12 was not tested anywhere.

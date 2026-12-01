@@ -152,7 +152,7 @@ A note about a passage holds the passage and gives the note as `note`:
 The cohort was followed [until the end of 2024]{.coauthor-comment author="AL" note="or 2023?"}.
 ```
 
-In the DOCX each note is a Word comment with that author and date, anchored where the note stands, or over the passage the span holds, so co-authors reply to it in Word's comment thread. Word wants a date and time, so a bare day is given as midnight UTC; a date in any other form, such as `date="next week"`, is kept at the end of the comment's text. A note without an author has an empty author in Word. In the PDF a note is printed as highlighted bracketed text, `[AL: or 2023? (2026-08-12)]`, after the passage, which is highlighted too. `make submit` stops while any note remains.
+In the DOCX each note is a Word comment with that author and date, anchored where the note stands, or over the passage the span holds, so co-authors reply to it in Word's comment thread. Word wants a date and time, so a bare day is given as midnight UTC; a date in any other form, such as `date="next week"`, is kept at the end of the comment's text. A note without an author has an empty author in Word. In the PDF a note is printed as highlighted bracketed text, `[AL: or 2023? (2026-08-12)]`, after the passage, which is highlighted too; a note without a date has no parentheses, and one without an author has a question mark in the author's place. `make submit` stops while any note remains.
 
 ## Live citations in Word
 

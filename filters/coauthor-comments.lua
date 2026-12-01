@@ -64,7 +64,10 @@ function Span(el)
     return docx_comment(author, date, text, anchored)
   end
 
-  local annotation = string.format("[%s: %s (%s)]", author or "?", text, date)
+  -- A note without a date has nothing to put in parentheses, and one without
+  -- an author is still marked as a note by the question mark.
+  local annotation = string.format("[%s: %s%s]", author or "?", text,
+    date ~= "" and (" (" .. date .. ")") or "")
   local result = pandoc.Inlines({})
 
   if FORMAT:match("typst") then

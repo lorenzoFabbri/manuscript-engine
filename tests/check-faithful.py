@@ -955,6 +955,15 @@ def check_pdf_notes(report: Report, source: str, pdf: Path) -> None:
         "pdf prints a note's double quotes and backslashes as written",
         f"not printed as written: {unprinted}",
     )
+    # A note without a date prints no empty parentheses, and one without an
+    # author is marked by a question mark.
+    unknown = sum(1 for note in notes if not note["author"])
+    report.check(
+        "()]" not in flat and flat.count("[?: ") == unknown,
+        "pdf prints a note without a date without parentheses, and one without an author as ?",
+        f"empty parentheses printed: {'()]' in flat}; [?: printed {flat.count('[?: ')} "
+        f"times for {unknown} notes without an author",
+    )
 
 
 def check_pdf_envelope(report: Report, paper: Path, pdf: Path) -> None:
