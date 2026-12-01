@@ -381,6 +381,14 @@ else
     fail=$((fail + 1)); failed_names+=("pandoc-version")
 fi
 
+# The byline each form of author and institute paper.yml may take gives,
+# where the papers write one form only.
+if "$ENGINE_ROOT/tests/check-authors.sh"; then
+    pass=$((pass + 1))
+else
+    fail=$((fail + 1)); failed_names+=("authors")
+fi
+
 echo ""
 echo "[tests] summary: $pass passed, $fail failed"
 

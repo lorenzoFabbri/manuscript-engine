@@ -1,6 +1,6 @@
 # tests/
 
-The suite has nine parts, and `make check` runs them all in about 155 seconds. The complete papers under `papers/` are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Eleven documents under `results-cases/` test numbers that cannot be traced: ten must stop and one must build. Three under `citation-cases/` test citations: an in-text citation must stop the build under a numeric style and build under an author-date style, and a citation of a work `references.bib` lacks must stop it. Eleven under `source-cases/` hold mistakes in the source: seven must stop the build and four must build and warn. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, and further live builds cite works from the library of a stand-in server answering over HTTP in Zotero's place. `check-driver.sh` calls the driver with one thing wrong at a time and asserts how it stops. `check-make.sh` runs each target of `document.mk` and `study.mk` with one thing missing and asserts what it says. `check-pandoc-version.sh` runs a filter's branch for a pandoc other than the one installed.
+The suite has ten parts, and `make check` runs them all in about 155 seconds. The complete papers under `papers/` are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Eleven documents under `results-cases/` test numbers that cannot be traced: ten must stop and one must build. Three under `citation-cases/` test citations: an in-text citation must stop the build under a numeric style and build under an author-date style, and a citation of a work `references.bib` lacks must stop it. Eleven under `source-cases/` hold mistakes in the source: seven must stop the build and four must build and warn. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, and further live builds cite works from the library of a stand-in server answering over HTTP in Zotero's place. `check-driver.sh` calls the driver with one thing wrong at a time and asserts how it stops. `check-make.sh` runs each target of `document.mk` and `study.mk` with one thing missing and asserts what it says. `check-pandoc-version.sh` runs a filter's branch for a pandoc other than the one installed. `check-authors.sh` builds the byline from each form of author and institute `paper.yml` may take.
 
 ## Why two ways
 
@@ -220,10 +220,21 @@ At the root of a study of two documents, through `study.mk`: an empty `ENGINE` m
 
 CI runs the suite a second time under pandoc 3.10.1 with pandoc-crossref 0.3.25, the last pair before 3.12, with `--skip-renderings`, so every check against the source, the checklist bookmarks among them, runs on the branch a paper still on that pandoc takes. A filter writing its own bookmark there gives every checklist bookmark a second one of the same name, which the checklist-bookmark check names.
 
+## Authors and institutes
+
+`scholarly-metadata.lua` reads an author's institutes in several forms, and every paper writes one of them, a list of ids. `check-authors.sh` builds a one-sentence document through the driver for each other form `paper.yml` can take, beside two declared institutes, and compares the front matter of the DOCX, read back with pandoc as Markdown, with the byline, marks and lines that form must print:
+
+- institutes as lists of ids, an author with none, a corresponding author with an email, and two authors contributing equally
+- an institute given as one id, and ids given as one string separated by commas
+- an institute given by a name no declared institute has, which becomes a third numbered institute
+- an author written as a name alone, and as a name holding its keys, `- Bob Bee: {institute: [inst2]}`
+
+Two branches of the filter no `paper.yml` reaches are not built: an institute that is neither a list nor read as text, since the filter makes every institute a list before resolving it, and a name that is not text, since pandoc reads every scalar in `paper.yml` as text.
+
 ## Running
 
 ```sh
-make check              # run all nine parts
+make check              # run all ten parts
 make check-regenerate   # record the renderings again, then read the diff
 tests/run-tests.sh --skip-renderings   # every check but the recorded renderings
 ```
@@ -261,6 +272,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | letting the split drop the affiliation lines from the supplement | affiliations |
 | writing the byline's marks as a `Superscript` in a DOCX | the Author property |
 | joining two authors as "A, and B", as upstream `author-info-blocks.lua` does | the Author property, on `systematic-review` |
+| `scholarly-metadata.lua` not splitting institutes given as one string separated by commas, not adding an institute given by a name no declared one has, or misreading an author written as a name holding its keys | `check-authors.sh` |
 | the Typst theme setting no title or author in the PDF's metadata, or reading the byline into the author with its marks | the PDF metadata check, on every paper |
 | printing a line and a mark for an institute with an empty name | bare affiliation marks, on `skeleton` |
 | printing "Correspondence:" for an author marked corresponding with `email: ""` | the correspondence check, on `skeleton` |
