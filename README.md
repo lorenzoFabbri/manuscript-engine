@@ -133,9 +133,13 @@ A journal may ask for figures as EPS, PDF or TIFF. Keep that file as the figure,
 
 `build.journal` names the journal's profile: one of the engine's, in `styles/submission-rules/`, or one the paper keeps in `submission-rules/<journal>.yml` beside `paper.yml`, which is used before the engine's of the same name. `make submit` prints which file it used, and a journal with neither stops it, listing the names in both folders. `styles/submission-rules/README.md` gives a profile's schema.
 
+The journal's word and reference limits are the paper's to record, under `build.limits` in `paper.yml`, as `styles/submission-rules/README.md` describes. Over a limit `make submit` stops and packages nothing; the way past it is to cut the text or, where the journal's page allows more, to raise the limit there, and no option skips the check.
+
 ## What stops the build
 
 A mistake in `main.md` that pandoc would carry into the document with no more than a warning stops `make docx`, `make pdf` and `make docx-live` alike. Each problem is named with its line in `main.md` where the line can be found, and every problem of the kind is reported before the build stops.
+
+A `paper.yml` that is not valid YAML stops every target with yq's own message, which names the line and the column. The usual cause is a title holding a colon, `title: Statins: a target trial`, which YAML reads as a second key; quote it, `title: "Statins: a target trial"`.
 
 A build that stops, for any of the reasons below or because pandoc or Typst failed, deletes the files it was asked to write: `build/main.docx`, `build/supplement.docx` and `build/numbering.tsv`, or `build/main.pdf`, and in `make submit` the manuscript in `build/submission/`. So `build/` never holds a document that looks current but comes from an earlier build, or one written before the check that stopped the build. The intermediate `build/main.typ` stays, since Typst's messages point into it.
 
@@ -248,7 +252,7 @@ make lint     # shellcheck, ruff, pyright, yamllint
 
 ## Requirements
 
-`pandoc`, `pandoc-crossref`, [`yq`](https://github.com/mikefarah/yq) (mikefarah's, v4 — Debian and Ubuntu ship a different tool under that name), `typst` for the PDF and for `make check`, `pdftotext` from poppler, `unzip`, `curl`, and `python3`. Nothing needs installing with pip: the packager uses the standard library and reads YAML through `yq`. `make lint` uses `uvx`, which fetches its linters from PyPI; pyright also fetches its own package from npm on its first run. `make docx-live` and `refresh-bib.sh` need Zotero, or Juris-M, with Better BibTeX.
+`pandoc`, `pandoc-crossref`, [`yq`](https://github.com/mikefarah/yq) (mikefarah's, v4 — Debian and Ubuntu ship a different tool under that name), `typst` for the PDF and for `make check`, `pdftotext` from poppler, `unzip`, `curl`, and `python3`. Nothing needs installing with pip: the packager uses the standard library and reads YAML through `yq`. `make lint` uses `uvx`, which fetches its linters from PyPI; pyright also fetches its own package from npm on its first run. `make docx-live` and `refresh-bib.sh` need Zotero, or Juris-M, with Better BibTeX. `make docx`, `make docx-live`, `make pdf` and `make submit` check for `yq` and `pandoc-crossref` before they build anything, and `make pdf` also checks for `typst`; each names what is missing and where to get it.
 
 Tested against pandoc 3.14 with pandoc-crossref 0.3.26 and typst 0.15.1, the versions CI installs. `tests/papers/TOOLING` records the pandoc, pandoc-crossref and typst versions the recorded renderings were made with, and `make check` compares against them: pandoc and pandoc-crossref are compiled against each other and upgrade together, and typst renders the PDF the cross-reference check reads, so a version difference otherwise reads exactly like a regression. CI also runs every check except the comparison with the recorded renderings under pandoc 3.10.1 with pandoc-crossref 0.3.25, the last pair before pandoc 3.12 changed how the DOCX writer names bookmarks; nothing older is tested.
 
