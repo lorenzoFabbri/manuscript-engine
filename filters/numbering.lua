@@ -97,9 +97,24 @@ function Pandoc(doc)
     end
   end
 
+  -- A panel figure holds its panels as figures whose captions are their
+  -- letters alone, and a reference to a panel prints the figure's number
+  -- followed by the letter, "Figure 2a".
+  local function record_figure(el)
+    local printed = caption_label(el.caption.long)
+    record(label_of(el), printed)
+    if not printed then return end
+    for _, panel in ipairs(el.content) do
+      if panel.t == "Figure" then
+        local letter = pandoc.utils.stringify(panel.caption.long):match("^%(?(%w+)%)?$")
+        record(label_of(panel), letter and (printed .. letter))
+      end
+    end
+  end
+
   doc:walk({
     traverse = "topdown",
-    Figure = function(el) record(label_of(el), caption_label(el.caption.long)) end,
+    Figure = record_figure,
     Table = function(el) record(label_of(el), caption_label(el.caption.long)) end,
     Div = function(el)
       if el.identifier:match("^tbl:") then record(el.identifier, caption_label(el.content)) end

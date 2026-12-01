@@ -2188,6 +2188,11 @@ def check_panel_figures(report: Report, paper: Path) -> None:
     Figure3, compared by content; where figures go at the end or as separate
     files its legend is its caption, once, with no legend for a panel; and it
     counts once against a journal's cap. On a copy of the shortest paper.
+
+    In the copy co-authors read, its caption opens with the bold label every
+    caption has and gives each panel's caption after its letter, a reference
+    to a panel prints "Figure 2a", and build/numbering.tsv lists the figure
+    and each of its panels.
     """
     if paper.name != RULES_PAPER:
         return
@@ -2199,38 +2204,76 @@ def check_panel_figures(report: Report, paper: Path) -> None:
         "Figure2b.png": art["figures/pb.png"],
         "Figure3.png": art["figures/three.png"],
     }
+    legend = (
+        "Figure 2. A figure in two panels. (a) The first panel. (b) The second panel."
+    )
+
+    def build(
+        tmp: str, form: str, target: str
+    ) -> tuple[Path, subprocess.CompletedProcess]:
+        copy = Path(tmp) / paper.name
+        shutil.copytree(paper, copy)
+        (copy / "main.md").write_text(source)
+        for rel, data in art.items():
+            (copy / rel).parent.mkdir(exist_ok=True)
+            (copy / rel).write_bytes(data)
+        subprocess.run(
+            [
+                "yq",
+                "-i",
+                f'.build.placement = {{"figures": "{form}"}}',
+                str(copy / "paper.yml"),
+            ],
+            check=True,
+        )
+        result = subprocess.run(
+            [
+                "make",
+                "--no-print-directory",
+                "-C",
+                str(copy),
+                "-f",
+                str(ENGINE / "document.mk"),
+                f"ENGINE={ENGINE}",
+                target,
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        return copy, result
+
+    with tempfile.TemporaryDirectory() as tmp:
+        copy, result = build(tmp, "inline", "docx")
+        record = copy / "build" / "numbering.tsv"
+        rows = record.read_text().splitlines() if record.is_file() else []
+        built = copy / "build" / "main.docx"
+        paragraphs = docx_paragraphs(built) if built.is_file() else []
+        report.check(
+            result.returncode == 0
+            and rows
+            == [
+                "fig:one\tFigure 1",
+                "fig:panel\tFigure 2",
+                "fig:pa\tFigure 2a",
+                "fig:pb\tFigure 2b",
+                "fig:three\tFigure 3",
+            ]
+            and ("ImageCaption", legend) in [(s, t) for s, t, _ in paragraphs]
+            and any(
+                # A reference joins its word to its number with a no-break
+                # space.
+                t.replace(" ", " ")
+                == "As Figure 1, Figure 2, Figure 2a and Figure 3 show."
+                for _, t, _ in paragraphs
+            ),
+            "a panel figure's caption, references and numbering record",
+            f"exit {result.returncode}; numbering {rows}; captions "
+            f"{[t for s, t, _ in paragraphs if s == 'ImageCaption']}\n{result.stderr[-300:]}",
+        )
     for form in ("end", "separate"):
         with tempfile.TemporaryDirectory() as tmp:
-            copy = Path(tmp) / paper.name
-            shutil.copytree(paper, copy)
-            (copy / "main.md").write_text(source)
-            for rel, data in art.items():
-                (copy / rel).parent.mkdir(exist_ok=True)
-                (copy / rel).write_bytes(data)
-            subprocess.run(
-                [
-                    "yq",
-                    "-i",
-                    f'.build.placement = {{"figures": "{form}"}}',
-                    str(copy / "paper.yml"),
-                ],
-                check=True,
-            )
-            result = subprocess.run(
-                [
-                    "make",
-                    "--no-print-directory",
-                    "-C",
-                    str(copy),
-                    "-f",
-                    str(ENGINE / "document.mk"),
-                    f"ENGINE={ENGINE}",
-                    "submit",
-                ],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
+            copy, result = build(tmp, form, "submit")
             bundles = list((copy / "build").glob("submission-*.zip"))
             sent = (
                 {
@@ -2257,7 +2300,7 @@ def check_panel_figures(report: Report, paper: Path) -> None:
                 and sent == want
                 and [m.group(1) if m else text for m, text in zip(numbers, legends)]
                 == ["1", "2", "3"]
-                and "A figure in two panels" in legends[1],
+                and legends[1] == legend,
                 f"figures {form}: a panel figure is sent as Figure2a and Figure2b, "
                 "its caption the one legend",
                 f"exit {result.returncode}; sent {sorted(sent)}; legends {legends}\n"

@@ -167,7 +167,7 @@ Exposure by year of follow-up.
 :::
 ```
 
-The manuscript prints it as one figure, Figure 2, with its panels lettered a and b, and `make submit` treats it as one figure: it counts once against the journal's figure limit, its images are sent as `Figure2a` and `Figure2b`, in the order the manuscript shows them, and the figures after it keep the numbers the manuscript prints. Where the journal wants figures at the end or as separate files, the figure's caption is its legend, and its panels have none of their own.
+The manuscript prints it as one figure, with its panels lettered a and b under their images and its caption reading "**Figure 2.** Exposure by year of follow-up. (a) Men. (b) Women.", so end the caption you write with its full stop. `@fig:exposure-men` prints "Figure 2a", and `build/numbering.tsv` lists the figure and each panel. `make submit` treats it as one figure: it counts once against the journal's figure limit, its images are sent as `Figure2a` and `Figure2b`, in the order the manuscript shows them, and the figures after it keep the numbers the manuscript prints. Where the journal wants figures at the end or as separate files, the figure's caption is its legend, and its panels have none of their own.
 
 ## What stops the build
 

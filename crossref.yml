@@ -25,3 +25,14 @@ refIndexTemplate:
   default: "$$i$$$$suf$$"
 figureTemplate: "**$$figureTitle$$ $$i$$$$titleDelim$$** $$t$$"
 tableTemplate: "**$$tableTitle$$ $$i$$$$titleDelim$$** $$t$$"
+# A figure in panels, a div labelled fig: holding its images, opens its
+# caption with the same bold label, and follows the caption the author wrote,
+# which ends in its own full stop, with each panel's caption after its
+# letter: "Figure 2. Exposure by year. (a) Men. (b) Women." A reference to a
+# panel reads "Figure 2a". The panels are separated by a space written as a
+# character reference, since a value here is read as Markdown, which reads a
+# space alone as nothing.
+subfigureTemplate: "**$$figureTitle$$ $$i$$$$titleDelim$$** $$t$$ $$ccs$$"
+ccsTemplate: "($$i$$) $$t$$"
+ccsDelim: "&#32;"
+subfigureRefIndexTemplate: "$$i$$$$suf$$$$s$$"
