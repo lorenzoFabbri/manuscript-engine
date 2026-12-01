@@ -2156,6 +2156,134 @@ def check_unlabelled_in_place(report: Report, paper: Path) -> None:
             )
 
 
+# A figure, a panel figure of two images, and a figure after it, appended to
+# the shortest paper; pandoc-crossref numbers them 1, 2 and 3.
+PANEL_SOURCE = """
+![The first figure.](figures/one.png){#fig:one}
+
+::: {#fig:panel}
+![The first panel.](figures/pa.png){#fig:pa}
+
+![The second panel.](figures/pb.png){#fig:pb}
+
+A figure in two panels.
+:::
+
+![The third figure.](figures/three.png){#fig:three}
+
+As @fig:one, @fig:panel, @fig:pa and @fig:three show.
+"""
+PANEL_FIGURES = {
+    "one": (200, 20, 20),
+    "pa": (20, 200, 20),
+    "pb": (20, 20, 200),
+    "three": (200, 200, 20),
+}
+
+
+def check_panel_figures(report: Report, paper: Path) -> None:
+    """A panel figure is one figure in make submit, as the manuscript prints it.
+
+    Its images are sent as Figure2a and Figure2b and the figure after it as
+    Figure3, compared by content; where figures go at the end or as separate
+    files its legend is its caption, once, with no legend for a panel; and it
+    counts once against a journal's cap. On a copy of the shortest paper.
+    """
+    if paper.name != RULES_PAPER:
+        return
+    source = (paper / "main.md").read_text() + PANEL_SOURCE
+    art = {f"figures/{name}.png": tiny_png(rgb) for name, rgb in PANEL_FIGURES.items()}
+    want = {
+        "Figure1.png": art["figures/one.png"],
+        "Figure2a.png": art["figures/pa.png"],
+        "Figure2b.png": art["figures/pb.png"],
+        "Figure3.png": art["figures/three.png"],
+    }
+    for form in ("end", "separate"):
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / paper.name
+            shutil.copytree(paper, copy)
+            (copy / "main.md").write_text(source)
+            for rel, data in art.items():
+                (copy / rel).parent.mkdir(exist_ok=True)
+                (copy / rel).write_bytes(data)
+            subprocess.run(
+                [
+                    "yq",
+                    "-i",
+                    f'.build.placement = {{"figures": "{form}"}}',
+                    str(copy / "paper.yml"),
+                ],
+                check=True,
+            )
+            result = subprocess.run(
+                [
+                    "make",
+                    "--no-print-directory",
+                    "-C",
+                    str(copy),
+                    "-f",
+                    str(ENGINE / "document.mk"),
+                    f"ENGINE={ENGINE}",
+                    "submit",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            bundles = list((copy / "build").glob("submission-*.zip"))
+            sent = (
+                {
+                    name: data
+                    for name, data in bundle_files(bundles[0]).items()
+                    if name.startswith("Figure")
+                }
+                if bundles
+                else {}
+            )
+            built = copy / "build" / "submission" / "main.docx"
+            legends = (
+                [
+                    text
+                    for style, text, _ in docx_paragraphs(built)
+                    if style == "ImageCaption" and text
+                ]
+                if built.is_file()
+                else []
+            )
+            numbers = [re.match(r"Figure (\d+)\.", text) for text in legends]
+            report.check(
+                result.returncode == 0
+                and sent == want
+                and [m.group(1) if m else text for m, text in zip(numbers, legends)]
+                == ["1", "2", "3"]
+                and "A figure in two panels" in legends[1],
+                f"figures {form}: a panel figure is sent as Figure2a and Figure2b, "
+                "its caption the one legend",
+                f"exit {result.returncode}; sent {sorted(sent)}; legends {legends}\n"
+                f"{result.stderr[-300:]}",
+            )
+    with tempfile.TemporaryDirectory() as tmp:
+        for cap, code in ((3, 0), (2, 5)):
+            result, _ = package_copy(
+                paper,
+                Path(tmp),
+                "caps",
+                profile=profile_text("caps", f"figure_rules:\n  max_figures: {cap}\n"),
+                files={**art, "main.md": source.encode()},
+                extra=("--check",),
+            )
+            report.check(
+                result.returncode == code
+                and (
+                    code == 0
+                    or "3 figures exceeds the Caps limit of 2" in result.stderr
+                ),
+                f"a panel figure counts once against a cap of {cap} figures",
+                f"exit {result.returncode}\n{result.stderr[-300:]}",
+            )
+
+
 def tiny_png(rgb: tuple[int, int, int]) -> bytes:
     """A PNG of four by four pixels of one colour."""
     raw = b"".join(b"\x00" + bytes(rgb) * 4 for _ in range(4))
@@ -3567,6 +3695,7 @@ def main() -> None:
     check_bundle(report, paper)
     check_placement(report, paper)
     check_unlabelled_in_place(report, paper)
+    check_panel_figures(report, paper)
     check_packager_rules(report, paper)
     check_packager_stops(report, paper)
     main_src, supp_src = split_source(paper)

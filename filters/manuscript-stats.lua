@@ -6,11 +6,17 @@ Writes a JSON summary to the path given in the `stats_out` metadata key:
   { "abstract_words": N,
     "main_text_words": N,
     "references": ["key", …],
-    "figures": [{"src": "figures/flow.png", "supplement": false, "labelled": true}, …],
+    "figures": [{"src": "figures/flow.png", "panels": ["figures/flow.png"],
+                 "supplement": false, "labelled": true}, …],
     "images":  [{"src": "img/logo.png", "supplement": false, "metadata": false}, …],
     "tables":  [{"id": "baseline", "supplement": false, "inline": false}, …],
     "notes":   [{"author": "AL", "text": "check the 2024 wave", "metadata": false}, …],
     "supplement": false }
+
+A figure's `panels` are its images in order, one for an ordinary figure and
+several for a panel figure: a div labelled {#fig:…} holding images, which
+pandoc-crossref numbers as one figure and letters a, b, … within it. `src`
+is its first image.
 
 Tables are listed in the one sequence the manuscript numbers them in: a
 placeholder div, whose file the packager copies, and a table written in the
@@ -104,12 +110,18 @@ local function measure_block(block, ctx)
     -- An image outside a figure is not numbered, so the packager leaves it
     -- out; it is recorded so the author is told. Top-down, so a figure's own
     -- image is skipped with the figure.
+    -- Inside a panel figure, an image set in a paragraph is a panel, as a
+    -- figure is.
     counted:walk({
         traverse = "topdown",
         Figure = function() return nil, false end,
         Image = function(img)
-            table.insert(stats.images,
-                { src = img.src, supplement = ctx.supplement, metadata = false })
+            if ctx.panel then
+                table.insert(ctx.panel.panels, img.src)
+            else
+                table.insert(stats.images,
+                    { src = img.src, supplement = ctx.supplement, metadata = false })
+            end
         end,
     })
     counted:walk({
@@ -135,9 +147,14 @@ local function measure_block(block, ctx)
             local src
             fig:walk({ Image = function(img) src = src or img.src end })
             if not src then return end
+            if ctx.panel then
+                table.insert(ctx.panel.panels, src)
+                return
+            end
             local labelled = fig.identifier ~= nil and fig.identifier:match("^fig:") ~= nil
             table.insert(stats.figures, {
                 src = src,
+                panels = { src },
                 supplement = ctx.supplement,
                 labelled = labelled,
             })
@@ -171,12 +188,24 @@ local function scan(blocks, ctx)
                 })
             end
 
+            -- A div labelled {#fig:…} is a panel figure: one figure, whose
+            -- images are its panels.
+            local panel
+            if not ctx.panel and block.identifier and block.identifier:match("^fig:") then
+                panel = { panels = {}, supplement = ctx.supplement, labelled = true }
+            end
+
             local child = {
                 supplement = ctx.supplement,
                 abstract = ctx.abstract or block.classes:includes("style-abstract"),
                 references = ctx.references or block.identifier == "refs",
+                panel = ctx.panel or panel,
             }
             scan(block.content, child)
+            if panel and #panel.panels > 0 then
+                panel.src = panel.panels[1]
+                table.insert(stats.figures, panel)
+            end
             -- The supplement boundary is a property of the document, not of
             -- the div it happened to be declared inside.
             ctx.supplement = child.supplement

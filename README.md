@@ -155,6 +155,20 @@ A journal may ask for figures as EPS, PDF or TIFF. Keep that file as the figure,
 
 The journal's word and reference limits are the paper's to record, under `build.limits` in `paper.yml`, as `styles/submission-rules/README.md` describes. Over a limit `make submit` stops and packages nothing; the way past it is to cut the text or, where the journal's page allows more, to raise the limit there, and no option skips the check.
 
+A figure in several panels is a div labelled as the figure, holding its panels, each an image, and closing with the figure's caption:
+
+```markdown
+::: {#fig:exposure}
+![Men.](figures/exposure-men.png){#fig:exposure-men}
+
+![Women.](figures/exposure-women.png){#fig:exposure-women}
+
+Exposure by year of follow-up.
+:::
+```
+
+The manuscript prints it as one figure, Figure 2, with its panels lettered a and b, and `make submit` treats it as one figure: it counts once against the journal's figure limit, its images are sent as `Figure2a` and `Figure2b`, in the order the manuscript shows them, and the figures after it keep the numbers the manuscript prints. Where the journal wants figures at the end or as separate files, the figure's caption is its legend, and its panels have none of their own.
+
 ## What stops the build
 
 A mistake in `main.md` that pandoc would carry into the document with no more than a warning stops `make docx`, `make pdf` and `make docx-live` alike. Each problem is named with its line in `main.md` where the line can be found, and every problem of the kind is reported before the build stops.

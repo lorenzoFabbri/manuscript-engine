@@ -33,6 +33,7 @@
   list, an empty {#refs} div is written before what is moved there, so the
   list citeproc writes still comes first. Only a figure with a {#fig:...}
   label is numbered and packaged, so an unlabelled figure stays where it is.
+  A panel figure is one figure, whose legend is its caption.
 
   A placeholder whose file is not there yet is warned about, naming the file
   to add, and printed as its caption alone: a draft carries placeholders
@@ -132,12 +133,32 @@ local function fill(blocks)
   return out
 end
 
+-- The panels of each panel figure, by label. pandoc-crossref makes a panel
+-- figure a figure holding its panels as figures of their own, lettered a,
+-- b, …; the panel figure's caption is the legend, and its panels go with it.
+local panels = {}
+
 -- A figure the manuscript numbers: pandoc-crossref keeps a main figure's
--- label, and crossref-preprocess moves a supplementary one's aside.
+-- label, and crossref-preprocess moves a supplementary one's aside. A panel
+-- is not one.
 local function label_of(figure)
   local id = figure.identifier ~= "" and figure.identifier
     or figure.attributes["data-orig-id"] or ""
-  return id:match("^fig:") and id or nil
+  return id:match("^fig:") and not panels[id] and id or nil
+end
+
+local function find_panels(doc)
+  doc:walk({
+    Figure = function(figure)
+      if not label_of(figure) then return end
+      figure.content:walk({
+        Figure = function(panel)
+          local id = label_of(panel)
+          if id then panels[id] = true end
+        end,
+      })
+    end,
+  })
 end
 
 -- A figure's legend is its caption as the author wrote it, numbered, in
@@ -149,6 +170,7 @@ end
 --- Arrange tables and figures in the forms asked for, in each half.
 local function arrange(doc)
   if tables_form ~= "end" and figures_form == "inline" then return doc end
+  find_panels(doc)
 
   -- Which half each item and each reference list is in, in document order.
   -- Header and the items are block elements, so one walk meets them in the

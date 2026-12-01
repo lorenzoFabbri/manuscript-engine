@@ -44,6 +44,7 @@ import json
 import os
 import re
 import shutil
+import string
 import subprocess
 import sys
 import tempfile
@@ -607,6 +608,11 @@ def figure_file(src: Path, accepted: list[str]) -> Path:
     return originals[0]
 
 
+def panel_letter(index: int) -> str:
+    """The letter of a panel, a for the first, as pandoc-crossref letters it."""
+    return string.ascii_lowercase[index] if index < 26 else str(index + 1)
+
+
 def plan_figures(paper_root: Path, plan: Plan, stats: dict, carry: bool) -> list[str]:
     """Plan figures as Figure1, Figure2 … in the order the manuscript uses them.
 
@@ -615,13 +621,22 @@ def plan_figures(paper_root: Path, plan: Plan, stats: dict, carry: bool) -> list
     whenever its name sorts first. Every figure is checked whether or not
     its file is carried, since a figure shown in the manuscript needs its
     file to have been there for the build.
+
+    A panel figure is one figure, as the manuscript numbers it, and counts
+    once against the journal's cap; its images are sent as Figure2a,
+    Figure2b … in the order the manuscript shows them, and the figures after
+    it keep the numbers the manuscript prints.
     """
     rules = plan.rules
     numbered = [f for f in (stats.get("figures") or []) if f.get("labelled")]
-    warn_left_out(paper_root, stats, {f["src"] for f in numbered})
 
-    main_figures = [f["src"] for f in numbered if not f["supplement"]]
-    supp_figures = [f["src"] for f in numbered if f["supplement"]]
+    def panels(figure: dict) -> list[str]:
+        return figure.get("panels") or [figure["src"]]
+
+    warn_left_out(paper_root, stats, {src for f in numbered for src in panels(f)})
+
+    main_figures = [panels(f) for f in numbered if not f["supplement"]]
+    supp_figures = [panels(f) for f in numbered if f["supplement"]]
 
     max_figs = rules.figure_rules.get("max_figures")
     if max_figs and len(main_figures) > max_figs:
@@ -632,21 +647,23 @@ def plan_figures(paper_root: Path, plan: Plan, stats: dict, carry: bool) -> list
 
     accepted = accepted_formats(rules.figure_rules)
 
-    def plan_series(sources: list[str], template: str) -> list[str]:
+    def plan_series(figures: list[list[str]], template: str) -> list[str]:
         planned = []
-        for i, rel in enumerate(sources, start=1):
-            # Pandoc percent-encodes an image path, so a filename containing a
-            # space arrives as figures/my%20fig.png.
-            src = (paper_root / unquote(rel)).resolve()
-            if not src.exists():
-                plan.problem(f"{rel} referenced but missing.")
-                continue
-            if not carry:
-                continue
-            src = figure_file(src, accepted)
-            warn_format(src, accepted, rules)
-            name = f"{Path(_expand(template, i)).stem}{src.suffix}"
-            planned.append(plan.add(src, name))
+        for i, sources in enumerate(figures, start=1):
+            for k, rel in enumerate(sources):
+                # Pandoc percent-encodes an image path, so a filename
+                # containing a space arrives as figures/my%20fig.png.
+                src = (paper_root / unquote(rel)).resolve()
+                if not src.exists():
+                    plan.problem(f"{rel} referenced but missing.")
+                    continue
+                if not carry:
+                    continue
+                src = figure_file(src, accepted)
+                warn_format(src, accepted, rules)
+                letter = panel_letter(k) if len(sources) > 1 else ""
+                name = f"{Path(_expand(template, i)).stem}{letter}{src.suffix}"
+                planned.append(plan.add(src, name))
         return planned
 
     planned = plan_series(
