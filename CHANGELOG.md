@@ -6,6 +6,7 @@ Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. 
 
 ## Unreleased
 
+- `make check` tests the packager's remaining stops, warnings and names: a `paper.yml` yq or pandoc cannot read, a profile without `journal_key`, no `main.md` or built manuscript, a `build.limits` that is not a mapping or holds a negative or `true` limit, no `--out`; the profile's page printed for a profile awaiting a check, the warning for a supplement the build did not give and for a table file in a format the profile does not ask for, the line saying which checklists `paper.yml` names; a note named without a line when the lines cannot be matched; the cover letter's order of preference, placeholders in a checklist name, and a folder bundle replacing what an earlier run left. None was tested.
 - `make check` tests what the build says of a result key that resolves to nothing at the top level of the results file, in an empty object, and in an object of more than eight members, of which it names eight and counts the rest. Only a key missing from a small object, and one running through a number, were tested.
 - A figure or table number typed with Markdown's non-breaking space, `Table\ 3`, is warned about with its line, as one typed with a space is. The warning gave no line, since the backslash in the source stopped the search for it.
 - `make check` tests that a figure whose extension is written in capitals, `figures/dag.TIF`, is shown through the PNG beside it like `figures/dag.tif`. It was not tested; without it Typst stops the PDF on the TIFF.

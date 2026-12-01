@@ -2122,14 +2122,16 @@ def package_copy(
     edits: tuple[str, ...] = (),
     files: dict[str, bytes] | None = None,
     extra: tuple[str, ...] = (),
+    drop: tuple[str, ...] = (),
 ) -> tuple[subprocess.CompletedProcess, Path]:
     """Package a copy of the paper through a copy of the packager.
 
     The packager reads profiles from beside itself, so a profile for a rule no
     journal's page states goes into the copy, as `profile`, saved as
     <journal>.yml. `edits` are yq expressions applied to the copy's paper.yml,
-    and `files` are written into the copy, by path, before packaging.
-    `extra` are further arguments to the packager.
+    and `files` are written into the copy, by path, before packaging, after
+    the paths in `drop` are removed. `extra` are further arguments to the
+    packager.
     """
     case = Path(tempfile.mkdtemp(dir=tmp))
     engine = case / "engine"
@@ -2144,6 +2146,8 @@ def package_copy(
     shutil.copytree(paper, copy)
     for expression in edits:
         subprocess.run(["yq", "-i", expression, str(copy / "paper.yml")], check=True)
+    for rel in drop:
+        (copy / rel).unlink()
     for rel, data in (files or {}).items():
         (copy / rel).parent.mkdir(parents=True, exist_ok=True)
         (copy / rel).write_bytes(data)
@@ -2550,6 +2554,58 @@ def check_packager_stops(report: Report, paper: Path) -> None:
             "holds more than one YAML document",
             {"files": {"paper.yml": fenced}},
         ),
+        (
+            "a paper.yml that is not YAML",
+            3,
+            "[packager] ERROR: cannot read",
+            {"files": {"paper.yml": b"build: [\n"}},
+        ),
+        (
+            "a profile without journal_key",
+            3,
+            "has no journal_key",
+            {"journal": "keyless", "profile": "display_name: Keyless\n"},
+        ),
+        (
+            "a paper without main.md",
+            8,
+            "[packager] ERROR: no main.md in",
+            {"drop": ("main.md",)},
+        ),
+        (
+            "a paper.yml pandoc cannot read, with a key written twice",
+            8,
+            "could not measure",
+            {
+                "files": {
+                    "paper.yml": (paper / "paper.yml").read_bytes() + b"title: again\n"
+                }
+            },
+        ),
+        (
+            "a built manuscript that is not there",
+            5,
+            "main.docx missing; run `make submit`, which builds it.",
+            {"drop": ("build/main.docx",)},
+        ),
+        (
+            "build.limits that is not a mapping",
+            5,
+            "build.limits in paper.yml must map each limit to a number",
+            {"edits": (".build.limits = [100]",)},
+        ),
+        (
+            "a negative limit",
+            5,
+            "build.limits.abstract in paper.yml is -1; write a whole number",
+            {"edits": (".build.limits.abstract = -1",)},
+        ),
+        (
+            "a limit given as true",
+            5,
+            "build.limits.abstract in paper.yml is True; write a whole number",
+            {"edits": (".build.limits.abstract = true",)},
+        ),
     ]
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
@@ -2561,6 +2617,7 @@ def check_packager_stops(report: Report, paper: Path) -> None:
                 profile=case.get("profile"),
                 edits=case.get("edits", ()),
                 files=case.get("files"),
+                drop=case.get("drop", ()),
             )
             report.check(
                 result.returncode == code
@@ -2708,6 +2765,144 @@ def check_packager_stops(report: Report, paper: Path) -> None:
             + "; ".join(w for w in wanted if w not in result.stderr)
             + f"\nexit {result.returncode}",
         )
+
+        # Packaging without --check needs to know where to write.
+        result = subprocess.run(
+            [
+                "python3",
+                str(ENGINE / "rename_for_submission.py"),
+                "--paper-root",
+                str(paper),
+                "--journal",
+                "lancet-comment",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        report.check(
+            result.returncode == 2 and "--out is required to package" in result.stderr,
+            "packaging without --out stops with exit 2",
+            f"exit {result.returncode}\n{result.stderr[-200:]}",
+        )
+
+        # What packaging says and sends without stopping: the page of a
+        # profile awaiting a check; a supplement it was not given, for a
+        # manuscript that has one; checklists paper.yml names that the
+        # profile does not; a note it cannot place on a line, because a note
+        # shown as code makes the lines and the notes disagree; and a table
+        # whose file is not in the format the profile asks for.
+        result, out = package_copy(
+            paper,
+            work,
+            "tablefmt",
+            profile=profile_text(
+                "tablefmt",
+                "verified: false\nsource_url: https://example.org/authors\n"
+                "table_rules:\n  format: xlsx\n",
+            ),
+            edits=('.build.checklists = ["strobe"]',),
+            files={
+                **art,
+                "main.md": (
+                    art["main.md"].decode()
+                    + "\n# Supplementary Material {#sec:supp}\n\nMore.\n"
+                ).encode(),
+                "checklists/strobe.md": b"strobe",
+            },
+        )
+        wanted = [
+            "tablefmt.yml is not marked verified",
+            "[packager]       https://example.org/authors",
+            "supplement.docx missing; proceeding without supplement.",
+            "checklists from paper.yml: strobe (the tablefmt profile names none)",
+            "t1.docx is .docx; Tablefmt asks for .xlsx.",
+        ]
+        report.check(
+            result.returncode == 0 and all(w in result.stderr for w in wanted),
+            "packaging says what it sends without stopping",
+            "missing: "
+            + "; ".join(w for w in wanted if w not in result.stderr)
+            + f"\nexit {result.returncode}\n{result.stderr[-300:]}",
+        )
+        result, out = package_copy(
+            paper,
+            work,
+            "lancet-comment",
+            files={
+                "main.md": (
+                    source
+                    + '\nA claim [verify this]{.coauthor-comment author="AL"} stands,'
+                    + " and `[shown]{.coauthor-comment}` is code.\n"
+                ).encode()
+            },
+        )
+        report.check(
+            result.returncode == 5 and "main.md: [AL: verify this]" in result.stderr,
+            "packaging names a note without a line when the lines and the notes disagree",
+            f"exit {result.returncode}\n{result.stderr[-300:]}",
+        )
+
+        # A cover letter is the first of .docx, .pdf and .md, and a checklist
+        # name gives every lowercase placeholder the standard's name and the
+        # file its own extension.
+        result, out = package_copy(
+            paper,
+            work,
+            "names",
+            profile=profile_text(
+                "names", "file_naming:\n  checklist: Checklist-{std|upper}\n"
+            ),
+            edits=('.build.checklists = ["strobe"]',),
+            files={
+                "cover-letter.md": b"md",
+                "cover-letter.docx": b"docx",
+                "checklists/strobe.md": b"strobe",
+            },
+        )
+        sent = bundle_files(out)
+        report.check(
+            sent.get("cover-letter.docx") == b"docx"
+            and "cover-letter.md" not in sent
+            and sent.get("Checklist-strobe.md") == b"strobe",
+            "packaging takes the .docx cover letter first and fills a checklist name",
+            f"exit {result.returncode}; bundle holds {sorted(sent)}",
+        )
+        result, out = package_copy(
+            paper, work, "lancet-comment", files={"cover-letter.md": b"md"}
+        )
+        report.check(
+            bundle_files(out).get("cover-letter.md") == b"md",
+            "packaging sends a cover letter written as .md",
+            f"bundle holds {sorted(bundle_files(out))}",
+        )
+
+        # A folder bundle replaces a folder or a file of its name left by an
+        # earlier run, so nothing stale is sent.
+        for stale in ("folder", "file"):
+            folder = work / f"none-{stale}" / "submission-none"
+            folder.parent.mkdir()
+            if stale == "folder":
+                folder.mkdir()
+                (folder / "stale.docx").write_bytes(b"stale")
+            else:
+                folder.write_bytes(b"stale")
+            result, _ = package_copy(
+                paper,
+                work,
+                "none",
+                profile=profile_text("none", "bundle_format: none\n"),
+                extra=("--out", str(folder.parent / "submission-none.zip")),
+            )
+            report.check(
+                result.returncode == 0
+                and folder.is_dir()
+                and not (folder / "stale.docx").exists()
+                and (folder / "manuscript.docx").is_file(),
+                f"a folder bundle replaces a {stale} of its name left by an earlier run",
+                f"exit {result.returncode}; holds "
+                f"{sorted(p.name for p in folder.iterdir()) if folder.is_dir() else 'a file'}",
+            )
 
         # A build.limits block whose every value is empty sets no limit, and
         # the warning says so rather than that the block is missing.
