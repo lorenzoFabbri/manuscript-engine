@@ -189,6 +189,7 @@ The other steps hold the stops that keep a wrong document from being written, an
 |---|---|---|
 | `ENGINE` is empty | any | set `ENGINE` before including `document.mk` |
 | `yq` is not on `PATH` | `docx`, `docx-live`, `pdf`, `submit`, `bib` | `yq` is not on `PATH`, with where to get it |
+| `pandoc-crossref` is not on `PATH` | `docx`, `docx-live`, `pdf`, `submit` | `pandoc-crossref` is not on `PATH`, with where to get it |
 | no `paper.yml` | `docx`, `docx-live`, `pdf`, `submit`, `bib` | `paper.yml` is missing |
 | no `main.md` | `docx`, `docx-live`, `pdf`, `submit` | `main.md` is missing |
 | `paper.yml` has no `build:` block | `docx`, `docx-live`, `pdf`, `submit` | there is no `build:` block |

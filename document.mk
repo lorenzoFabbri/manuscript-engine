@@ -76,7 +76,7 @@ SUBMISSION := $(BUILD)/submission
 NUMBERING := $(BUILD)/numbering.tsv
 PDF := $(BUILD)/main.pdf
 
-.PHONY: help docx docx-live pdf bib submit check lint clean precheck paper-yml have-yq have-typst
+.PHONY: help docx docx-live pdf bib submit check lint clean precheck paper-yml have-yq have-typst have-crossref
 
 help::
 	@echo "make docx       build main.docx, and supplement.docx when there is a supplement"
@@ -102,6 +102,14 @@ have-typst:
 		echo "[paper] ERROR: typst not on PATH; make pdf compiles the PDF with it." >&2; \
 		echo "[paper]        Install Typst: https://github.com/typst/typst#installation" >&2; exit 1; }
 
+# Checked before anything is built, as typst is for the PDF: without it the
+# driver reaches pandoc, which stops with no more than "Could not find
+# executable pandoc-crossref".
+have-crossref:
+	@command -v pandoc-crossref >/dev/null || { \
+		echo "[paper] ERROR: pandoc-crossref not on PATH; the build numbers figures, tables and equations with it." >&2; \
+		echo "[paper]        Install the release built for your pandoc: https://github.com/lierdakil/pandoc-crossref/releases" >&2; exit 1; }
+
 # The settings above are read when make parses this file, with yq's errors
 # discarded, so a paper.yml that is not YAML reads as empty settings. Every
 # target that uses them checks it first and prints yq's own error, which
@@ -121,7 +129,7 @@ precheck: paper-yml
 # Paths are passed whether or not they exist; the driver resolves them.
 _CSL_OPTS = $(if $(CSL_NAME),--csl-name "$(CSL_NAME)",)
 
-docx: precheck
+docx: precheck have-crossref
 	@test -f "$(REFERENCES_BIB)" || { echo "[paper] ERROR: references.bib missing; run 'make bib'" >&2; exit 1; }
 	@"$(DRIVER)" --input "$(MAIN_MD)" --metadata-file "$(PAPER_YML)" \
 		--pipeline "$(PIPELINE_YML)" --format docx --bib-mode static \
@@ -134,7 +142,7 @@ docx: precheck
 
 # Citations become Zotero fields rather than formatted text, so co-authors can
 # add and refresh references in Word during revision.
-docx-live: precheck
+docx-live: precheck have-crossref
 	@"$(DRIVER)" --input "$(MAIN_MD)" --metadata-file "$(PAPER_YML)" \
 		--pipeline "$(PIPELINE_YML)" --format docx --bib-mode live \
 		$(_CSL_OPTS) --reference-doc "$(REFERENCE_DOCX)" \
@@ -145,7 +153,7 @@ docx-live: precheck
 	@echo "[paper] Before the first Refresh, install $(CSL_SHOWN) in Zotero once"
 	@echo "[paper] (Settings, Cite, Add from File…), or Zotero downloads a style of its id from zotero.org."
 
-pdf: have-typst precheck
+pdf: have-typst precheck have-crossref
 	@test -f "$(REFERENCES_BIB)" || { echo "[paper] ERROR: references.bib missing; run 'make bib'" >&2; exit 1; }
 	@"$(DRIVER)" --input "$(MAIN_MD)" --metadata-file "$(PAPER_YML)" \
 		--pipeline "$(PIPELINE_YML)" --format typst --bib-mode static \
@@ -169,7 +177,7 @@ bib: paper-yml
 # figures in, from build.placement in paper.yml or the journal's profile; the
 # manuscript is built in that form into build/submission/, leaving
 # build/main.docx as co-authors read it, and then packaged.
-submit: precheck
+submit: precheck have-crossref
 	@test -n "$(JOURNAL)" || { \
 		echo "[paper] ERROR: paper.yml names no journal (build.journal is empty), so there is nothing to package." >&2; \
 		echo "[paper]        Every other target builds without one. To package for a journal, set" >&2; \

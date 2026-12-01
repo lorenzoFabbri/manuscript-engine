@@ -75,6 +75,23 @@ for target in docx docx-live pdf submit bib; do
     expect "no yq" "$(fresh no-yq-doc)" "$target" "[paper] ERROR: yq not on PATH; paper.yml cannot be read." "$no_yq"
 done
 
+# Without pandoc-crossref, every target that builds names it and where to
+# get it, before the driver runs. PATH holds the system's folders and the
+# other tools a build calls.
+mkdir -p "$tmp/no-crossref"
+for tool in yq pandoc typst python3; do ln -s "$(command -v "$tool")" "$tmp/no-crossref/$tool"; done
+no_crossref="$tmp/no-crossref:/usr/bin:/bin"
+if PATH="$no_crossref" command -v pandoc-crossref > /dev/null; then
+    echo "[make-check] ERROR: pandoc-crossref is in /usr/bin or /bin, so a PATH without it cannot be made" >&2
+    exit 2
+fi
+for target in docx docx-live pdf submit; do
+    for says in "[paper] ERROR: pandoc-crossref not on PATH" \
+        "https://github.com/lierdakil/pandoc-crossref/releases"; do
+        expect "no pandoc-crossref" "$(fresh no-crossref-doc)" "$target" "$says" "$no_crossref"
+    done
+done
+
 # Each file a target needs, missing, and the settings it needs, empty.
 for target in docx docx-live pdf submit bib; do
     doc=$(fresh no-paper-yml)
