@@ -57,7 +57,7 @@ All three have been reformatted to the layout used here, so a refresh is a re-ap
 `zotero.lua`:
 - the upstream check for a newer revision of itself, made over the network on every run, is removed, along with the version banner it printed to stdout
 - a debug line that printed the request URL is removed
-- `author_in_text_name` is added and called in place of upstream's `itemData.custom.author`, which Better BibTeX returns empty. Without it an in-text `@key` is silently left as plain text instead of becoming a Zotero field.
+- `author_in_text_name` is added and called in place of upstream's `itemData.custom.author`. It returns `custom.author` where Better BibTeX fills it, as 9.0.77 does under an author-date style such as APA, and otherwise builds the name from the item's authors. Better BibTeX 9.0.77 leaves `custom.author` empty under a numeric style, and with upstream's code an in-text `@key` would then be left as plain text instead of becoming a Zotero field.
 - in a DOCX, the `{#refs}` div becomes a Zotero bibliography field, `zotero_bibl_docx`, written as the Word plugin's Add/Edit Bibliography writes one; upstream writes the field for ODT only, which left the live DOCX's reference list empty
 - the request to Better BibTeX goes through `curl` with `--noproxy '*'`, where upstream calls `pandoc.mediabag.fetch`. Pandoc sends every request through `$http_proxy` whatever `no_proxy` says, so with a proxy set the citekeys left the machine and the request never reached Zotero.
 

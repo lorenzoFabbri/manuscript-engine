@@ -2135,8 +2135,10 @@ function clean_csl(item)
 end
 
 -- The name to print for an author-in-text citation, "as Amaral et al. showed".
--- Better BibTeX leaves custom.author empty, so the name is built from the CSL
--- author list, which is always populated.
+-- Better BibTeX gives it as custom.author, the author part of the citation the
+-- style prints, "Curie & Curie" under APA, as citeproc prints it in the static
+-- build. Where custom.author is empty, as Better BibTeX 9.0.77 leaves it under
+-- a numeric style, the name is built from the CSL author list instead.
 function author_in_text_name(itemData)
     local supplied = itemData.custom and itemData.custom.author
     if supplied ~= nil and supplied ~= '' then return supplied end
