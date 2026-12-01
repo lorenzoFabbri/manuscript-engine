@@ -62,29 +62,36 @@ elif ! grep -qF "set ENGINE to the engine's folder before including document.mk"
     fail "no ENGINE: document.mk did not say to set ENGINE: $out"
 fi
 
+# A folder of links to every command in /usr/bin and /bin but the ones named,
+# for a PATH that lacks a tool. A system folder cannot simply be listed, since
+# a system may install the tool there, as GitHub's Ubuntu runner does yq.
+system_without() {
+    local dir=$1 cmd name
+    shift
+    mkdir -p "$dir"
+    for cmd in /usr/bin/* /bin/*; do
+        name=${cmd##*/}
+        [[ -x "$cmd" && ! -e "$dir/$name" ]] || continue
+        [[ " $* " == *" $name "* ]] && continue
+        ln -s "$cmd" "$dir/$name"
+    done
+}
+
 # Without yq, every target that reads paper.yml says so. PATH holds the
-# system's folders and typst, so make pdf reaches the yq check.
-mkdir -p "$tmp/no-yq"
-ln -s "$(command -v typst)" "$tmp/no-yq/typst"
-no_yq="$tmp/no-yq:/usr/bin:/bin"
-if PATH="$no_yq" command -v yq > /dev/null; then
-    echo "[make-check] ERROR: yq is in /usr/bin or /bin, so a PATH without it cannot be made" >&2
-    exit 2
-fi
+# system's commands and typst, so make pdf reaches the yq check.
+system_without "$tmp/no-yq" yq
+ln -sf "$(command -v typst)" "$tmp/no-yq/typst"
+no_yq="$tmp/no-yq"
 for target in docx docx-live pdf submit bib; do
     expect "no yq" "$(fresh no-yq-doc)" "$target" "[paper] ERROR: yq not on PATH; paper.yml cannot be read." "$no_yq"
 done
 
 # Without pandoc-crossref, every target that builds names it and where to
-# get it, before the driver runs. PATH holds the system's folders and the
+# get it, before the driver runs. PATH holds the system's commands and the
 # other tools a build calls.
-mkdir -p "$tmp/no-crossref"
-for tool in yq pandoc typst python3; do ln -s "$(command -v "$tool")" "$tmp/no-crossref/$tool"; done
-no_crossref="$tmp/no-crossref:/usr/bin:/bin"
-if PATH="$no_crossref" command -v pandoc-crossref > /dev/null; then
-    echo "[make-check] ERROR: pandoc-crossref is in /usr/bin or /bin, so a PATH without it cannot be made" >&2
-    exit 2
-fi
+system_without "$tmp/no-crossref" pandoc-crossref
+for tool in yq pandoc typst python3; do ln -sf "$(command -v "$tool")" "$tmp/no-crossref/$tool"; done
+no_crossref="$tmp/no-crossref"
 for target in docx docx-live pdf submit; do
     for says in "[paper] ERROR: pandoc-crossref not on PATH" \
         "https://github.com/lierdakil/pandoc-crossref/releases"; do
