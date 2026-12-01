@@ -123,7 +123,7 @@ Most publishers refuse automated requests, and a page read through a fetcher tha
 | 5 | the paper is not ready to send; every problem is listed above the last line |
 | 8 | `main.md` is missing, or pandoc cannot measure it |
 
-A note to a co-author, `[check the 2024 wave]{.coauthor-comment}`, stops `make submit` while it is in `main.md` or `paper.yml`, each named with its line in `main.md`, because the DOCX shows it to the journal as highlighted text. There is no way past it but to resolve the note and delete it. A note inside a fenced code block is an example and is not counted.
+A note to a co-author, `[check the 2024 wave]{.coauthor-comment}`, stops `make submit` while it is in `main.md` or `paper.yml`, each named with its line in `main.md`, because the DOCX carries it to the journal as a Word comment. There is no way past it but to resolve the note and delete it. A note inside a fenced code block is an example and is not counted.
 
 ## How the manuscript is measured
 

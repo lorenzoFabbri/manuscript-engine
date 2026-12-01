@@ -138,6 +138,22 @@ A reporting-checklist class, such as `{.checklist-strobe-2}`, on two blocks stop
 
 A figure or table number typed into the prose, such as "Table 3", "Figure S2" or "Tables 2 and 3", is warned about without stopping the build, with its line and the label to write, `@tbl:sensitivity`, when an item of the document prints that number. A typed number stays as written when the item it meant moves, where `@tbl:sensitivity` follows it. The build only warns, because "Table 2 of Smith et al." means another paper's table. Code, maths and cross-references are not read.
 
+## Notes to co-authors
+
+A note to a co-author is a span with the class `coauthor-comment`, and may give its author and the date it was written:
+
+```markdown
+[check the 2024 wave]{.coauthor-comment author="AL" date="2026-08-12"}
+```
+
+A note about a passage holds the passage and gives the note as `note`:
+
+```markdown
+The cohort was followed [until the end of 2024]{.coauthor-comment author="AL" note="or 2023?"}.
+```
+
+In the DOCX each note is a Word comment with that author and date, anchored where the note stands, or over the passage the span holds, so co-authors reply to it in Word's comment thread. Word wants a date and time, so a bare day is given as midnight UTC; a date in any other form, such as `date="next week"`, is kept at the end of the comment's text. A note without an author has an empty author in Word. In the PDF a note is printed as highlighted bracketed text, `[AL: or 2023? (2026-08-12)]`, after the passage, which is highlighted too. `make submit` stops while any note remains.
+
 ## Live citations in Word
 
 `make docx-live` writes each citation as a Zotero field and names the citation style in the document's preferences, the custom property `ZOTERO_PREF_1` that Zotero's Word plugin reads on the first Refresh. The style is named by the id its CSL file in `styles/` declares, which need not match the file's name: `vancouver.csl` is `http://www.zotero.org/styles/nlm-citation-sequence`, and `ama.csl` is `http://www.zotero.org/styles/american-medical-association`.

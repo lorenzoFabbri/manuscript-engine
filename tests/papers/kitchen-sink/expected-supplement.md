@@ -19,4 +19,6 @@ Supplementary prose inside the same wrapper, with an E-value of 1.54.
 
 The number alone reads Figure S1, and a capitalised reference reads Figure S1.
 
+A note can anchor over the passage it is about, with *emphasis* and maths $x^{2}$, and a note may give a date in words: .
+
 # References

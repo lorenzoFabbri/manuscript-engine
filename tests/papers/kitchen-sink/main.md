@@ -77,6 +77,8 @@ Supplementary prose inside the same wrapper, with an E-value of [sensitivity.e_v
 
 The number alone reads Figure [-@fig:supp-extra], and a capitalised reference reads @Fig:supp-extra.
 
+A note can anchor over [the passage it is about, with *emphasis* and maths $x^2$]{.coauthor-comment author="Ada Lovelace" date="2026-09-01T10:30:00Z" note="tighten this passage"}, and a note may give a date in words: [check the wording]{.coauthor-comment author="SK" date="next week"}.
+
 # References {.unnumbered}
 
 ::: {#refs}

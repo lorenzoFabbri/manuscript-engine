@@ -42,6 +42,10 @@ RESULT_SPAN = re.compile(r"\[([^\[\]]*)\]\{([^}]*\.result\b[^}]*)\}")
 # Caption text that may hold a bracketed span, such as a result, one level deep.
 CAPTION = r"(?:[^\[\]]|\[[^\[\]]*\])*"
 
+# A note to a co-author: the span's text, then its attribute block. With a
+# `note` attribute the text is the manuscript's and the note is the attribute.
+NOTE = re.compile(rf"\[({CAPTION})\]\{{(\.coauthor-comment\b[^}}]*)\}}")
+
 
 class Report:
     def __init__(self, paper: str) -> None:
@@ -155,6 +159,9 @@ def strip_syntax(markdown: str) -> str:
         r"^```.*?^```", " ", out, flags=re.DOTALL | re.MULTILINE
     )  # code blocks
     out = re.sub(r"^:::+.*$", " ", out, flags=re.MULTILINE)  # div fences
+    # A note's own text goes to a Word comment, out of the document's text; a
+    # span that gives its note as an attribute holds the manuscript's text.
+    out = NOTE.sub(lambda m: m.group(1) if 'note="' in m.group(2) else " ", out)
     # Footnote labels become numbers in the output; the note's prose does not,
     # and is still checked.
     # A result span's key becomes the number it points at, which
@@ -775,6 +782,131 @@ def check_pdf_layout(report: Report, paper: Path, pdf: Path) -> None:
         not problems,
         "pdf has the line numbers, spacing and page numbers paper.yml asks for",
         "; ".join(problems),
+    )
+
+
+def notes_in(source: str) -> list[dict]:
+    """Each note to a co-author in a part of main.md, in order.
+
+    Fenced code is left out, since a note there is an example.
+    """
+    source = re.sub(r"^```.*?^```", " ", source, flags=re.DOTALL | re.MULTILINE)
+    notes = []
+    for m in NOTE.finditer(source):
+        attrs = dict(re.findall(r'([\w-]+)="([^"]*)"', m.group(2)))
+        given = "note" in attrs
+        notes.append(
+            {
+                "author": attrs.get("author", ""),
+                "date": attrs.get("date", ""),
+                "text": attrs["note"] if given else m.group(1),
+                "anchor": m.group(1) if given else "",
+            }
+        )
+    return notes
+
+
+def word_comments(docx: Path) -> list[dict]:
+    """The Word comments of a DOCX, in the order the text refers to them, each
+    with its author, its date, its text and the text it is anchored over."""
+    with zipfile.ZipFile(docx) as archive:
+        names = set(archive.namelist())
+        document = archive.read("word/document.xml").decode("utf-8")
+        comments = (
+            archive.read("word/comments.xml").decode("utf-8")
+            if "word/comments.xml" in names
+            else ""
+        )
+
+    def text_of(xml: str) -> str:
+        return "".join(re.findall(r"<w:t(?:\s[^>]*)?>([^<]*)</w:t>", xml))
+
+    found = {}
+    for m in re.finditer(r"<w:comment\b([^>]*)>(.*?)</w:comment>", comments, re.DOTALL):
+        attrs = dict(re.findall(r'w:(\w+)="([^"]*)"', m.group(1)))
+        found[attrs.get("id")] = {
+            "author": attrs.get("author"),
+            "date": attrs.get("date"),
+            "text": text_of(m.group(2)),
+        }
+    ordered = []
+    for cid in re.findall(r'<w:commentReference w:id="([^"]*)"', document):
+        start = re.search(
+            rf'<w:commentRangeStart w:id="{re.escape(cid)}"\s*/>', document
+        )
+        end = re.search(rf'<w:commentRangeEnd w:id="{re.escape(cid)}"\s*/>', document)
+        span = document[start.end() : end.start()] if start and end else None
+        ordered.append(
+            found.get(cid, {}) | {"anchor": None if span is None else text_of(span)}
+        )
+    return ordered
+
+
+def check_comments(report: Report, source: str, docx: Path, label: str) -> None:
+    """Each note in this half of main.md is a Word comment in its DOCX.
+
+    The comment carries the note's author, its date as Word's date and time,
+    or, for a date in another form, no date and the date at the end of its
+    text; it holds the note's words, and is anchored where the note stands,
+    over the text a span with a `note` attribute holds. No note is left in
+    the document's own text as an annotation.
+    """
+    notes = notes_in(source)
+    comments = word_comments(docx)
+    if not notes and not comments:
+        return
+    problems = []
+    if len(comments) != len(notes):
+        problems.append(f"{len(notes)} notes in main.md, {len(comments)} comments")
+    for note, comment in zip(notes, comments, strict=False):
+        date = note["date"]
+        if re.fullmatch(r"\d{4}-\d\d-\d\d", date):
+            want_date, suffix = date + "T00:00:00Z", ""
+        elif re.match(r"\d{4}-\d\d-\d\dT\d\d:\d\d", date):
+            want_date, suffix = date, ""
+        else:
+            want_date, suffix = None, f"({date})" if date else ""
+        words = content_words(RESULT_SPAN.sub(" ", note["text"]))
+        anchor = content_words(strip_syntax(note["anchor"]))
+        if comment.get("author") != note["author"]:
+            problems.append(f"author {comment.get('author')!r}, not {note['author']!r}")
+        if comment.get("date") != want_date:
+            problems.append(f"date {comment.get('date')!r}, not {want_date!r}")
+        text = comment.get("text") or ""
+        if not set(words) <= set(content_words(text)) or not text.endswith(suffix):
+            problems.append(f"comment text {text!r} for the note {note['text']!r}")
+        if comment.get("anchor") is None or content_words(comment["anchor"]) != anchor:
+            problems.append(
+                f"anchored over {comment.get('anchor')!r}, not {note['anchor']!r}"
+            )
+    printed = pandoc_text(docx)
+    left = [n["text"] for n in notes if f"[{n['author'] or '?'}: " in printed]
+    if left:
+        problems.append(f"still printed as annotations: {left}")
+    report.check(
+        not problems,
+        f"{label}: each note to a co-author is a Word comment, with its author, date and anchor",
+        "; ".join(problems),
+    )
+
+
+def check_pdf_notes(report: Report, source: str, pdf: Path) -> None:
+    """Each note to a co-author is a bracketed annotation in the PDF, after the
+    text a span with a `note` attribute holds."""
+    notes = notes_in(source)
+    if not notes:
+        return
+    printed = content_words(pdf_text(pdf))
+    missing = []
+    for note in notes:
+        annotation = f"{note['author'] or '?'} {RESULT_SPAN.sub(' ', note['text'])} {note['date']}"
+        run = content_words(strip_syntax(note["anchor"])) + content_words(annotation)
+        if not holds_run(printed, run):
+            missing.append(note["text"])
+    report.check(
+        not missing,
+        "pdf prints each note to a co-author as an annotation, after the text it is about",
+        f"not printed: {missing}",
     )
 
 
@@ -1623,12 +1755,20 @@ def check_notes_stop(report: Report, paper: Path, journal: str, source: str) -> 
             check=False,
         )
         named = re.findall(r"main\.md, line (\d+): \[", result.stderr)
+        # A note given as `note` is named by its note, not by the text it is about.
+        unnamed = [
+            n["text"]
+            for n in notes_in(source)
+            if n["anchor"] and f": {n['text']}]" not in result.stderr
+        ]
         report.check(
             result.returncode == 5
             and named == [str(n) for n in lines]
+            and not unnamed
             and not out.exists(),
             "packaging stops while a note to a co-author remains, naming each line",
-            f"exit {result.returncode}; notes on lines {lines}; named {named}",
+            f"exit {result.returncode}; notes on lines {lines}; named {named}; "
+            f"notes not named by their text: {unnamed}",
         )
 
 
@@ -2612,7 +2752,9 @@ def check_results(
         text = re.sub(r"[^\S\n]", " ", pdf_text(built))
         wanted = [re.sub(r"\s", " ", w) for w in wanted]
     else:
-        text = pandoc_text(built)
+        # A number a note to a co-author quotes is in the note's Word comment.
+        comments = " ".join(c.get("text") or "" for c in word_comments(built))
+        text = pandoc_text(built) + "\n" + comments
 
     missing = [
         w for w in wanted if not re.search(rf"(?<![\d.]){re.escape(w)}(?![\d])", text)
@@ -2667,6 +2809,7 @@ def main() -> None:
     check_packager_stops(report, paper)
     main_src, supp_src = split_source(paper)
     check_results(report, paper, main_docx, "main", main_src)
+    check_comments(report, main_src, main_docx, "main")
 
     supplement = build / "supplement.docx"
     declares_supplement = "{#sec:supp" in (paper / "main.md").read_text()
@@ -2691,6 +2834,7 @@ def main() -> None:
         check_word_layout(report, paper, supplement, "supplement")
         check_tables_in_place(report, paper, supplement, "supplement")
         check_results(report, paper, supplement, "supplement", supp_src)
+        check_comments(report, supp_src, supplement, "supplement")
         check_reference_lists(report, paper, supplement, "supplement")
 
     pdf = build / "main.pdf"
@@ -2706,6 +2850,7 @@ def main() -> None:
         check_results(report, paper, pdf, "pdf", main_src + supp_src)
         check_pdf_envelope(report, paper, pdf)
         check_pdf_layout(report, paper, pdf)
+        check_pdf_notes(report, main_src + supp_src, pdf)
         check_tables_in_place(report, paper, pdf, "pdf")
         check_reference_lists(report, paper, pdf, "pdf")
 

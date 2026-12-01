@@ -170,7 +170,8 @@ local function record_notes(part, metadata)
             if not span.classes:includes("coauthor-comment") then return end
             table.insert(stats.notes, {
                 author = span.attributes.author or "",
-                text = pandoc.utils.stringify(span.content),
+                -- A note given as `note` is about the text the span holds.
+                text = span.attributes.note or pandoc.utils.stringify(span.content),
                 metadata = metadata,
             })
         end,

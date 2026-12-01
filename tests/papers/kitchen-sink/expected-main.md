@@ -32,7 +32,7 @@ A block of code:
 
 A div whose style name has two words, which becomes the Word style "Body Text".
 
-A note to a co-author with both attributes: [\[ÉdC: check this figure (2026-08-12)\]]{.mark}. And one with neither: [\[?: check this too ()\]]{.mark}. And one that quotes a number: [\[SK: is 0.9 plausible? ()\]]{.mark}.
+A note to a co-author with both attributes: . And one with neither: . And one that quotes a number: .
 
 # Methods
 

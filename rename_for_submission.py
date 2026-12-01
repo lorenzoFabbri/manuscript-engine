@@ -758,7 +758,7 @@ def note_lines(main_md: Path) -> list[int]:
 def check_notes(paper_root: Path, plan: Plan, stats: dict) -> None:
     """Refuse to send a manuscript that still holds a note to a co-author.
 
-    The DOCX renders a note as highlighted text, so the journal would read it;
+    The DOCX carries a note as a Word comment, so the journal would read it;
     there is no override, since a note is resolved by deleting it.
     """
     notes = stats.get("notes") or []
@@ -780,7 +780,7 @@ def check_notes(paper_root: Path, plan: Plan, stats: dict) -> None:
     listed += [f"paper.yml: {shown(n)}" for n in notes if n.get("metadata")]
     plan.problem(
         f"{len(notes)} note(s) to a co-author remain, and the journal would read "
-        f"each one highlighted in the manuscript:\n"
+        f"each one as a comment in the manuscript:\n"
         + "\n".join(listed)
         + "\nResolve each note and delete it."
     )
