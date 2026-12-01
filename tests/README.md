@@ -165,6 +165,7 @@ The other steps hold the stops that keep a wrong document from being written, an
 | a citation in a build given no bibliography | 6 | the key, its line, and that the build was given none |
 | Typst stopping on something other than the `.typ`, here a PDF it cannot write over a folder | 1, Typst's | the `.typ` it was compiling, and nothing about `<stdin>` |
 | a live build in a copy of the engine without `filters/zotero.lua` | 3 | the filter |
+| an image given by its absolute path, in the DOCX and in the PDF, beside a figure whose file name holds a space, written `my%20fig.png`, which both must build | 5 | the path and its line |
 | a placement form other than `inline`, `end` or `separate`, and a placement asked of the PDF, which is the co-authors' copy | 2 | the argument |
 | a `line-numbers` or `page-numbers` in `paper.yml` other than `true` or `false`, or a `line-spacing` other than `single`, `1.5` or `double`, in the DOCX and in the PDF | 3 | the setting and the values it takes |
 | a live build whose probe of Zotero's port is answered by something other than Better BibTeX, played by a stand-in `curl` | 4 | Better BibTeX |
@@ -342,6 +343,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | the live build listing the keys Zotero lacks without the lines that cite them | the live-citation build's unresolved step |
 | dropping `image-files` from the pipeline, so the DOCX prints a caption where the image's file is missing | `source-cases/image-missing` |
 | `image-files.lua` passing an image given by an address, which the DOCX writer downloads | `source-cases/image-remote` |
+| `image-files.lua` passing an image given by an absolute path, which Typst cannot read, or looking up a path without undoing its percent-encoding | the image-path steps in `check-driver.sh` |
 | the driver building on after pandoc warns of a div it closed at the end of the document | `source-cases/div-unclosed` |
 | dropping `supplement-marker` from the pipeline, so a supplement labelled `{#sec:supplement}`, or headed "Supplementary Material" with no label, is built as main text | `source-cases/supplement-label` and `source-cases/supplement-unlabelled` |
 | anchoring a checklist class on every block that carries it, so the DOCX holds two bookmarks of one name | `source-cases/checklist-twice` |

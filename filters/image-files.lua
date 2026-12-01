@@ -12,8 +12,9 @@
   missing is named with its line in main.md.
 
   A path is read as pandoc reads it: relative to each folder of the resource
-  path, which the driver sets to the folder main.md is in, or as written when
-  it is absolute.
+  path, which the driver sets to the folder main.md is in. An absolute path
+  stops the build: Typst reads one from the top of the document's folder, so
+  the PDF cannot show the image, and a co-author's machine has no file there.
 
   An image given by an address, `https://…`, stops the build too. Pandoc
   would download it while writing the DOCX, and a build reaches nothing
@@ -21,7 +22,7 @@
   and is left alone.
 ]]
 
-local missing, remote, seen = {}, {}, {}
+local missing, remote, absolute, seen = {}, {}, {}, {}
 
 local function decoded(src)
   return (src:gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end))
@@ -35,7 +36,6 @@ end
 
 local function found(src)
   local path = decoded(src)
-  if pandoc.path.is_absolute(path) then return exists(path) end
   for _, dir in ipairs(PANDOC_STATE.resource_path) do
     if exists(pandoc.path.join({ dir, path })) then return true end
   end
@@ -67,12 +67,14 @@ function Pandoc(doc)
       if scheme and scheme:lower() == "data" then return nil end
       if scheme and #scheme > 1 then
         table.insert(remote, img.src)
+      elseif pandoc.path.is_absolute(decoded(img.src)) then
+        table.insert(absolute, img.src)
       elseif not found(img.src) then
         table.insert(missing, img.src)
       end
     end,
   })
-  if #missing == 0 and #remote == 0 then return nil end
+  if #missing == 0 and #remote == 0 and #absolute == 0 then return nil end
 
   local name = PANDOC_STATE.input_files[1] or "the manuscript"
   local function report(src, what)
@@ -85,6 +87,9 @@ function Pandoc(doc)
   for _, src in ipairs(remote) do
     report(src, src .. " is an address, which the build would have to download")
   end
+  for _, src in ipairs(absolute) do
+    report(src, src .. " is an absolute path, which the PDF cannot read and a co-author's machine does not have")
+  end
   if #missing > 0 then
     io.stderr:write("[images]        A path is read from the folder main.md is in. Correct it, or add the file;" ..
       " the build stops rather than print a caption with no picture.\n")
@@ -92,6 +97,10 @@ function Pandoc(doc)
   if #remote > 0 then
     io.stderr:write("[images]        A build reaches nothing beyond this machine. Save the image in the" ..
       " document's folder, in figures/, and give its path.\n")
+  end
+  if #absolute > 0 then
+    io.stderr:write("[images]        Keep the image in the document's folder, in figures/, and give its path" ..
+      " from the folder main.md is in, such as figures/flow.png.\n")
   end
   os.exit(5, true)
 end

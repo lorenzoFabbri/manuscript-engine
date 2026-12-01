@@ -200,6 +200,31 @@ drive --input "$tmp/main.md" --pipeline "$PIPELINE" --format typst --bib-mode st
 expect "Typst stopping on its output" 1 "typst stopped compiling $tmp/folder.typ"
 grep -qF 'where it says <stdin>' "$tmp/log" && fail "Typst stopping on its output: the driver speaks of <stdin>"
 
+# An image is found by its path from the folder main.md is in, read with
+# pandoc's percent-encoding undone, so a file whose name holds a space is
+# found in both outputs. An absolute path stops the build, since Typst reads
+# it from the top of the document's folder.
+mkdir -p "$tmp/images/figures"
+python3 -c 'import base64, sys; open(sys.argv[1], "wb").write(base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=="))' \
+    "$tmp/images/figures/my fig.png"
+printf '![A figure whose file name holds a space.](figures/my%%20fig.png){#fig:a}\n\nSee @fig:a.\n' \
+    > "$tmp/images/main.md"
+drive --input "$tmp/images/main.md" --pipeline "$PIPELINE" --format docx --bib-mode static \
+    --out-main "$tmp/images/main.docx" --out-supplement "$tmp/images/supplement.docx"
+[[ $status -eq 0 ]] || fail "an image whose name holds a space: the DOCX exited $status: $(grep ERROR "$tmp/log" | head -2 | tr '\n' ' ')"
+drive --input "$tmp/images/main.md" --pipeline "$PIPELINE" --format typst --bib-mode static \
+    --out "$tmp/images/main.pdf"
+[[ $status -eq 0 ]] || fail "an image whose name holds a space: the PDF exited $status: $(grep -i error "$tmp/log" | head -2 | tr '\n' ' ')"
+printf 'An image by its absolute path: ![](%s)\n' "$tmp/images/figures/my fig.png" | sed 's/ fig/%20fig/' \
+    > "$tmp/images/absolute.md"
+for format in docx typst; do
+    drive --input "$tmp/images/absolute.md" --pipeline "$PIPELINE" --format "$format" --bib-mode static \
+        --out-main "$tmp/images/absolute.docx" --out-supplement "$tmp/images/absolute-supplement.docx" \
+        --out "$tmp/images/absolute.pdf"
+    expect "an image by its absolute path ($format)" 5 "line 1: $tmp/images/figures/my%20fig.png is an absolute path"
+done
+
 # Two decisions turn on a file in the engine: a live build needs zotero.lua,
 # and a reference document named but not there falls back to the engine's
 # templates/reference-doc.docx. A copy of the engine has one and lacks the

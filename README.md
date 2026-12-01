@@ -126,7 +126,7 @@ A mistake in `main.md` that pandoc would carry into the document with no more th
 
 A citation of a work the bibliography lacks stops the build with exit 6, naming the key. citeproc prints such a citation as the bare key, "(smith2020)". In `make docx` and `make pdf` the bibliography is `references.bib`; in `make docx-live` it is your Zotero library, where a key that matches two items stops the build too.
 
-An image whose file is not there stops the build with exit 5, naming the path as written. The DOCX would otherwise print the caption with no picture, and Typst stops on a line of the intermediate `.typ`. A path is read from the folder `main.md` is in. An image given by an address, `![](https://…)`, stops the build in the same way, since pandoc would download it while writing the DOCX; save the image in the document's folder instead.
+An image whose file is not there stops the build with exit 5, naming the path as written. The DOCX would otherwise print the caption with no picture, and Typst stops on a line of the intermediate `.typ`. A path is read from the folder `main.md` is in, and an absolute path, `![](/Users/me/paper/figures/flow.png)`, stops the build with exit 5 too: Typst reads it from the top of the document's folder, so the PDF cannot show it, and a co-author's machine has no file there. An image given by an address, `![](https://…)`, stops the build in the same way, since pandoc would download it while writing the DOCX; save the image in the document's folder instead.
 
 A `:::` div that is never closed stops the build with exit 7, naming the line that opens it. Pandoc closes it at the end of the document, so everything after it, the supplement heading included, would fall inside it.
 

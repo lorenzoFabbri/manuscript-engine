@@ -36,7 +36,6 @@ end
 
 local function found(src)
   local path = decoded(src)
-  if pandoc.path.is_absolute(path) then return exists(path) end
   for _, dir in ipairs(PANDOC_STATE.resource_path) do
     if exists(pandoc.path.join({ dir, path })) then return true end
   end
