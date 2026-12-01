@@ -51,7 +51,7 @@ include $(ENGINE)/document.mk
 
 A paper made from paper-template before engine 3.6.0 has a Makefile that defines `docx`, `pdf` and the other targets itself and never includes `document.mk`. Moving that paper's pin brings it the engine's filters, driver and packager, but the targets stay as they were copied, so a fix to `document.mk` never reaches it. Replace that Makefile with the five lines above, keeping any target of its own after the include, and run `make help` to see the targets it now has.
 
-`make docx` writes `build/main.docx`, and `build/supplement.docx` when the manuscript has a supplement: everything from the heading labelled `{#sec:supp}` on. A document without that heading, such as a protocol or an editorial, gets no supplementary DOCX, and the build says so in one line; a supplementary DOCX left in `build/` by an earlier build is removed, and `make submit` packages none.
+`make docx` writes `build/main.docx`, and `build/supplement.docx` when the manuscript has a supplement: everything from the heading labelled `{#sec:supp}` on. A document without that heading, such as a protocol or an editorial, gets no supplementary DOCX, and nor does one with nothing after it, as a paper just cloned has; the build says which in one line; a supplementary DOCX left in `build/` by an earlier build is removed, and `make submit` packages none.
 
 ## Numbers between builds
 

@@ -2759,6 +2759,25 @@ def package_copy(
     return result, out
 
 
+def check_empty_supplement_packaged(report: Report, paper: Path) -> None:
+    """A supplement heading with nothing after it is no supplement to package.
+
+    The build writes no supplementary DOCX for it, so the packager must
+    neither send one nor warn that the build did not give it one.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        result, out = package_copy(paper, Path(tmp), "aje")
+        sent = bundle_files(out)
+        report.check(
+            result.returncode == 0
+            and bool(sent)
+            and not any("supplement" in name for name in sent)
+            and "supplement" not in result.stderr,
+            "an empty supplement is packaged as none, without a word",
+            f"exit {result.returncode}; sent {sorted(sent)}\n{result.stderr[-300:]}",
+        )
+
+
 def bundle_files(out: Path) -> dict[str, bytes]:
     if not zipfile.is_zipfile(out):
         return {}
@@ -3703,15 +3722,24 @@ def main() -> None:
     check_comments(report, main_src, main_docx, "main")
 
     supplement = build / "supplement.docx"
-    declares_supplement = "{#sec:supp" in (paper / "main.md").read_text()
-    # A supplementary DOCX of a paper without a supplement would hold the
-    # byline alone, and could be sent to a journal as the supplement.
+    # A supplement is the heading labelled {#sec:supp} and what follows it,
+    # leaving out the fences of divs. A supplementary DOCX of a paper without
+    # one would hold the byline and at most the heading, and could be sent
+    # to a journal as the supplement.
+    after = re.search(
+        r"\{#sec:supp\}[^\n]*\n(.*)", (paper / "main.md").read_text(), re.DOTALL
+    )
+    declares_supplement = bool(
+        after and re.sub(r"^:::+.*$", "", after.group(1), flags=re.MULTILINE).strip()
+    )
     report.check(
         supplement.exists() == declares_supplement,
         "a supplementary DOCX is built exactly when the manuscript has a supplement",
         f"supplement.docx exists: {supplement.exists()}; "
-        f"main.md labels a heading {{#sec:supp}}: {declares_supplement}",
+        f"main.md has something after a heading labelled {{#sec:supp}}: {declares_supplement}",
     )
+    if paper.name == "skeleton":
+        check_empty_supplement_packaged(report, paper)
     if supplement.exists() and declares_supplement:
         check_prose_kept(report, paper, supplement, "supplement")
         check_no_unresolved(report, supplement, "supplement")

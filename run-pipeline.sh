@@ -649,15 +649,23 @@ run_pandoc() {
 }
 
 # "yes" when the manuscript has a supplement: a heading labelled {#sec:supp},
-# at the top level or inside a div, as main-supplement-split finds it. The
-# manuscript is parsed as the build parses it, since a search of the text
-# would also match the label in a code block.
+# at the top level or inside a div, as main-supplement-split finds it, with
+# something after it; "empty" when nothing follows the heading, as in a paper
+# just cloned; "no" without the heading. The manuscript is parsed as the
+# build parses it, since a search of the text would also match the label in
+# a code block.
 has_supplement() {
     pandoc lua -e '
         local doc = pandoc.read(io.read("a"), "markdown+smart+tex_math_dollars+yaml_metadata_block")
-        local found = false
-        doc:walk({ Header = function(h) found = found or h.identifier == "sec:supp" end })
-        io.write(found and "yes" or "no")' < "$INPUT"
+        local found, after = false, false
+        doc:walk({
+            traverse = "topdown",
+            Block = function(b)
+                after = after or found
+                found = found or (b.t == "Header" and b.identifier == "sec:supp")
+            end,
+        })
+        io.write(after and "yes" or found and "empty" or "no")' < "$INPUT"
 }
 
 case "$FORMAT" in
@@ -684,13 +692,18 @@ case "$FORMAT" in
             ${REFERENCE_DOC:+"--reference-doc"} ${REFERENCE_DOC:+"$REFERENCE_DOC"} \
             --to docx
 
-        # A manuscript without a heading labelled {#sec:supp} has no
-        # supplement, and a supplementary DOCX would hold the byline alone. One
-        # left by an earlier build is removed, so build/ never offers a stale
-        # supplement to send.
-        if [[ "$(has_supplement)" != yes ]]; then
+        # A manuscript without a heading labelled {#sec:supp}, or with nothing
+        # after it, has no supplement, and a supplementary DOCX would hold the
+        # byline and at most the heading. One left by an earlier build is
+        # removed, so build/ never offers a stale supplement to send.
+        supplement=$(has_supplement)
+        if [[ "$supplement" != yes ]]; then
             rm -f "$OUT_SUPPLEMENT"
-            echo "[driver] no heading is labelled {#sec:supp}, so there is no supplement and no $(basename "$OUT_SUPPLEMENT")"
+            if [[ "$supplement" == empty ]]; then
+                echo "[driver] nothing follows the heading labelled {#sec:supp}, so there is no supplement and no $(basename "$OUT_SUPPLEMENT")"
+            else
+                echo "[driver] no heading is labelled {#sec:supp}, so there is no supplement and no $(basename "$OUT_SUPPLEMENT")"
+            fi
         else
             # Build 2: every filter runs; the split drops the main text.
             echo "[driver] === Building supplement document ==="

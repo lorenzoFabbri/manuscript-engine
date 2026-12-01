@@ -24,8 +24,9 @@ manuscript, marked inline, which the packager counts but has no file to copy.
 `images` lists the images set in the text rather than as a figure, in
 main.md or, marked `metadata`, in paper.yml, which the manuscript does not
 number and the packager does not copy. `supplement` says
-whether the manuscript has a supplement, a heading labelled {#sec:supp}, and
-with it whether the driver wrote a supplementary DOCX. `notes` lists the
+whether the manuscript has a supplement, a heading labelled {#sec:supp} with
+something after it, and with it whether the driver wrote a supplementary
+DOCX. `notes` lists the
 notes to a co-author still in the manuscript, in document order, those in
 paper.yml marked `metadata`, so the packager can refuse to send them.
 
@@ -172,9 +173,12 @@ end
 --- Walk blocks in document order, carrying which region we are in.
 local function scan(blocks, ctx)
     for _, block in ipairs(blocks) do
+        -- The supplement is there once anything follows its heading; a
+        -- heading with nothing after it, as in a paper just cloned, gives
+        -- the driver nothing to write a supplementary DOCX from.
+        if ctx.supplement then stats.supplement = true end
         if block.t == "Header" and block.identifier == "sec:supp" then
             ctx.supplement = true
-            stats.supplement = true
         end
 
         if block.t == "Div" then
