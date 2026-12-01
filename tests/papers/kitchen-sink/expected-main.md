@@ -34,6 +34,8 @@ A div whose style name has two words, which becomes the Word style "Body Text".
 
 A note to a co-author with both attributes: . And one with neither: . And one that quotes a number: .
 
+A note whose text holds a double quote and backslashes, which the PDF must print as written: .
+
 # Methods
 
 See Table 1, Table 2 and Figure 1. The number alone reads Tables 1 and 2, and a capitalised reference reads Table 2. A group of three consecutive sections reads Methods, Results and Supplementary Material, a supplementary heading reads Supplementary figures, and a reference with a prefix reads see Methods.

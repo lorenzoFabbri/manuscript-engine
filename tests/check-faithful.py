@@ -940,6 +940,21 @@ def check_pdf_notes(report: Report, source: str, pdf: Path) -> None:
         "pdf prints each note to a co-author as an annotation, after the text it is about",
         f"not printed: {missing}",
     )
+    # The note's text is a Typst string, in which a double quote or a
+    # backslash ends the string or starts an escape unless it is escaped, so
+    # a note holding either is printed exactly as written. Markdown's own
+    # escape of a punctuation mark is not part of the text.
+    flat = " ".join(pdf_text(pdf).split())
+    unprinted = []
+    for note in notes:
+        text = re.sub(r"\\([!-/:-@\[-`{-~])", r"\1", note["text"])
+        if ('"' in text or "\\" in text) and " ".join(text.split()) not in flat:
+            unprinted.append(text)
+    report.check(
+        not unprinted,
+        "pdf prints a note's double quotes and backslashes as written",
+        f"not printed as written: {unprinted}",
+    )
 
 
 def check_pdf_envelope(report: Report, paper: Path, pdf: Path) -> None:

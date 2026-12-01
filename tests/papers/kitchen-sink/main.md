@@ -33,6 +33,8 @@ A div whose style name has two words, which becomes the Word style "Body Text".
 
 A note to a co-author with both attributes: [check this figure]{.coauthor-comment author="ÉdC" date="2026-08-12"}. And one with neither: [check this too]{.coauthor-comment}. And one that quotes a number: [is [primary.rr]{.result digits=1} plausible?]{.coauthor-comment author="SK"}.
 
+A note whose text holds a double quote and backslashes, which the PDF must print as written: [the \"per-protocol\" set is in C:\\new\\temp]{.coauthor-comment author="SK" date="2026-08-13"}.
+
 # Methods {#sec:methods}
 
 See @tbl:inline, @tbl:only and @fig:plain. The number alone reads Tables [-@tbl:inline] and [-@tbl:only], and a capitalised reference reads @Tbl:only. A group of three consecutive sections reads [@sec:methods; @sec:results; @sec:supp], a supplementary heading reads @sec:extra-figures, and a reference with a prefix reads [see @sec:methods].
