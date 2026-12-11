@@ -64,10 +64,11 @@ $endif$
 
 // Double spacing is the leading this theme has always set. Single is Typst's
 // own default leading, and 1.5 puts the distance from one line to the next
-// halfway between the two. Paragraphs are spaced as lines are, so a
-// paragraph break adds no gap a line count would have to explain.
+// halfway between the two. A paragraph is set apart from the next by one
+// more line of the type, since without an indent nothing else shows where
+// one ends; pandoc's Word styles separate paragraphs by space too.
 #let leading = (single: 0.65em, "1.5": 1.08em, double: 1.5em).at("$if(line-spacing)$$line-spacing$$else$double$endif$")
-#set par(justify: false, leading: leading, spacing: leading, first-line-indent: 0pt)
+#set par(justify: false, leading: leading, spacing: leading + 1em, first-line-indent: 0pt)
 $if(line-numbers)$
 #set par.line(numbering: "1")
 $endif$

@@ -235,6 +235,34 @@ for style in "harvard|which is not a style the engine ships" \
     done
 done
 
+# In the PDF, under each line spacing, a paragraph is set apart from the next:
+# the distance from the last line of one paragraph to the first of the next
+# exceeds the distance between two lines of one paragraph by at least half
+# the 12pt type. The first paragraph wraps onto several lines, so the
+# distance between its lines can be read.
+for spacing in single 1.5 double; do
+    doc=$(fresh "paragraphs-$spacing")
+    yq -i ".build.line-spacing = \"$spacing\"" "$doc/paper.yml"
+    { printf 'lorem%.0s ' {1..80}; printf '\n\nOmega ends here.\n'; } > "$doc/main.md"
+    cites "$doc" pdf || continue
+    gap=$(pdftotext -bbox "$doc/build/main.pdf" - | python3 -c '
+import re, sys
+rows = {}
+for x0, y1, word in re.findall(r"xMin=\"([\d.]+)\" yMin=\"[\d.]+\" xMax=\"[\d.]+\" yMax=\"([\d.]+)\">([^<]*)<", sys.stdin.read()):
+    if float(x0) >= 2.5 / 2.54 * 72 - 1:
+        rows.setdefault(word, set()).add(float(y1))
+lorem, omega = sorted(rows.get("lorem", ())), sorted(rows.get("Omega", ()))
+if len(lorem) < 3 or len(omega) != 1:
+    print(f"unreadable: {len(lorem)} lines of the first paragraph, {len(omega)} of the second")
+else:
+    print(f"{omega[0] - lorem[-1] - (lorem[1] - lorem[0]):.1f}")')
+    if ! [[ "$gap" =~ ^-?[0-9.]+$ ]]; then
+        fail "paragraphs, $spacing spacing: $gap"
+    elif python3 -c 'import sys; sys.exit(float(sys.argv[1]) >= 6)' "$gap"; then
+        fail "paragraphs, $spacing spacing: the next paragraph is ${gap}pt further than the next line, less than 6pt"
+    fi
+done
+
 # make lint runs the pinned yamllint with the engine's settings over paper.yml,
 # and fails when it does. The stand-in uvx records each call and exits with
 # $UVX_STATUS.

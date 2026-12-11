@@ -4,6 +4,10 @@ Changes to the engine. A paper carries this file at `engine/CHANGELOG.md`; it is
 
 Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. Before 3.0.0 a paper copied this repository's files, vendored in 1.0.0 and cloned from the template in 2.x, rather than pinning one of its commits, so no paper's gitlink names a commit of those four releases and none needs a tag to stay reachable.
 
+## Unreleased
+
+- In the PDF, a paragraph is set apart from the next by one more line of the 12pt type, under every line spacing. Consecutive paragraphs ran together, with no gap and no indent to show where one ended.
+
 ## 3.8.0
 
 A table of contents fills in Word.
