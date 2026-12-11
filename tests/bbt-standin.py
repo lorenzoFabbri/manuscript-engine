@@ -18,9 +18,11 @@ with the status, content type and body Better BibTeX 9.0.77 under Zotero
         "styles" are the ids Zotero has installed. A body that is not JSON, a
         method it does not have, and a style Zotero has not installed are
         JSON-RPC errors.
-    GET /better-bibtex/collection?/1/<collection path>.bibtex
-        200, text/plain, the collection's BibTeX, which is empty for an empty
-        collection; 404 for a path no collection has
+    GET /better-bibtex/collection?/1/<collection path>.biblatex
+        200, text/plain, the collection's BibLaTeX, which is empty for an empty
+        collection; 404 for a path no collection has. Ending in .bibtex in
+        place of .biblatex, the collection's BibTeX, whose title and report
+        type wrap each word holding capitals in double braces
 
 Better BibTeX sets each item's custom.author to the author part of the
 citation the style prints, "Curie & Curie" under APA, and leaves it empty
@@ -75,9 +77,35 @@ def cited_author(item: dict, kind: str) -> str:
     return f"{names[0]} et al."
 
 
-def bibtex(item: dict) -> str:
+def protected(text: str) -> str:
+    """Each word holding two capitals in double braces, as BibTeX export does."""
+    return " ".join(
+        f"{{{{{word}}}}}" if sum(c.isupper() for c in word) > 1 else word
+        for word in text.split(" ")
+    )
+
+
+def export(item: dict, flavour: str) -> str:
+    """One item as Better BibTeX's BibTeX or BibLaTeX export writes it.
+
+    The BibTeX export brace-protects the words of the title and the report
+    type that hold capitals and gives the year; the BibLaTeX export leaves
+    both fields as Zotero holds them and gives the date.
+    """
+    bibtex = flavour == "bibtex"
     year = item["issued"]["date-parts"][0][0]
-    return f"@article{{{item['id']},\n  title = {{{item['title']}}},\n  year = {{{year}}}\n}}\n"
+    if item["type"] == "report":
+        kind = "techreport" if bibtex else "report"
+    else:
+        kind = "article"
+    fields = [("title", protected(item["title"]) if bibtex else item["title"])]
+    if "genre" in item:
+        fields.append(("type", protected(item["genre"]) if bibtex else item["genre"]))
+    if "publisher" in item:
+        fields.append(("institution", item["publisher"]))
+    fields.append(("year" if bibtex else "date", str(year)))
+    body = ",\n".join(f"  {name} = {{{value}}}" for name, value in fields)
+    return f"@{kind}{{{item['id']},\n{body}\n}}\n"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -165,13 +193,13 @@ class Handler(BaseHTTPRequestHandler):
         self.answer(200, json.dumps(result), "application/json")
 
     def collection(self, query: str) -> None:
-        path = query.removeprefix("/1/").removesuffix(".bibtex")
+        path, _, flavour = query.removeprefix("/1/").rpartition(".")
         keys = self.library["collections"].get(path)
-        if keys is None:
+        if keys is None or flavour not in ("bibtex", "biblatex"):
             self.answer(404, f"Could not export bibliography: path '{path}' not found")
             return
         items = [i for i in self.library["items"] if i["id"] in keys]
-        self.answer(200, "".join(bibtex(i) for i in items))
+        self.answer(200, "".join(export(i, flavour) for i in items))
 
 
 def main() -> None:

@@ -66,10 +66,21 @@
       "author": [{"family": "Twice", "given": "B"}],
       "issued": {"date-parts": [[2020]]},
       "custom": {"itemID": 7, "uri": "http://zotero.org/users/local/test/items/TWICE2"}
+    },
+    {
+      "id": "pass2024",
+      "type": "report",
+      "title": "Design of the PASS cohort",
+      "genre": "PASS Protocol",
+      "publisher": "WHO Regional Office",
+      "author": [{"family": "Pass", "given": "Paula"}],
+      "issued": {"date-parts": [[2024]]},
+      "custom": {"itemID": 8, "uri": "http://zotero.org/users/local/test/items/PASS"}
     }
   ],
   "collections": {
     "Projects/Test": ["lovelace1843"],
+    "Projects/Reports": ["pass2024"],
     "Projects/Empty": []
   }
 }

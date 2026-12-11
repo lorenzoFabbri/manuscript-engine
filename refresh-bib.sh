@@ -39,7 +39,12 @@ encoded=$(python3 -c 'import urllib.parse,sys; print(urllib.parse.quote(sys.argv
 tmp=$(mktemp "${TMPDIR:-/tmp}/engine-bib.XXXXXX")
 trap 'rm -f "$tmp"' EXIT
 
-status=$(curl -s --noproxy "*" -m 120 -o "$tmp" -w '%{http_code}' "$BBT/collection?/1/${encoded}.bibtex")
+# Better BibTeX's BibLaTeX export, not its BibTeX one, since pandoc reads every
+# .bib file as BibLaTeX. The BibTeX export brace-protects and title-cases a
+# report's type and writes accents as LaTeX commands, and pandoc prints that
+# field as written, so "{{PASS}} Protocol" reached the reference list; the
+# BibLaTeX export leaves the field as Zotero holds it and keeps Unicode.
+status=$(curl -s --noproxy "*" -m 120 -o "$tmp" -w '%{http_code}' "$BBT/collection?/1/${encoded}.biblatex")
 
 if [[ "$status" != "200" ]]; then
     echo "[bib] ERROR: Better BibTeX returned HTTP $status for '$COLLECTION'." >&2

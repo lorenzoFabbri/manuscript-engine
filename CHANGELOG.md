@@ -8,6 +8,7 @@ Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. 
 
 - In the PDF, a paragraph is set apart from the next by one more line of the 12pt type, under every line spacing. Consecutive paragraphs ran together, with no gap and no indent to show where one ended.
 - `build.typst-theme` in `paper.yml` may give the path to a `.typ` file of the paper's own, from the folder `paper.yml` is in, as `build.csl` may give a `.csl` file; a theme for one paper no longer has to be released in the engine. A name the engine does not ship, a missing file, or a value with a slash not ending in `.typ` stops `make pdf` with exit 3, naming the value and the themes the engine ships.
+- `make bib` writes `references.bib` as Better BibTeX's BibLaTeX export, which pandoc reads every `.bib` file as, where it wrote the BibTeX export. A report's type with an acronym in it printed in the reference list as "{{PASS}} Protocol", and one with an accent as "Rapport d'{\'e}tude": the BibTeX export wraps the type's capitals in braces and writes accents as LaTeX, and pandoc prints that field as written. A paper's next `make bib` rewrites every entry, with `@report` in place of `@techreport`, `date` in place of `year`, and accented letters as themselves, so read the reference list after it.
 
 ## 3.8.0
 

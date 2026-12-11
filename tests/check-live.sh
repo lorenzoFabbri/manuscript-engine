@@ -480,6 +480,17 @@ elif ! grep -q '^@article{lovelace1843,' "$doc/references.bib" 2>/dev/null; then
     fail "make bib: references.bib does not hold Projects/Test's entry"
 fi
 
+# A report's type holding an acronym reaches the reference list as Zotero
+# holds it, "PASS Protocol", without the braces Better BibTeX's BibTeX export
+# wraps it in and pandoc would print.
+"$ENGINE_ROOT/refresh-bib.sh" "Projects/Reports" "$bib/reports.bib" > "$bib/log" 2>&1
+printf -- '---\nnocite: "@*"\n---\n' > "$bib/reports.md"
+listed=$(pandoc "$bib/reports.md" --citeproc --bibliography "$bib/reports.bib" \
+    --csl "$ENGINE_ROOT/styles/apa.csl" --to plain --wrap=none 2>&1)
+if ! grep -qF "PASS Protocol" <<< "$listed" || grep -qF "{" <<< "$listed"; then
+    fail "refresh-bib: a report's type is not printed as Zotero holds it: $listed"
+fi
+
 # A collection with no entries, or a path Better BibTeX has no collection
 # for, must stop the refresh and leave the existing references.bib as it
 # was, since the build would otherwise cite against an empty bibliography.

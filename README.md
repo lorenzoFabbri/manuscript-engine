@@ -268,7 +268,7 @@ The build stops when a key resolves to nothing in the file, when `digits` is mis
 | `tests/` | the test suite `make check` runs, which `tests/README.md` describes |
 | `rename_for_submission.py` | packages the journal bundle behind a paper's `make submit` |
 | `reference_layout.py` | writes the layout `paper.yml` asks for into a copy of the Word reference document, before every DOCX build |
-| `refresh-bib.sh` | rebuilds `references.bib` from a Zotero collection, behind a paper's `make bib` |
+| `refresh-bib.sh` | rebuilds `references.bib` from a Zotero collection, as Better BibTeX's BibLaTeX export writes it, behind a paper's `make bib` |
 | `crossref.yml` | pandoc-crossref's caption settings, which it reads only from a metadata file |
 | `document.mk` | the build targets a document's Makefile includes |
 | `study.mk` | the targets a study's root Makefile includes, which build every document |
