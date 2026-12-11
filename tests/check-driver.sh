@@ -107,7 +107,7 @@ expect "an absent citation style" 3 "citation style not found"
 status=0
 "$DRIVER" --input "$tmp/main.md" --pipeline "$PIPELINE" --format typst \
     --bib-mode static --theme nosuch --out "$tmp/main.pdf" > "$tmp/log" 2>&1 || status=$?
-expect "an absent Typst theme" 3 "typst theme not found"
+expect "an absent Typst theme" 3 "build.typst-theme in paper.yml names nosuch, which is not a theme the engine ships"
 
 # typst missing from PATH is named before pandoc runs, and nothing is said
 # about <stdin>, which only typst's own messages hold. PATH holds the system's

@@ -235,6 +235,33 @@ for style in "harvard|which is not a style the engine ships" \
     done
 done
 
+# build.typst-theme may give the path to a .typ file from the document's
+# folder, or an absolute one, and make pdf lays the document out with it:
+# here a copy of default.typ kept as themes/mine.typ, which prints one line
+# the engine's theme does not.
+doc=$(fresh own-theme)
+mkdir -p "$doc/themes"
+awk '$0 == "$body$" { print "Set in a theme of the paper."; print "" } { print }' \
+    "$ENGINE_ROOT/templates/typst/default.typ" > "$doc/themes/mine.typ"
+for theme in themes/mine.typ "$doc/themes/mine.typ"; do
+    yq -i ".build.typst-theme = \"$theme\"" "$doc/paper.yml"
+    cites "$doc" pdf || continue
+    grep -qF "Set in a theme of the paper." <<< "$pdf_text" \
+        || fail "build.typst-theme $theme: the PDF is not laid out with it"
+done
+
+# A name the engine does not ship, a path to a file that is not there, and a
+# path not ending in .typ stop make pdf before it builds, naming what
+# build.typst-theme gave and the themes the engine ships.
+for theme in "nosuch|which is not a theme the engine ships" \
+    "themes/none.typ|and $tmp/bad-theme/themes/none.typ is not there" \
+    "../themes/mine|which is neither a theme the engine ships nor a path ending in .typ"; do
+    doc=$(fresh bad-theme)
+    yq -i ".build.typst-theme = \"${theme%%|*}\"" "$doc/paper.yml"
+    expect "build.typst-theme ${theme%%|*}" "$doc" pdf "build.typst-theme in paper.yml names ${theme%%|*}, ${theme#*|}"
+    expect "build.typst-theme ${theme%%|*}" "$doc" pdf "The engine ships default."
+done
+
 # In the PDF, under each line spacing, a paragraph is set apart from the next:
 # the distance from the last line of one paragraph to the first of the next
 # exceeds the distance between two lines of one paragraph by at least half

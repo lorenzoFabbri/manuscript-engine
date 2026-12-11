@@ -157,6 +157,18 @@ refuse_style() {
     echo "[driver]        .csl file from the folder paper.yml is in, such as styles/my-journal.csl." >&2
     exit 3
 }
+refuse_theme() {
+    local names="" file
+    for file in "$ENGINE_ROOT"/templates/typst/*.typ; do
+        file=$(basename "$file" .typ)
+        names="${names:+$names, }$file"
+    done
+    names=$(printf '%s' "$names" | sed 's/, \([^,]*\)$/ and \1/')
+    echo "[driver] ERROR: build.typst-theme in paper.yml names $THEME, $1." >&2
+    echo "[driver]        The engine ships $names. For another theme, give the path to its" >&2
+    echo "[driver]        .typ file from the folder paper.yml is in, such as themes/my-journal.typ." >&2
+    exit 3
+}
 if [[ -n "$CSL" ]]; then
     if [[ ! -f "$CSL" ]]; then
         echo "[driver] ERROR: citation style not found: $CSL" >&2
@@ -729,8 +741,26 @@ case "$FORMAT" in
 
     typst)
         [[ -z "$OUT" ]] && { echo "[driver] ERROR: --out required for --format typst" >&2; exit 2; }
-        THEME_PATH="$ENGINE_ROOT/templates/typst/${THEME:-default}.typ"
-        [[ ! -f "$THEME_PATH" ]] && { echo "[driver] ERROR: typst theme not found: $THEME_PATH" >&2; exit 3; }
+        # --theme is what build.typst-theme says: a path ending in .typ, read
+        # from the folder paper.yml is in, or the name of a theme in
+        # templates/typst/, and default without either. A theme that is not
+        # there is an error, since pandoc's own template would lay out every
+        # page anew without a word.
+        case "${THEME:=default}" in
+            *.typ)
+                if [[ "$THEME" == /* ]]; then
+                    THEME_PATH="$THEME"
+                else
+                    THEME_PATH="$(cd "$(dirname "${METADATA_FILE:-$INPUT}")" && pwd)/$THEME"
+                fi
+                [[ -f "$THEME_PATH" ]] || refuse_theme "and $THEME_PATH is not there"
+                ;;
+            */*) refuse_theme "which is neither a theme the engine ships nor a path ending in .typ" ;;
+            *)
+                THEME_PATH="$ENGINE_ROOT/templates/typst/$THEME.typ"
+                [[ -f "$THEME_PATH" ]] || refuse_theme "which is not a theme the engine ships"
+                ;;
+        esac
         # Checked before pandoc runs, so a missing typst is named as such and
         # not found only after the .typ is written.
         command -v typst >/dev/null || {
@@ -755,7 +785,7 @@ case "$FORMAT" in
 
         # The theme is a pandoc Typst template, so page setup and typography are
         # applied while writing the .typ rather than patched in afterwards.
-        echo "[driver] typst theme → templates/typst/${THEME:-default}.typ"
+        echo "[driver] typst theme → $THEME_PATH"
         TYP_INTERMEDIATE="${OUT%.pdf}.typ"
         run_pandoc "$TYP_INTERMEDIATE" "${INPUT_ARGS[@]}" \
             "${TYPST_FILTERS[@]+"${TYPST_FILTERS[@]}"}" \

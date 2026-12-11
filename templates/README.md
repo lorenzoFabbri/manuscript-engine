@@ -45,4 +45,13 @@ build:
   typst-theme: default
 ```
 
-The name is the filename without the extension. Add `typst/<name>.typ` to the engine repository, release it and move the paper's pin, then name it there; a theme added inside a paper's `engine/` checkout is not recorded by the pin and is missing from every fresh clone. A theme that is not on disk fails the build rather than silently falling back.
+`typst-theme` is either the name of a theme the engine ships, the filename under `typst/` without the extension, or the path to a `.typ` file of the paper's own, from the folder `paper.yml` is in, as `build.csl` takes a style:
+
+```yaml
+build:
+  typst-theme: themes/my-journal.typ   # or a name: default
+```
+
+A theme for one paper is kept beside its `paper.yml` and committed with the paper. Start from a copy of the engine's, `cp engine/templates/typst/default.typ themes/my-journal.typ`, so that it reads the three layout variables and prints the title, the byline, the abstract and the body as the default does. A theme meant for every paper goes in the engine repository as `typst/<name>.typ`, released and reached by moving each paper's pin; a theme added inside a paper's `engine/` checkout is not recorded by the pin and is missing from every fresh clone.
+
+A name the engine does not ship, a path to a file that is not there, or a value with a slash that does not end in `.typ` stops `make pdf` with exit 3 before it builds, naming what `typst-theme` gave and the themes the engine ships, rather than falling back to pandoc's own template.
