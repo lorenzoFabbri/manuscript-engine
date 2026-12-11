@@ -4,7 +4,9 @@ Changes to the engine. A paper carries this file at `engine/CHANGELOG.md`; it is
 
 Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. Before 3.0.0 a paper copied this repository's files, vendored in 1.0.0 and cloned from the template in 2.x, rather than pinning one of its commits, so no paper's gitlink names a commit of those four releases and none needs a tag to stay reachable.
 
-## Unreleased
+## 3.9.0
+
+Paragraphs in the PDF are set apart, a paper can keep a Typst theme of its own, and `make bib` writes report types as Zotero holds them.
 
 - In the PDF, a paragraph is set apart from the next by one more line of the 12pt type, under every line spacing. Consecutive paragraphs ran together, with no gap and no indent to show where one ended.
 - `build.typst-theme` in `paper.yml` may give the path to a `.typ` file of the paper's own, from the folder `paper.yml` is in, as `build.csl` may give a `.csl` file; a theme for one paper no longer has to be released in the engine. A name the engine does not ship, a missing file, or a value with a slash not ending in `.typ` stops `make pdf` with exit 3, naming the value and the themes the engine ships.
