@@ -90,6 +90,60 @@ $endif$
 #set figure(numbering: none)
 #show figure.caption: it => it.body
 
+// A table, a figure or a displayed equation that fits on a page is kept
+// whole, moving to the next page when it starts too low on this one. Typst
+// never breaks one, and what a page cannot hold is printed over the foot of
+// the page or lost below it, so one taller than a page breaks across pages.
+// A table's header row is repeated on each, which is Typst's own default.
+//
+// The breakable setting is a show-set rule over every figure, and one that
+// fits is wrapped in an unbreakable block, because Typst settles a figure's
+// own block before a show function could set it by the figure's height.
+#let whole-if-it-fits(it, above: 0pt) = layout(page => {
+  let fits = above + measure(width: page.width, it).height <= page.height
+  if fits { block(breakable: false, it) } else { it }
+})
+#show figure: set block(breakable: true)
+#show math.equation.where(block: true): set block(breakable: true)
+#show math.equation.where(block: true): whole-if-it-fits
+
+// A single image cannot break, and Typst scales it to the page's height
+// without leaving room for its caption, so one too tall gives up the height
+// the caption takes. A figure in panels breaks between its panels.
+#show figure.where(kind: image): it => layout(page => {
+  let excess = measure(width: page.width, it).height - page.height
+  if it.body.func() != image or excess <= 0pt { return whole-if-it-fits(it) }
+  set image(
+    height: measure(width: page.width, it.body).height - excess,
+    fit: "contain",
+  )
+  block(breakable: false, it)
+})
+
+// A table's caption stays on the page its first rows are on. A table written
+// in the manuscript carries its caption. A placeholder's caption is a block
+// of its own, labelled tbl:, before a table without one, so its height is
+// handed on for the table to count when it asks whether the two fit on a
+// page.
+#let placeholder-caption = state("placeholder-caption", 0pt)
+#show figure.where(kind: table): it => {
+  show figure.caption: caption => block(sticky: true, caption.body)
+  context whole-if-it-fits(
+    it,
+    above: if it.caption == none { placeholder-caption.get() } else { 0pt },
+  )
+  placeholder-caption.update(0pt)
+}
+#show block: it => {
+  let label = it.at("label", default: none)
+  if it.sticky or label == none or not str(label).starts-with("tbl:") { return it }
+  block(sticky: true, layout(page => {
+    let height = measure(width: page.width, it).height
+    placeholder-caption.update(height + par.spacing.to-absolute())
+    it
+  }))
+}
+
 $if(title)$
 #align(center)[
   #block(width: 90%)[

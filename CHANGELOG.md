@@ -4,6 +4,16 @@ Changes to the engine. A paper carries this file at `engine/CHANGELOG.md`; it is
 
 Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. Before 3.0.0 a paper copied this repository's files, vendored in 1.0.0 and cloned from the template in 2.x, rather than pinning one of its commits, so no paper's gitlink names a commit of those four releases and none needs a tag to stay reachable.
 
+## Unreleased
+
+A table taller than a page continues on the next page of the PDF.
+
+- In the PDF, a table taller than a page breaks across pages, with its header row repeated on each, whether it is written in the manuscript or shown from `tables/`, in the main text or the supplement. Typst kept every table whole, so the rows a page could not hold were printed over each other at its foot. A table that fits on a page is still kept whole.
+- In the PDF, a table's caption stays on the page the table's first rows are on. The caption of a table shown from `tables/` was left at the foot of a page when the table moved to the next one, however short the table. A paper's pages may break in other places for it.
+- In the PDF, a figure in panels taller than a page breaks between its panels, and a displayed equation taller than a page between its lines; the panels and lines a page could not hold were lost below it. An image as tall as a page is made smaller by the height of its caption, which was printed over the page number.
+- A paper with a Typst theme of its own, named in `build.typst-theme`, keeps that theme's behaviour until the rules for tables, figures and equations are copied into it from `templates/typst/default.typ`.
+- `make check` builds a document of tables of every height around a page's, and of a figure, an image and an equation taller than a page, and reads from the PDF where each row sits. It also checks that every table's header row repeats in the DOCX, as it already did, and that the caption is kept with the table.
+
 ## 3.9.0
 
 Paragraphs in the PDF are set apart, a paper can keep a Typst theme of its own, and `make bib` writes report types as Zotero holds them.

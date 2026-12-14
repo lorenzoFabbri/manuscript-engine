@@ -36,6 +36,8 @@ The PDF's document metadata, which a PDF viewer shows as its title and author, h
 
 Figure and table numbering comes from pandoc-crossref, which writes the label into the caption, so the theme suppresses Typst's own figure numbering to avoid stating it twice.
 
+A table, a figure or a displayed equation that fits on a page is kept whole, and one taller than a page breaks: a table between or within its rows, with its header row repeated on each page, a figure in panels between its panels, and an equation between its lines. A single image cannot break, so one too tall is made smaller until its caption fits under it. A table's caption stays with its first rows, for a table written in the manuscript and for a placeholder's alike. Typst by default breaks none of these, and prints what does not fit over the foot of the page or loses it below, so a theme that does not start from a copy of the default needs rules of its own for them.
+
 An abstract given in `paper.yml` as `abstract:` is printed after the byline under the heading `abstract-title` names, as the DOCX prints it; without `abstract-title`, pandoc chooses the heading from `lang`, "Abstract" in English and "Résumé" in French. With `toc: true` the table of contents is titled with `toc-title`, or, without it, with Typst's own word for the document's language.
 
 Select a theme in `paper.yml`:

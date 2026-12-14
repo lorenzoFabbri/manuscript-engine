@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # run-tests.sh — the engine's test suite: the papers, the results and citation
 # cases, the study, the live-citation document, the driver's refusals, the
-# make targets' messages and a filter's branch for another pandoc.
+# make targets' messages, a filter's branch for another pandoc and where a
+# page breaks.
 #
 # Each paper under papers/ is built through document.mk, the targets a paper's
 # own Makefile includes, so what is tested is what ships: the same settings read
@@ -387,6 +388,15 @@ if "$ENGINE_ROOT/tests/check-authors.sh"; then
     pass=$((pass + 1))
 else
     fail=$((fail + 1)); failed_names+=("authors")
+fi
+
+# Tables, figures and equations taller than a page, which no paper holds.
+if python3 "$ENGINE_ROOT/tests/check-page-breaks.py"; then
+    echo "[tests] PASS page breaks"
+    pass=$((pass + 1))
+else
+    echo "[tests] FAIL page breaks"
+    fail=$((fail + 1)); failed_names+=("page breaks")
 fi
 
 echo ""

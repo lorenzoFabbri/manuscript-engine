@@ -1,6 +1,6 @@
 # tests/
 
-The suite has ten parts, and `make check` runs them all in about 180 seconds. The complete papers under `papers/` are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Eleven documents under `results-cases/` test numbers that cannot be traced: ten must stop and one must build. Three under `citation-cases/` test citations: an in-text citation must stop the build under a numeric style and build under an author-date style, and a citation of a work `references.bib` lacks must stop it. Eleven under `source-cases/` hold mistakes in the source: seven must stop the build and four must build and warn. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, and further live builds cite works from the library of a stand-in server answering over HTTP in Zotero's place. `check-driver.sh` calls the driver with one thing wrong at a time and asserts how it stops. `check-make.sh` runs each target of `document.mk` and `study.mk` with one thing missing and asserts what it says. `check-pandoc-version.sh` runs a filter's branch for a pandoc other than the one installed. `check-authors.sh` builds the byline from each form of author and institute `paper.yml` may take.
+The suite has eleven parts, and `make check` runs them all in about 180 seconds. The complete papers under `papers/` are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Eleven documents under `results-cases/` test numbers that cannot be traced: ten must stop and one must build. Three under `citation-cases/` test citations: an in-text citation must stop the build under a numeric style and build under an author-date style, and a citation of a work `references.bib` lacks must stop it. Eleven under `source-cases/` hold mistakes in the source: seven must stop the build and four must build and warn. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, and further live builds cite works from the library of a stand-in server answering over HTTP in Zotero's place. `check-driver.sh` calls the driver with one thing wrong at a time and asserts how it stops. `check-make.sh` runs each target of `document.mk` and `study.mk` with one thing missing and asserts what it says. `check-pandoc-version.sh` runs a filter's branch for a pandoc other than the one installed. `check-authors.sh` builds the byline from each form of author and institute `paper.yml` may take. `check-page-breaks.py` builds one document of tables, figures and an equation around and over a page's height and reads where each row sits.
 
 ## Why two ways
 
@@ -237,10 +237,20 @@ CI runs the suite a second time under pandoc 3.10.1 with pandoc-crossref 0.3.25,
 
 Two branches of the filter no `paper.yml` reaches are not built: an institute that is neither a list nor read as text, since the filter makes every institute a list before resolving it, and a name that is not text, since pandoc reads every scalar in `paper.yml` as text.
 
+## Page breaks
+
+No paper holds a table as tall as a page, so `check-page-breaks.py` writes a document that does and builds it through `document.mk`. Its tables have one-line rows, each opening with a word of its own, and the place of each word in the PDF is read with `pdftotext -bbox` and compared with the page's margins:
+
+- tables of 8, 32 to 42 and 80 rows, each starting low on a page, written in the manuscript and shown from `tables/`, so some fit on a page alone and not with their caption; tables of 8 and 80 rows in the supplement, both ways, and without a caption; and tables of 45 rows starting at seven heights near the foot of a page
+- every row is printed once, in order, inside the margins and below the row before it; the header is on each page that holds a row; the caption is on the first row's page; and a table whose own height is less than a page's is on one page
+- a heading before a table that moves to the next page moves with it
+- each panel of a figure in panels taller than a page, the caption of an image taller than a page, and each line of an equation taller than a page are inside the margins
+- in the DOCX pair, each table has every row, its header row alone is marked to repeat, no row is kept from breaking, and its caption comes directly before it in "Table Caption", a style that keeps a paragraph with the next. How Word lays the pages out is not checked
+
 ## Running
 
 ```sh
-make check              # run all ten parts
+make check              # run all eleven parts
 make check-regenerate   # record the renderings again, then read the diff
 tests/run-tests.sh --skip-renderings   # every check but the recorded renderings
 ```
@@ -449,5 +459,10 @@ The checks are worth having only if they fail when they should. Each one was con
 | the live build naming its style to Zotero without an id read from the style's file | the two live style steps in `check-driver.sh` |
 | the live build checking in-text citations only for a style given by its file | the live Vancouver step in `check-driver.sh` |
 | a tool CI downloads whose bytes differ from the SHA-256 its release publishes | that download's `sha256sum -c` line in `.github/workflows/check.yml`, which stops the job before anything is installed |
+| the Typst theme leaving a table, a figure or an equation unbreakable, so what a page cannot hold is printed over its foot or lost below it | `check-page-breaks.py` |
+| the theme breaking a table that fits on a page | `check-page-breaks.py` |
+| the theme leaving a caption, written in the manuscript or a placeholder's, or a heading, on the page before its table | `check-page-breaks.py` |
+| the theme measuring a placeholder's table without its caption, or without the space between the two | `check-page-breaks.py`, on the placeholder's tables of 33 and 34 rows |
+| the theme leaving an image as tall as the page, with its caption over the page number | `check-page-breaks.py` |
 
 Do the same for anything you add. A check that has never failed has not been tested.

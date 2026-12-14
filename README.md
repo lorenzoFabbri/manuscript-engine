@@ -143,6 +143,8 @@ Baseline characteristics of the analytic sample.
 
 The placeholder names its file, `tables/baseline.docx`, a Word table written from R. `make docx` and `make pdf` set the table's content under its caption, so co-authors read every table in place; save the table without a caption of its own, since the caption is the placeholder's. A placeholder whose file is not there yet is warned about, naming the file to add, and printed as its caption alone. A table written in the manuscript, `: Caption {#tbl:label}`, needs no file, and is numbered in one sequence with the placeholders.
 
+A table taller than a page continues on the next, in the DOCX and the PDF, with its header row repeated on each page and its caption above its first rows. In the PDF, a table that fits on a page is kept whole, and moves to the next page when it starts too low on this one.
+
 ## Figures in a journal's format
 
 A journal may ask for figures as EPS, PDF or TIFF. Keep that file as the figure, `![…](figures/dag.tif){#fig:dag}`, and save a PNG of it beside it under the same name, `figures/dag.png`. Word may not display a PDF or an EPS, and Typst reads neither an EPS nor a TIFF, so `make docx` and `make pdf` show the PNG. Without a PNG beside it the build warns, naming the PNG to add; the DOCX keeps the original, and the PDF prints a line naming the PNG in place of an EPS or a TIFF.
