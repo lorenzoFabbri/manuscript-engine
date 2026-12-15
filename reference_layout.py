@@ -17,7 +17,10 @@ with `pandoc --print-default-data-file reference.docx`.
 
 Pandoc takes three things from a reference document that carry the layout:
 the section properties at the end of word/document.xml, which hold line
-numbering and point at the footers; the footer parts themselves; and
+numbering and the page size and point at the footers, and where footnotes
+are numbered on through every section and a page size the reference
+document leaves out becomes A4, the size of the PDF; the footer parts
+themselves; and
 word/styles.xml, whose default paragraph properties set the line spacing of
 every style that does not set its own. It also takes word/settings.xml, where
 --update-fields true asks Word to update the document's fields when it opens
@@ -51,6 +54,7 @@ FOOTER_TYPE = (
     "application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"
 )
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+A4_PORTRAIT = '<w:pgSz w:w="11906" w:h="16838"/>'
 
 # The order WordprocessingML requires of a section's children, and of a
 # paragraph's properties. Word refuses a document whose elements are out of
@@ -377,6 +381,15 @@ def apply_layout(
     edited = []
     for m in sections:
         sectpr = without(m.group(0), "lnNumType")
+        # A landscape section makes a document of several sections, and
+        # footnotes numbered afresh in each would start again at 1 after it.
+        sectpr = re.sub(r'<w:numRestart\s+w:val="eachSect"\s*/>', "", sectpr)
+        sectpr = re.sub(r"<w:(footnotePr|endnotePr)>\s*</w:\1>", "", sectpr)
+        # A section that names no page size takes the reader's default,
+        # Letter in some places and A4 in others, while a landscape section
+        # has to name its own. A4 is the size of the PDF.
+        if element(sectpr, "pgSz") is None:
+            sectpr = insert_child(sectpr, A4_PORTRAIT, "pgSz", SECTPR_ORDER)
         if line_numbers:
             sectpr = insert_child(
                 sectpr,

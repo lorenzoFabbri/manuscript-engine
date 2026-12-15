@@ -22,7 +22,8 @@
 
       inline    in place, as a co-author reads them
       end       tables at the end, after the references, each on a page of
-                its own with its caption; for figures, the legends at the
+                its own with its caption, a landscape page for a table in a
+                .landscape div; for figures, the legends at the
                 end, after any tables, and the images left to their files
       separate  the caption alone in place, the table left to its file; for
                 figures, the legend alone in place, the image left to its file
@@ -194,6 +195,21 @@ local function arrange(doc)
     end,
   })
 
+  -- A table moved out of a landscape div is set on a landscape page at the
+  -- end too, and landscape.lua drops the div it leaves empty.
+  local landscape = {}
+  doc:walk({
+    Div = function(d)
+      if d.classes:includes("landscape") then
+        d.content:walk({
+          Div = function(t)
+            if t.identifier:match("^tbl:") then landscape[t.identifier] = true end
+          end,
+        })
+      end
+    end,
+  })
+
   -- Take out what moves, keeping each table's caption with its content, and
   -- leave a separate figure's legend where the figure was.
   local moved = {}
@@ -230,8 +246,13 @@ local function arrange(doc)
     if tables_form == "end" then
       for _, item in ipairs(order) do
         if item.half == which and item.kind == "table" and moved[item.label] then
-          out:insert(PAGE_BREAK)
-          out:extend(moved[item.label])
+          if landscape[item.label] then
+            -- The section break before a landscape page starts a new page.
+            out:insert(pandoc.Div(moved[item.label], pandoc.Attr("", { "landscape" })))
+          else
+            out:insert(PAGE_BREAK)
+            out:extend(moved[item.label])
+          end
         end
       end
     end

@@ -60,8 +60,10 @@ The primary estimand was the hazard ratio per 5 microgram per cubic metre increm
 
 Of 84,213 participants enrolled, 79,401 contributed at least one year of follow-up, yielding 1,131,822 person-years and 1,204 incident cases. Crude and adjusted associations are given in @tbl:effects, with fully adjusted estimates in @tbl:adjusted.
 
+::: {.landscape}
 ::: {#tbl:effects}
 Crude and minimally adjusted associations between annual mean exposure and incident bladder cancer.
+:::
 :::
 
 ::: {#tbl:adjusted}
@@ -103,8 +105,10 @@ The weight model included age, sex, smoking status, occupational exposure, area-
 
 ## Supplementary tables
 
+::: {.landscape}
 ::: {#tbl:sensitivity-supp}
 Sensitivity of the primary estimate to alternative exposure lags and weight truncation thresholds.
+:::
 :::
 
 ## Supplementary figures

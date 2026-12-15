@@ -151,6 +151,15 @@ filters:
       warn about a placeholder whose file is not there yet, and stop on one
       whose table is not a Word file.
 
+  - name: landscape
+    path: filters/landscape.lua
+    description: >
+      Set what a .landscape div holds on pages of their own turned on their
+      side, between section breaks in the DOCX and inside page(flipped: true)
+      in the PDF, the pages around it staying portrait. After placement, so a
+      table read from tables/ is inside the div, and before the split, which
+      keeps each break with the half it is in.
+
   - name: docx-styles
     path: filters/docx-styles.lua
     target: docx

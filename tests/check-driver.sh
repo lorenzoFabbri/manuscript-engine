@@ -311,7 +311,7 @@ mkdir -p "$engine/templates"
 cp -R "$ENGINE_ROOT/filters" "$ENGINE_ROOT/styles" "$engine/"
 cp -R "$ENGINE_ROOT/templates/typst" "$engine/templates/"
 cp "$ENGINE_ROOT/run-pipeline.sh" "$ENGINE_ROOT/pipeline.yml" "$ENGINE_ROOT/crossref.yml" \
-    "$ENGINE_ROOT/reference_layout.py" "$engine/"
+    "$ENGINE_ROOT/reference_layout.py" "$ENGINE_ROOT/last_section.py" "$engine/"
 rm "$engine/filters/zotero.lua"
 status=0
 PATH="$tmp/curl-ready:$PATH" "$engine/run-pipeline.sh" --input "$tmp/main.md" \

@@ -37,7 +37,7 @@ TOOLING="$PAPERS_DIR/TOOLING"
 # Every run builds a PDF and packages a bundle, so typst and pdftotext are as
 # required here as pandoc is. A tool missing from this list surfaces as several
 # failed builds rather than as one line naming what to install.
-for tool in pandoc pandoc-crossref yq typst pdftotext python3; do
+for tool in pandoc pandoc-crossref yq typst pdftotext pdfinfo python3; do
     command -v "$tool" >/dev/null 2>&1 || { echo "[tests] ERROR: $tool not on PATH" >&2; exit 2; }
 done
 [[ -d "$PAPERS_DIR" ]] || { echo "[tests] ERROR: no papers at $PAPERS_DIR" >&2; exit 2; }
@@ -397,6 +397,16 @@ if python3 "$ENGINE_ROOT/tests/check-page-breaks.py"; then
 else
     echo "[tests] FAIL page breaks"
     fail=$((fail + 1)); failed_names+=("page breaks")
+fi
+
+# Landscape pages around tables written, placed and taller than a page, in
+# the main text, inside a style div, and at the end of the supplement.
+if python3 "$ENGINE_ROOT/tests/check-landscape.py"; then
+    echo "[tests] PASS landscape"
+    pass=$((pass + 1))
+else
+    echo "[tests] FAIL landscape"
+    fail=$((fail + 1)); failed_names+=("landscape")
 fi
 
 # Lists that open a table cell, a footnote or a figure, which no paper holds.

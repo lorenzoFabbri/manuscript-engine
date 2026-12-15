@@ -82,7 +82,7 @@ build:
   page-numbers: true     # or false
 ```
 
-Any other value stops `make docx`, `make pdf`, `make docx-live` and `make submit` with exit 3, naming the setting and the values it takes. In the DOCX the layout is written into a copy of the reference document in force, `build/reference-layout.docx`, and the DOCX is built against the copy; a `reference-doc.docx` beside `paper.yml` is read and never changed. `templates/README.md` says what the copy changes. In the PDF the Typst theme sets the layout.
+Any other value stops `make docx`, `make pdf`, `make docx-live` and `make submit` with exit 3, naming the setting and the values it takes. The pages are A4 in both, unless a Word reference document names another size for the DOCX. In the DOCX the layout is written into a copy of the reference document in force, `build/reference-layout.docx`, and the DOCX is built against the copy; a `reference-doc.docx` beside `paper.yml` is read and never changed. `templates/README.md` says what the copy changes. In the PDF the Typst theme sets the layout.
 
 A table of contents, `toc: true` in `paper.yml`, is a field in the DOCX that Word fills. Word asks on opening whether to update the document's fields; Yes fills the contents, and No leaves it empty until it is updated from its right-click menu.
 
@@ -144,6 +144,22 @@ Baseline characteristics of the analytic sample.
 The placeholder names its file, `tables/baseline.docx`, a Word table written from R. `make docx` and `make pdf` set the table's content under its caption, so co-authors read every table in place; save the table without a caption of its own, since the caption is the placeholder's. A placeholder whose file is not there yet is warned about, naming the file to add, and printed as its caption alone. A table written in the manuscript, `: Caption {#tbl:label}`, needs no file, and is numbered in one sequence with the placeholders.
 
 A table taller than a page continues on the next, in the DOCX and the PDF, with its header row repeated on each page and its caption above its first rows. In the PDF, a table that fits on a page is kept whole, and moves to the next page when it starts too low on this one.
+
+## Landscape pages
+
+A table too wide for a portrait page goes on landscape pages inside a div of the class `landscape`, which may hold a placeholder, a table written in the manuscript, several tables, figures or prose:
+
+```markdown
+::: {.landscape}
+::: {#tbl:effects}
+Associations by year of follow-up.
+:::
+:::
+```
+
+What the div holds starts on a new page turned on its side, in the DOCX and the PDF, and the page after it is portrait again. Captions, labels, cross-references and numbering are as they would be without the div, and a table taller than a page continues on more landscape pages, its header row repeated. The page numbers, the running head and the line numbers go on across the landscape pages. A landscape div works in the main text and in the supplement, and inside a div of a Word style, such as `::: {.style-discussion}`, which is split around it. One inside a list, a block quote, a table, a figure, a footnote or another landscape div stops the build with exit 5, naming its line, and so does one holding the heading `{#sec:supp}`, since the main text and the supplement are separate files. In the manuscript `make submit` builds with tables at the end, a table from a landscape div is set at the end on a landscape page.
+
+In the DOCX the div becomes a section of its own, between section breaks, whose page is the reference document's turned, with the same margins and footers. Its last section, after the last landscape pages, takes the reference document's settings as they stand, so a reference document whose first page has a header of its own, or which restarts the page numbers, does that again there.
 
 ## Figures in a journal's format
 
@@ -270,6 +286,7 @@ The build stops when a key resolves to nothing in the file, when `digits` is mis
 | `tests/` | the test suite `make check` runs, which `tests/README.md` describes |
 | `rename_for_submission.py` | packages the journal bundle behind a paper's `make submit` |
 | `reference_layout.py` | writes the layout `paper.yml` asks for into a copy of the Word reference document, before every DOCX build |
+| `last_section.py` | after every DOCX build, gives a document that ends on landscape pages that page as its last, where Word would add a blank portrait page |
 | `refresh-bib.sh` | rebuilds `references.bib` from a Zotero collection, as Better BibTeX's BibLaTeX export writes it, behind a paper's `make bib` |
 | `crossref.yml` | pandoc-crossref's caption settings, which it reads only from a metadata file |
 | `document.mk` | the build targets a document's Makefile includes |

@@ -1875,7 +1875,9 @@ def check_tables_in_place(report: Report, paper: Path, built: Path, label: str) 
 
 def docx_paragraphs(built: Path) -> list[tuple[str, str, bool]]:
     """Each paragraph of a DOCX, a table's cells among them, in document order:
-    its style, its text, and whether it is a page break."""
+    its style, its text, and whether a new page follows it, after a page
+    break or at the end of a section, since the next section starts on a
+    page of its own."""
     with zipfile.ZipFile(built) as archive:
         xml = archive.read("word/document.xml").decode("utf-8", "replace")
     out = []
@@ -1885,10 +1887,40 @@ def docx_paragraphs(built: Path) -> list[tuple[str, str, bool]]:
             (
                 style.group(1) if style else "Normal",
                 "".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", para)).strip(),
-                'w:type="page"' in para,
+                'w:type="page"' in para or "<w:sectPr" in para,
             )
         )
     return out
+
+
+def docx_turned(built: Path) -> list[bool]:
+    """For each paragraph docx_paragraphs lists, whether its page is landscape:
+    a paragraph is in the section the next w:sectPr at or after it ends."""
+    with zipfile.ZipFile(built) as archive:
+        xml = archive.read("word/document.xml").decode("utf-8", "replace")
+    sections = [
+        (m.start(), 'w:orient="landscape"' in m.group())
+        for m in re.finditer(r"<w:sectPr\b.*?</w:sectPr>", xml, flags=re.DOTALL)
+    ]
+    return [
+        next((turned for at, turned in sections if at >= m.start()), False)
+        for m in re.finditer(r"<w:p[ >].*?</w:p>", xml, flags=re.DOTALL)
+    ]
+
+
+def landscape_tables(paper: Path) -> set[str]:
+    """The ids of the tables placed inside a .landscape div in main.md."""
+    found, stack = set(), []
+    for line in (paper / "main.md").read_text().splitlines():
+        fence = re.match(r"^\s*:::+\s*(.*?)\s*$", line)
+        if fence and fence.group(1):
+            stack.append("landscape" in re.findall(r"\.([\w-]+)", fence.group(1)))
+            table = re.search(r"#tbl:([\w-]+)", fence.group(1))
+            if table and any(stack[:-1]):
+                found.add(table.group(1))
+        elif fence and stack:
+            stack.pop()
+    return found
 
 
 # The paper `make submit` is run on in each form; it has tables and figures in
@@ -1909,6 +1941,12 @@ def check_placement(report: Report, paper: Path) -> None:
         return
     main_tables, supp_tables = tables_from_source(paper)
     main_figures, supp_figures = figures_from_source(paper)
+    landscaped = landscape_tables(paper)
+    report.check(
+        bool(landscaped),
+        "the paper submitted in each form has a table on a landscape page",
+        "no table of main.md is inside a .landscape div",
+    )
     journal = subprocess.run(
         ["yq", ".build.journal", str(paper / "paper.yml")],
         capture_output=True,
@@ -2036,6 +2074,7 @@ def check_placement(report: Report, paper: Path) -> None:
             ):
                 docx = built / f"{side}.docx"
                 paras = docx_paragraphs(docx)
+                turned = docx_turned(docx)
                 with zipfile.ZipFile(docx) as archive:
                     drawings = archive.read("word/document.xml").count(b"<w:drawing>")
                 last_ref = max(
@@ -2085,6 +2124,13 @@ def check_placement(report: Report, paper: Path) -> None:
                         )
                     if tables != "end" and where[0] > last_ref >= 0:
                         problems.append(f"{side}: {label} is not in place")
+                    if tables != "separate" and turned[where[0]] != (
+                        table_id in landscaped
+                    ):
+                        problems.append(
+                            f"{side}: {label} is {'' if turned[where[0]] else 'not '}"
+                            "on a landscape page"
+                        )
                 for index, _ in enumerate(figure_srcs, start=1):
                     label = f"Figure {prefix}{index}."
                     where = at(label)

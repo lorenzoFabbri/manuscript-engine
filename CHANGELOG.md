@@ -4,6 +4,15 @@ Changes to the engine. A paper carries this file at `engine/CHANGELOG.md`; it is
 
 Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. Before 3.0.0 a paper copied this repository's files, vendored in 1.0.0 and cloned from the template in 2.x, rather than pinning one of its commits, so no paper's gitlink names a commit of those four releases and none needs a tag to stay reachable.
 
+## Unreleased
+
+What a `.landscape` div holds is set on landscape pages, in the DOCX and the PDF.
+
+- A div of the class `landscape`, `::: {.landscape}` … `:::`, sets what it holds on pages of their own turned on their side, the pages before and after staying portrait. Captions, labels, cross-references and numbering are unchanged, a table taller than a page continues on more landscape pages, and the page numbers, the running head and the line numbers go on across them. It works in the main text and the supplement and inside a div of a Word style; `README.md`, under "Landscape pages", gives the markup. A landscape div inside a list, a block quote, a table, a figure, a footnote or another landscape div stops the build with exit 5, naming its line, as does one holding the heading `{#sec:supp}`.
+- In the DOCX `make submit` builds with tables at the end, a table from a landscape div is set at the end on a landscape page.
+- The DOCX's pages are A4, the size of the PDF's, when the Word reference document names no page size, as pandoc's own does not; Word gave them the reader's default, Letter in some places. Footnotes are numbered on through every section of the DOCX, where pandoc's reference document numbers them afresh in each, which a document of one section never showed.
+- `make check` builds a document with landscape divs in the main text, inside a style div and ending the supplement, around tables written in the manuscript, shown from `tables/`, taller than a page and opening a cell with a list, and reads which DOCX section and which PDF page holds each word. `causal-cohort` sets one table in each half on a landscape page, and `make submit` is checked to keep it there with tables at the end. Two source cases must stop the build.
+
 ## 3.11.0
 
 A list that opens a table cell or a footnote prints whole in the PDF.

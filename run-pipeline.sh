@@ -246,6 +246,16 @@ layout_reference() {
     REFERENCE_DOC="$out"
 }
 
+# A DOCX whose landscape section ends the document would otherwise end on a
+# blank portrait page; last_section.py moves that section's page to the end
+# of the body.
+last_section() {
+    if ! python3 "$ENGINE_ROOT/last_section.py" "$1"; then
+        echo "[driver] ERROR: could not set the last section's page in $(basename "$1")" >&2
+        exit 3
+    fi
+}
+
 # The reference-doc beside paper.yml wins, then the engine's, then pandoc's own
 # built-in styles. Resolved here because make cannot test a path with a space
 # in it.
@@ -708,6 +718,7 @@ case "$FORMAT" in
             ${OUT_NUMBERING:+--metadata} ${OUT_NUMBERING:+"engine-numbering-out=$OUT_NUMBERING"} \
             ${REFERENCE_DOC:+"--reference-doc"} ${REFERENCE_DOC:+"$REFERENCE_DOC"} \
             --to docx
+        last_section "$OUT_MAIN"
 
         # A manuscript without a heading labelled {#sec:supp}, or with nothing
         # after it, has no supplement, and a supplementary DOCX would hold the
@@ -736,6 +747,7 @@ case "$FORMAT" in
                 "${PLACEMENT_ARGS[@]+"${PLACEMENT_ARGS[@]}"}" \
                 ${REFERENCE_DOC:+"--reference-doc"} ${REFERENCE_DOC:+"$REFERENCE_DOC"} \
                 --to docx
+            last_section "$OUT_SUPPLEMENT"
         fi
         ;;
 
