@@ -1,6 +1,6 @@
 # tests/
 
-The suite has eleven parts, and `make check` runs them all in about 180 seconds. The complete papers under `papers/` are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Eleven documents under `results-cases/` test numbers that cannot be traced: ten must stop and one must build. Three under `citation-cases/` test citations: an in-text citation must stop the build under a numeric style and build under an author-date style, and a citation of a work `references.bib` lacks must stop it. Eleven under `source-cases/` hold mistakes in the source: seven must stop the build and four must build and warn. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, and further live builds cite works from the library of a stand-in server answering over HTTP in Zotero's place. `check-driver.sh` calls the driver with one thing wrong at a time and asserts how it stops. `check-make.sh` runs each target of `document.mk` and `study.mk` with one thing missing and asserts what it says. `check-pandoc-version.sh` runs a filter's branch for a pandoc other than the one installed. `check-authors.sh` builds the byline from each form of author and institute `paper.yml` may take. `check-page-breaks.py` builds one document of tables, figures and an equation around and over a page's height and reads where each row sits.
+The suite has twelve parts, and `make check` runs them all in about 220 seconds. The complete papers under `papers/` are built through `document.mk`, the targets a paper's own Makefile includes, then checked two ways. A study of two documents is built from an engine one level up, each on its own and then all from the study's root through `study.mk`, and checked for any build that reaches outside its document. Eleven documents under `results-cases/` test numbers that cannot be traced: ten must stop and one must build. Three under `citation-cases/` test citations: an in-text citation must stop the build under a numeric style and build under an author-date style, and a citation of a work `references.bib` lacks must stop it. Eleven under `source-cases/` hold mistakes in the source: seven must stop the build and four must build and warn. One document under `live/` holds Zotero fields and is built for `make docx-live` once per citation style, and further live builds cite works from the library of a stand-in server answering over HTTP in Zotero's place. `check-driver.sh` calls the driver with one thing wrong at a time and asserts how it stops. `check-make.sh` runs each target of `document.mk` and `study.mk` with one thing missing and asserts what it says. `check-pandoc-version.sh` runs a filter's branch for a pandoc other than the one installed. `check-authors.sh` builds the byline from each form of author and institute `paper.yml` may take. `check-page-breaks.py` builds one document of tables, figures and an equation around and over a page's height and reads where each row sits. `check-opening-lists.py` builds one document of lists that open table cells, footnotes and figures and reads each item back from the PDF build.
 
 ## Why two ways
 
@@ -247,10 +247,20 @@ No paper holds a table as tall as a page, so `check-page-breaks.py` writes a doc
 - each panel of a figure in panels taller than a page, the caption of an image taller than a page, and each line of an equation taller than a page are inside the margins
 - in the DOCX pair, each table has every row, its header row alone is marked to repeat, no row is kept from breaking, and its caption comes directly before it in "Table Caption", a style that keeps a paragraph with the next. How Word lays the pages out is not checked
 
+## Lists that open a cell
+
+No paper opens a table cell with a list, so `check-opening-lists.py` writes a document that does and builds its PDF through `document.mk`. Each list item's text runs from a word ending in `start` to one ending in `end`, and is long enough that pandoc wraps it in the `.typ`:
+
+- bullet, ordered, definition, nested and multi-paragraph lists, the nested one with an item whose first block is itself a list, each opening a cell of a grid table's header row, body rows and footer row, a row whose one cell spans both columns, and a table inside a cell; a list after a paragraph in a cell; a footnote that opens with a list; a figure made of a list, as pandoc-crossref makes of a div labelled `fig:`; a table shown from `tables/` whose cells open with lists; and the same table, footnote and figure again in the supplement
+- each item's content is read back by Typst from the build's `.typ`, with a show rule on `list.item`, `enum.item` and `terms.item` that records it, through `typst eval`; the innermost item holding an item's first word must hold its last, so an item whose wrapped line or second paragraph Typst read as a paragraph after it fails
+- the first word of each list that opens a body or footer cell is printed level with the word in the cell beside it, read with `pdftotext -bbox`, so what the build puts before the list adds no space at the top of the cell
+
+A table's caption that opens with a list is handled by the same filter and is not built, since a caption written in Markdown is a line of text.
+
 ## Running
 
 ```sh
-make check              # run all eleven parts
+make check              # run all twelve parts
 make check-regenerate   # record the renderings again, then read the diff
 tests/run-tests.sh --skip-renderings   # every check but the recorded renderings
 ```
@@ -464,5 +474,7 @@ The checks are worth having only if they fail when they should. Each one was con
 | the theme leaving a caption, written in the manuscript or a placeholder's, or a heading, on the page before its table | `check-page-breaks.py` |
 | the theme measuring a placeholder's table without its caption, or without the space between the two | `check-page-breaks.py`, on the placeholder's tables of 33 and 34 rows |
 | the theme leaving an image as tall as the page, with its caption over the page number | `check-page-breaks.py` |
+| the PDF build without `typst-opening-lists.lua`, so a list that opens a table cell, a footnote or a figure is split after its first line | `check-opening-lists.py`, on every list that opens a cell, a footnote or a figure |
+| `typst-opening-lists.lua` putting space before the list it moves | the level check in `check-opening-lists.py` |
 
 Do the same for anything you add. A check that has never failed has not been tested.

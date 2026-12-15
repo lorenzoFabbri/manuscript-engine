@@ -160,6 +160,16 @@ filters:
       back as the caption of a figure that follows it, and clear figure
       identifiers so Word cannot move them into the image's paragraph.
 
+  # After placement, so the tables it sets from tables/ are seen too.
+
+  - name: typst-opening-lists
+    path: filters/typst-opening-lists.lua
+    target: typst
+    description: >
+      Start a list that opens a table cell, a footnote, a figure or a table's
+      caption on a line of its own in the Typst, where pandoc writes it on the
+      bracket's line and Typst splits a wrapped item in two.
+
   # Last, so that everything above sees the whole document.
 
   - name: main-supplement-split

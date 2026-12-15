@@ -4,6 +4,13 @@ Changes to the engine. A paper carries this file at `engine/CHANGELOG.md`; it is
 
 Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. Before 3.0.0 a paper copied this repository's files, vendored in 1.0.0 and cloned from the template in 2.x, rather than pinning one of its commits, so no paper's gitlink names a commit of those four releases and none needs a tag to stay reachable.
 
+## Unreleased
+
+A list that opens a table cell or a footnote prints whole in the PDF.
+
+- In the PDF, a bullet, ordered or definition list that opens a table cell, a footnote or a figure prints each item whole, under its marker. An item long enough to wrap was split after its first line, the rest of its text printed as a paragraph of its own without a marker, and a nested item or an item's second paragraph was split off the same way. It happened in the header, body and footer rows of every table, written in the manuscript or shown from `tables/`, in a cell spanning columns and in a table inside a cell, in the main text and the supplement. A list after a paragraph in a cell printed whole already and is unchanged, and so is the DOCX. The rows of a table that held such a list are shorter in the PDF, so a paper's pages may break in other places.
+- `make check` builds a document of lists opening table cells, footnotes and figures, and reads every item back from the PDF build to check that it holds its whole text, and that the first line of a list opening a cell sits level with the cell beside it.
+
 ## 3.10.0
 
 A table taller than a page continues on the next page of the PDF.
