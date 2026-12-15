@@ -4,7 +4,7 @@ Changes to the engine. A paper carries this file at `engine/CHANGELOG.md`; it is
 
 Every release from 2.3.0 on has a tag; 2.2.0, 2.1.0, 2.0.0 and 1.0.0 have none. Before 3.0.0 a paper copied this repository's files, vendored in 1.0.0 and cloned from the template in 2.x, rather than pinning one of its commits, so no paper's gitlink names a commit of those four releases and none needs a tag to stay reachable.
 
-## Unreleased
+## 3.12.0
 
 What a `.landscape` div holds is set on landscape pages, in the DOCX and the PDF.
 
